@@ -31,12 +31,20 @@ const runQueryButton = buildQueryModal.find(Button(or('Run query', 'Run query & 
 const runQueryAndSave = buildQueryModal.find(Button('Run query & save'));
 const xButton = buildQueryModal.find(Button({ ariaLabel: 'Close ' }));
 const previewTable = buildQueryModal.find(MultiColumnList({ id: 'results-viewer-table' }));
+const resultsTableSelector = '#results-viewer-table';
+const columnCheckbox = '[data-test-checkbox]';
+const buildQueryFormTableSelector = `[role="dialog"][aria-label="Build query"] ${resultsTableSelector}`;
+const getResultsTableSelector = (inBuildQueryForm) => {
+  return inBuildQueryForm ? buildQueryFormTableSelector : resultsTableSelector;
+};
 const plusButton = Button({ icon: 'plus-sign' });
 const trashButton = Button({ icon: 'trash' });
 const showColumnsButton = buildQueryModal.find(Button('Show columns'));
 const valueSelection = Selection({ dataTestId: including('data-input-select-') });
 const fieldSelection = Selection({ id: including('field-option-') });
 const showColumnsSearchField = TextField({ placeholder: 'Search fields' });
+const marcTextField = (part, row) => TextField({ testid: `marc-${part}-${row}` });
+const valueTextField = (row) => TextField({ testid: `input-value-${row}` });
 
 const booleanValues = ['AND'];
 
@@ -970,10 +978,14 @@ export default {
     cy.wait(1000);
   },
 
-  fillInValueMultiselect(text, row = 0) {
+  fillInValueMultiselect(text, row = 0, { exactMatch = false } = {}) {
     cy.do([RepeatableFieldItem({ index: row }).find(MultiSelect()).fillIn(text)]);
     cy.wait(2000);
-    cy.do([MultiSelectOption(including(text)).click()]);
+    if (exactMatch) {
+      cy.do([MultiSelectOption(text).click()]);
+    } else {
+      cy.do([MultiSelectOption(including(text)).click()]);
+    }
     cy.do(buildQueryModal.click());
   },
 
@@ -1840,5 +1852,147 @@ export default {
     const targetCell = MultiColumnListCell(partialMatch ? including(expectedValue) : expectedValue);
     if (isFound) cy.expect(targetCell.exists());
     else cy.expect(targetCell.absent());
+  },
+
+  verifyMarcSelectorDisplayed(row = 0) {
+    cy.expect([
+      marcTextField('tag', row).has({ required: true, value: '' }),
+      marcTextField('ind1', row).has({ required: false, value: '' }),
+      marcTextField('ind2', row).has({ required: false, value: '' }),
+      marcTextField('subfield', row).has({ required: false, value: '' }),
+    ]);
+  },
+
+  verifyMarcTagValue(tag, row = 0) {
+    cy.expect(marcTextField('tag', row).has({ value: tag }));
+  },
+
+  verifyMarcIndicatorsAndSubfieldValues({ ind1 = '', ind2 = '', subfield = '' } = {}, row = 0) {
+    cy.expect([
+      marcTextField('ind1', row).has({ value: ind1 }),
+      marcTextField('ind2', row).has({ value: ind2 }),
+      marcTextField('subfield', row).has({ value: subfield }),
+    ]);
+  },
+
+  verifyMarcIndicatorsAndSubfieldAbsent(row = 0) {
+    cy.expect([
+      marcTextField('ind1', row).absent(),
+      marcTextField('ind2', row).absent(),
+      marcTextField('subfield', row).absent(),
+    ]);
+  },
+
+  fillInMarcTag(tag, row = 0) {
+    cy.do(marcTextField('tag', row).fillIn(tag));
+    cy.wait(500);
+  },
+
+  fillInMarcIndicator1(value, row = 0) {
+    cy.do(marcTextField('ind1', row).fillIn(value));
+    cy.wait(500);
+  },
+
+  fillInMarcIndicator2(value, row = 0) {
+    cy.do(marcTextField('ind2', row).fillIn(value));
+    cy.wait(500);
+  },
+
+  fillInMarcSubfield(value, row = 0) {
+    cy.do(marcTextField('subfield', row).fillIn(value));
+    cy.wait(500);
+  },
+
+  verifyMarcColumnLockedInShowColumns(columnName) {
+    cy.contains(columnCheckbox, columnName).then(($option) => {
+      const options = $option.parent().children(columnCheckbox);
+
+      expect(options.last().text(), 'last column of the column list').to.contain(columnName);
+      expect($option.attr('class'), `"${columnName}" column checkbox`).to.match(/readOnly/i);
+      cy.wrap($option).find('input').should('be.checked');
+    });
+  },
+
+  verifyResultTableColumnDisplayed(columnName, { inBuildQueryForm = true } = {}) {
+    cy.contains(`${getResultsTableSelector(inBuildQueryForm)} [role=columnheader]`, columnName, {
+      timeout: 15000,
+    }).should('exist');
+  },
+
+  verifyResultTableColumnValues(
+    identifier,
+    columnName,
+    expectedValues,
+    { inBuildQueryForm = true } = {},
+  ) {
+    this.verifyResultTableColumnDisplayed(columnName, { inBuildQueryForm });
+    cy.contains(`${getResultsTableSelector(inBuildQueryForm)} [data-row-index]`, identifier).should(
+      ($row) => {
+        const headers = [...$row.closest(resultsTableSelector).find('[role=columnheader]')].map(
+          (header) => header.textContent.trim(),
+        );
+        const cellText = $row
+          .find('[class*="mclCell-"]')
+          .eq(headers.indexOf(columnName))
+          .text()
+          .trim();
+        const actualValues = cellText ? cellText.split(' | ').sort() : [];
+
+        expect(actualValues, `"${columnName}" values of the "${identifier}" record`).to.deep.equal(
+          [...expectedValues].sort(),
+        );
+      },
+    );
+  },
+
+  fillInMarcValueTextfield(text, row = 0) {
+    cy.do(valueTextField(row).fillIn(text));
+  },
+
+  verifyMarcValueTextfield(expectedValue, row = 0) {
+    cy.expect(valueTextField(row).has({ value: expectedValue }));
+  },
+
+  // The MARC tag, indicator and subfield boxes are validated as the user types, so the keystrokes of a
+  // check have to reach the box without leaving it — hence typing instead of filling the box in
+  typeInMarcTextField(part, text, row = 0) {
+    cy.get(`input[data-testid="marc-${part}-${row}"]`).type(text);
+    cy.wait(500);
+  },
+
+  clearMarcTextField(part, row = 0) {
+    cy.get(`input[data-testid="marc-${part}-${row}"]`).clear();
+    cy.wait(500);
+  },
+
+  blurMarcTextField(part, row = 0) {
+    cy.get(`input[data-testid="marc-${part}-${row}"]`).blur();
+    cy.wait(500);
+  },
+
+  verifyMarcTextFieldError(part, errorMessage, { focused = true, row = 0 } = {}) {
+    cy.expect(
+      marcTextField(part, row).has({
+        error: errorMessage,
+        errorBorder: true,
+        errorIcon: true,
+        focused,
+      }),
+    );
+  },
+
+  verifyMarcTextFieldWithoutError(part, { focused = true, row = 0 } = {}) {
+    cy.expect(
+      marcTextField(part, row).has({
+        error: undefined,
+        errorBorder: false,
+        errorIcon: false,
+        focused,
+      }),
+    );
+  },
+
+  verifyOperatorColumnAbsent() {
+    cy.get('[class^="col-sm-2"][class*="headerCell"]').should('not.exist');
   },
 };

@@ -6,6 +6,7 @@ export const INVOICE_ACTION_MENU_BUTTONS = {
   DUPLICATE: 'Duplicate',
   EDIT: 'Edit',
   PAY: 'Pay',
+  PRINT_VOUCHER: 'Print voucher',
 };
 
 export const INVOICE_STATUSES = {
@@ -59,6 +60,7 @@ export const INVOICE_FILTERS_LABELS = {
 export const INVOICE_VIEW_FIELDS = {
   ACQUISITION_UNITS: 'Acquisition units',
   BATCH_GROUP: 'Batch group',
+  CANCELLATION_NOTE: 'Cancellation note',
   CALCULATED_TOTAL_AMOUNT: 'Calculated total amount',
   CALCULATED_TOTAL_AMOUNT_EXCHANGED: 'Calculated total amount (Exchanged)',
   FISCAL_YEAR: 'Fiscal year',
@@ -176,4 +178,22 @@ export const EXPORT_INVOICE_FIELDS = {
   VENDOR_CODE: 'Vendor code',
   VENDOR_INVOICE_NO: 'Vendor invoice number',
   VENDOR_NAME: 'Vendor name',
+};
+
+export const INVOICE_LINES_TABLE_COLUMN_HEADERS = {
+  LINE_NUMBER: '#',
+  POL_NUMBER: 'POL number',
+  DESCRIPTION: 'Description',
+  FUND_CODE: 'Fund code',
+  PO_STATUS: 'PO status',
+  RECEIPT_STATUS: 'Receipt status',
+  PAYMENT_STATUS: 'Payment status',
+  VENDOR_REFERENCE_NUMBER: 'Vendor reference number',
+  QUANTITY: 'Quantity',
+  SUB_TOTAL: 'Sub-total',
+  ADJUSTMENTS: 'Adjustments',
+  RELEASE_ENCUMBRANCE: 'Release encumbrance',
+  TOTAL: 'Total',
+  TOTAL_EXCHANGED: 'Total (Exchanged)',
+  VENDOR_CODE: 'Vendor code',
 };

@@ -1,7 +1,9 @@
 import { including } from '@interactors/html';
 import {
   Button,
+  Card,
   Checkbox,
+  HTML,
   InfoRow,
   KeyValue,
   Link,
@@ -13,7 +15,7 @@ import {
   Warning,
   MultiColumnListHeader,
 } from '../../../../interactors';
-import { DEFAULT_WAIT_TIME } from '../../constants';
+import { DEFAULT_WAIT_TIME, ORDER_LINE_FORM_LABELS } from '../../constants';
 import InteractorsTools from '../../utils/interactorsTools';
 import ExportDetails from '../exportManager/exportDetails';
 import TransactionDetails from '../finance/transactions/transactionDetails';
@@ -35,6 +37,7 @@ const itemDetailsSection = orderLineDetailsSection.find(Section({ id: 'ItemDetai
 const purchaseOrderLineSection = orderLineDetailsSection.find(Section({ id: 'poLine' }));
 const ongoingOrderSection = orderLineDetailsSection.find(Section({ id: 'ongoingOrder' }));
 const fundDistributionsSection = orderLineDetailsSection.find(Section({ id: 'FundDistribution' }));
+const paymentTermsSection = orderLineDetailsSection.find(Section({ id: 'paymentTerms' }));
 const vendorDetailsSection = orderLineDetailsSection.find(Section({ id: 'Vendor' }));
 const costDetailsSection = orderLineDetailsSection.find(Section({ id: 'CostDetails' }));
 const physicalResourceDetailsSection = orderLineDetailsSection.find(Section({ id: 'physical' }));
@@ -279,6 +282,57 @@ export default {
       cy.expect(fundDistributionsSection.has({ text: including('The list contains no items') }));
     }
   },
+
+  assertPaymentTerms({ totalPrice, prepaymentTerm, startingFiscalYear, distributions = [] }) {
+    cy.expect(
+      paymentTermsSection
+        .find(KeyValue('Total price'))
+        .has({ value: including(String(totalPrice)) }),
+    );
+    cy.expect(
+      paymentTermsSection.find(KeyValue('Prepayment term')).has({ value: String(prepaymentTerm) }),
+    );
+    cy.expect(
+      paymentTermsSection
+        .find(KeyValue('Starting fiscal year'))
+        .has({ value: including(startingFiscalYear) }),
+    );
+
+    distributions.forEach(({ fyCode, rows = [] }) => {
+      const card = paymentTermsSection.find(Card({ headerStart: including(fyCode) }));
+
+      cy.expect(card.exists());
+
+      if (!rows.length) {
+        cy.expect(card.find(HTML(including('The list contains no items'))).exists());
+        return;
+      }
+
+      rows.forEach(({ fundName, expenseClass, value, amount }, index) => {
+        const expectations = [
+          card
+            .find(MultiColumnListCell({ row: index, column: 'Fund' }))
+            .has({ content: including(fundName) }),
+          card
+            .find(MultiColumnListCell({ row: index, column: 'Value' }))
+            .has({ content: including(String(value)) }),
+          card
+            .find(MultiColumnListCell({ row: index, column: 'Amount' }))
+            .has({ content: including(String(amount)) }),
+        ];
+
+        if (expenseClass) {
+          expectations.push(
+            card
+              .find(MultiColumnListCell({ row: index, column: 'Expense class' }))
+              .has({ content: including(expenseClass) }),
+          );
+        }
+
+        cy.expect(expectations);
+      });
+    });
+  },
   checkExportDetailsTableContent(records = []) {
     records.forEach((record, index) => {
       if (record.date) {
@@ -339,6 +393,16 @@ export default {
         );
       }
     });
+
+    if (!records.length) {
+      cy.expect(
+        linkedInstancesDetailsSection.has({ text: including('The list contains no items') }),
+      );
+    }
+  },
+  checkTitleIsNotLink(title) {
+    this.checkItemDetailsSection([{ key: 'Title', value: title }]);
+    cy.expect(itemDetailsSection.find(KeyValue('Title')).find(Link()).absent());
   },
   checkItemDetailsSection(itemDetails = []) {
     this.checkSectionData({ details: itemDetails, section: itemDetailsSection });
@@ -381,6 +445,9 @@ export default {
         );
       });
     });
+  },
+  verifyLocationAbsentInSection(locationName) {
+    cy.expect(locationDetailsSection.find(HTML(including(locationName))).absent());
   },
   verifyLinesDetailTitle(title) {
     cy.expect(orderLineDetailsSection.find(headerLinesDetail).has({ text: including(title) }));
@@ -651,5 +718,39 @@ export default {
           .has({ value: including(customFieldValue) }),
       );
     }
+  },
+
+  // --- Multi-year prepayment / Payment terms (view mode) ---
+  assertMultiYearPrepaymentChecked() {
+    cy.expect(
+      ongoingOrderSection
+        .find(Checkbox({ labelText: ORDER_LINE_FORM_LABELS.MULTI_YEAR_PREPAYMENT }))
+        .has({ checked: true, disabled: true }),
+    );
+  },
+  assertMultiYearPrepaymentUnchecked() {
+    cy.expect(
+      ongoingOrderSection
+        .find(Checkbox({ labelText: ORDER_LINE_FORM_LABELS.MULTI_YEAR_PREPAYMENT }))
+        .has({ checked: false, disabled: true }),
+    );
+  },
+  assertMultiYearPrepaymentAbsent() {
+    cy.expect(
+      ongoingOrderSection
+        .find(
+          Checkbox({
+            disabled: true,
+            labelText: ORDER_LINE_FORM_LABELS.MULTI_YEAR_PREPAYMENT,
+          }),
+        )
+        .absent(),
+    );
+  },
+  assertFundDistributionAccordionBlank() {
+    cy.expect(fundDistributionsSection.has({ text: including('The list contains no items') }));
+  },
+  assertPaymentTermsSectionAbsent() {
+    cy.expect(orderLineDetailsSection.find(Section({ id: 'paymentTerms' })).absent());
   },
 };

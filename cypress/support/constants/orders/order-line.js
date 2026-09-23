@@ -29,6 +29,8 @@ export const ORDER_LINE_ACCORDION_NAMES = {
   RELATED_INVOICE_LINES: 'Related invoice lines',
   LINKED_INSTANCE: 'Linked instance',
   CUSTOM_FIELDS: 'Custom fields',
+  PAYMENT_TERMS: 'Payment terms',
+  POL_ONGOING_INFO: 'Ongoing order information',
 };
 
 export const ORDER_LINE_PAYMENT_STATUS = {
@@ -151,6 +153,8 @@ export const POLINE_DETAILS_FIELDS = {
   ACQUISITION_METHOD: 'Acquisition method',
   ORDER_FORMAT: 'Order format',
   RECEIPT_STATUS: 'Receipt status',
+  RECEIVING_WORKFLOW: 'Receiving workflow',
+  BINDERY_ACTIVE: 'Bindery active',
   PAYMENT_STATUS: 'Payment status',
   ACCOUNT_NUMBER: 'Account number',
   HOLDING_NAME: 'Holding',
@@ -161,6 +165,7 @@ export const POLINE_DETAILS_FIELDS = {
   QUANTITY_ELECTRONIC: 'Quantity electronic',
   CREATE_INVENTORY: 'Create inventory',
   CURRENCY: 'Currency',
+  EXPENSE_CLASS: 'Expense class',
   EXCHANGE_RATE: 'Exchange rate',
   USER_LIMIT: 'User limit',
   RECEIVING_NOTE: 'Receiving note',
@@ -243,6 +248,12 @@ export const ORDER_LINE_EXPORT_CSV_FIELDS = {
   PO_LINE_DATE_CREATED: 'Created on (PO Line)',
   PO_LINE_UPDATED_BY: 'Updated by (PO Line)',
   PO_LINE_DATE_UPDATED: 'Updated on (PO Line)',
+  MULTI_YEAR_PREPAYMENT: 'Multi-year prepayment',
+  PREPAYMENT_TERM: 'Prepayment term',
+  PREPAYMENT_STARTING_FISCAL_YEAR: 'Prepayment starting fiscal year',
+  PREPAYMENT_TOTAL_PRICE: 'Prepayment total price',
+  PREPAYMENT_FISCAL_YEAR_DISTRIBUTIONS:
+    'Prepayment fiscal year, Fund code, Expense class, Value, Amount',
 };
 
 export const ORDER_LINE_FILTER_LABELS = {
@@ -265,6 +276,7 @@ export const ORDER_LINE_FILTER_LABELS = {
   LOCATION: 'Location',
   MATERIAL_TYPE_ELECTRONIC: 'Material type, electronic',
   MATERIAL_TYPE_PHYSICAL: 'Material type, physical',
+  MULTI_YEAR_PREPAYMENT: 'Multi-year prepayment',
   ORDER_FORMAT: 'Order format',
   PAYMENT_STATUS: 'Payment status',
   PREFIX: 'Prefix',
@@ -284,4 +296,15 @@ export const ORDER_LINE_FILTER_LABELS = {
 export const ORDER_LINE_DISCOUNT_TYPES = {
   PERCENTAGE: 'percentage',
   AMOUNT: 'amount',
+};
+
+export const ORDER_LINE_FORM_LABELS = {
+  ADD_LOCATION: 'Add location',
+  ADD_FISCAL_YEAR: 'Add fiscal year',
+  ADD_FUND_DISTRIBUTION: 'Add fund distribution',
+  EXPENSE_CLASS: 'Expense class',
+  FUND_ID: 'Fund ID',
+  MULTI_YEAR_PREPAYMENT: 'Multi-year prepayment',
+  STARTING_FISCAL_YEAR: 'Starting fiscal year',
+  CURRENCY: 'Currency',
 };

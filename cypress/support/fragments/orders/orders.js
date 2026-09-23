@@ -23,6 +23,7 @@ import {
   Spinner,
   TextField,
   matching,
+  SelectionList,
 } from '../../../../interactors';
 import {
   COMMON_BUTTON_LABELS,
@@ -31,6 +32,7 @@ import {
   ORDER_FILTER_LABELS,
   ORDER_SYSTEM_CLOSING_REASONS,
   RESULTS_PANE_CHOOSE_FILTER_MESSAGE,
+  RESULTS_PANE_NOT_FOUND_MESSAGE,
 } from '../../constants';
 import AcqVersionHistory from '../acqVersionHistory';
 import FiltersPaneHelper from '../filtersPane';
@@ -40,6 +42,9 @@ import FileManager from '../../utils/fileManager';
 import InteractorsTools from '../../utils/interactorsTools';
 import SearchHelper from '../finance/financeHelper';
 import MultiColumnListHelper from '../multiColumnList';
+import SelectUser from '../invoices/modal/selectUser';
+import CloseConfirmationModal from './modals/closeConfirmationModal';
+import DuplicateConfirmationModal from './modals/duplicateConfirmationModal';
 import ExportSettingsModal from './modals/exportSettingsModal';
 import UnopenConfirmationModal from './modals/unopenConfirmationModal';
 import OrderDetails from './orderDetails';
@@ -68,6 +73,14 @@ const buttonRushFilter = Button({ id: 'accordion-toggle-button-rush' });
 const buttonSubscriptionFromFilter = Button({ id: 'accordion-toggle-button-subscriptionFrom' });
 const ordersFiltersPane = Pane({ id: 'orders-filters-pane' });
 const ordersResultsPane = Pane({ id: 'orders-results-pane' });
+const createdByFilterSection = ordersFiltersPane.find(Accordion(ORDER_FILTER_LABELS.CREATED_BY));
+const findUserButton = createdByFilterSection.find(
+  Button({ id: 'metadata.createdByUserId-button' }),
+);
+const updatedByFilterSection = ordersFiltersPane.find(Accordion(ORDER_FILTER_LABELS.UPDATED_BY));
+const findUpdatedByUserButton = updatedByFilterSection.find(
+  Button({ id: 'metadata.updatedByUserId-button' }),
+);
 const buttonAcquisitionMethodFilter = Button({ id: 'accordion-toggle-button-acquisitionMethod' });
 const purchaseOrderSection = Section({ id: 'purchaseOrder' });
 const purchaseOrderLineLimitReachedModal = Modal({ id: 'data-test-lines-limit-modal' });
@@ -102,6 +115,11 @@ export default {
   waitLoading(ms = DEFAULT_WAIT_TIME) {
     cy.wait(ms);
     cy.expect([ordersFiltersPane.exists(), ordersResultsPane.exists()]);
+  },
+
+  verifyOrdersResultsPaneContentExists(ms = DEFAULT_WAIT_TIME) {
+    cy.expect(ordersResults.exists());
+    cy.wait(ms);
   },
 
   waitSettingsPageLoading() {
@@ -197,12 +215,15 @@ export default {
     cy.do([TextField({ name: 'poNumber' }).fillIn(poNumber), saveAndClose.click()]);
   },
 
-  duplicateOrder() {
+  duplicateOrder({ verifyModal = false } = {}) {
     expandActionsDropdown();
-    cy.do([
-      Button('Duplicate').click(),
-      Button({ id: 'clickable-order-clone-confirmation-confirm' }).click(),
-    ]);
+    cy.do(Button('Duplicate').click());
+
+    if (verifyModal) {
+      DuplicateConfirmationModal.verifyModalView();
+    }
+
+    DuplicateConfirmationModal.confirm();
   },
 
   assignOrderToAdmin: (rowNumber = 0) => {
@@ -230,9 +251,15 @@ export default {
     ]);
   },
 
-  closeOrder: (reason, isSuccess = true) => {
+  closeOrder: (reason, isSuccess = true, note) => {
     expandActionsDropdown();
-    cy.do([Button('Close order').click(), Select('Reason').choose(reason), submitButton.click()]);
+    cy.do([Button('Close order').click(), Select('Reason').choose(reason)]);
+
+    if (note) {
+      CloseConfirmationModal.fillNotes(note);
+    }
+
+    cy.do(submitButton.click());
     if (isSuccess) {
       InteractorsTools.checkCalloutMessage('Order was closed');
     }
@@ -353,7 +380,26 @@ export default {
   createOrderByTemplate(templateName) {
     cy.do([actionsButton.click(), newButton.click(), Button({ id: 'order-template' }).click()]);
     cy.wait(6000);
-    cy.do([SelectionOption(templateName).click(), saveAndClose.click()]);
+    cy.do([
+      SelectionList().filter(templateName),
+      SelectionOption(templateName).click(),
+      saveAndClose.click(),
+    ]);
+  },
+
+  // Creates an order from a template via the UI and returns the created order body
+  // (used to register cleanup for UI-created orders per the "no direct API delete" rule).
+  createOrderByTemplateAndCapture(templateName) {
+    cy.intercept('POST', '/orders/composite-orders**').as('newOrderByTemplate');
+
+    this.createOrderByTemplate(templateName);
+
+    return cy.wait('@newOrderByTemplate', getLongDelay()).then(({ response }) => {
+      InteractorsTools.checkCalloutMessage(
+        matching(new RegExp(OrderStates.orderSavedSuccessfully)),
+      );
+      return cy.then(() => response.body);
+    });
   },
 
   createOrderForRollover(order, isApproved = false) {
@@ -388,6 +434,10 @@ export default {
 
   checkZeroSearchResultsHeader() {
     this.assertResultsCount(0);
+  },
+
+  assertNoResultsFound() {
+    cy.expect(ordersResults.find(HTML(RESULTS_PANE_NOT_FOUND_MESSAGE)).exists());
   },
 
   createOrderWithAU(order, AUName, isApproved = false) {
@@ -583,6 +633,9 @@ export default {
   checkOrderlineFilterInList: (orderLineNumber) => {
     cy.expect(orderLineList.has(Link(orderLineNumber)));
   },
+  assertOrderLineAbsent(orderLineNumber) {
+    cy.expect(orderLineList.find(Link(orderLineNumber)).absent());
+  },
   closeThirdPane: () => {
     cy.do([
       Button('Collapse all').click(),
@@ -688,12 +741,12 @@ export default {
   selectOrderLines: () => {
     cy.do(Button('Order lines').click());
   },
-  selectOrdersPane: () => {
-    cy.wait(4000);
+  selectOrdersPane: ({ waitMs = DEFAULT_WAIT_TIME } = {}) => {
+    cy.wait(waitMs);
     cy.do(orderLinesPane.find(Button('Orders')).click());
   },
-  createPOLineViaActions: () => {
-    cy.wait(6000);
+  createPOLineViaActions: ({ waitMs = 6000 } = {}) => {
+    cy.wait(waitMs);
     cy.do([
       Accordion({ id: 'POListing' }).find(Button('Actions')).click(),
       Button('Add PO line').click(),
@@ -874,6 +927,12 @@ export default {
           expect(actualHeaders).to.not.include(columnHeader);
         });
       }
+    });
+  },
+
+  verifyCSVFileRecordsNumber(fileName, recordsNumber) {
+    return FileManager.convertCsvToJson(fileName).then((jsonDataArray) => {
+      expect(jsonDataArray).to.have.length(recordsNumber);
     });
   },
 
@@ -1131,6 +1190,10 @@ export default {
   assertMultiSelectFilterOptions:
     FiltersPaneHelper.buildMultiSelectFilterOptionsValuesAssertion(ordersFiltersPane),
 
+  assertCheckboxFilterValues(filterLabel, values, options) {
+    FiltersPaneHelper.assertCheckboxFilterValues(ordersFiltersPane, filterLabel, values, options);
+  },
+
   assertFundCodeFilterValues(expectedValues, options = {}) {
     this.assertMultiSelectFilterValues(ORDER_FILTER_LABELS.FUND_CODE, expectedValues, options);
   },
@@ -1158,6 +1221,10 @@ export default {
     FiltersPaneHelper.filterByMultiSelectOptions(ordersFiltersPane, filterLabel, options);
   },
 
+  filterByCheckboxes(filterLabel, values, options) {
+    FiltersPaneHelper.filterByCheckboxes(ordersFiltersPane, filterLabel, values, options);
+  },
+
   filterByTextField(filterLabel, value, options) {
     FiltersPaneHelper.filterByTextField(ordersFiltersPane, filterLabel, value, options);
   },
@@ -1170,7 +1237,33 @@ export default {
     this.filterByMultiSelectOptions(ORDER_FILTER_LABELS.TAGS, tags);
   },
 
+  filterByCreatedBy(userName) {
+    FiltersPaneHelper.expandFilterAccordion(ordersFiltersPane, ORDER_FILTER_LABELS.CREATED_BY);
+    cy.do(findUserButton.click());
+    SelectUser.selectUser(userName);
+  },
+
+  filterByUpdatedBy(userName) {
+    FiltersPaneHelper.expandFilterAccordion(ordersFiltersPane, ORDER_FILTER_LABELS.UPDATED_BY);
+    cy.do(findUpdatedByUserButton.click());
+    SelectUser.selectUser(userName);
+  },
+
   removeMultiSelectChips(filterLabel, values = []) {
     FiltersPaneHelper.removeMultiSelectChips(ordersFiltersPane, filterLabel, values);
+  },
+
+  clickVendorLookUp() {
+    FiltersPaneHelper.expandFilterAccordion(ordersFiltersPane, ORDER_FILTER_LABELS.VENDOR);
+    cy.do(ordersFiltersPane.find(Button('Organization look-up')).click());
+  },
+
+  verifyVendorFilterValue(value) {
+    cy.expect(
+      ordersFiltersPane
+        .find(Accordion(ORDER_FILTER_LABELS.VENDOR))
+        .find(TextField())
+        .has({ value: including(value) }),
+    );
   },
 };

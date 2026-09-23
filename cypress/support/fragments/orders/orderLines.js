@@ -34,6 +34,7 @@ import {
   ORDER_LINE_EXPORT_CSV_FIELDS,
   ORDER_LINE_FILTER_LABELS,
   RESULTS_PANE_CHOOSE_FILTER_MESSAGE,
+  RESULTS_PANE_NOT_FOUND_MESSAGE,
 } from '../../constants';
 import InteractorsTools from '../../utils/interactorsTools';
 import getRandomPostfix from '../../utils/stringTools';
@@ -41,15 +42,25 @@ import FiltersPaneHelper from '../filtersPane';
 import OrderStates from './orderStates';
 import SearchHelper from '../finance/financeHelper';
 import MultiColumnListHelper from '../multiColumnList';
+import SelectUser from '../invoices/modal/selectUser';
 import SelectInstanceModal from './modals/selectInstanceModal';
 import SelectLocationModal from './modals/selectLocationModal';
 import SelectDonorModal from './modals/selectDonorModal';
 import OrderLineDetails from './orderLineDetails';
 import SelectOrganizationModal from './modals/selectOrganizationModal';
+import AcqVersionHistory from '../acqVersionHistory';
 
 const path = require('path');
 
 const filtersPane = PaneContent({ id: 'order-lines-filters-pane-content' });
+const createdByFilterSection = filtersPane.find(Accordion(ORDER_LINE_FILTER_LABELS.CREATED_BY));
+const findUserButton = createdByFilterSection.find(
+  Button({ id: 'metadata.createdByUserId-button' }),
+);
+const updatedByFilterSection = filtersPane.find(Accordion(ORDER_LINE_FILTER_LABELS.UPDATED_BY));
+const findUpdatedByUserButton = updatedByFilterSection.find(
+  Button({ id: 'metadata.updatedByUserId-button' }),
+);
 const receivedtitleDetails = PaneContent({ id: 'receiving-results-pane-content' });
 const resetButton = Button('Reset all');
 const saveAndCloseButton = Button('Save & close');
@@ -148,6 +159,13 @@ const titleLookupTrigger = Button({ id: 'find-instance-trigger' });
 // Filters
 const donorFilterAccordion = Accordion(ORDER_LINE_FILTER_LABELS.DONOR);
 const donorLookUpTrigger = donorFilterAccordion.find(Button('Donor look-up'));
+const linkedPackagePolFilterAccordion = filtersPane.find(
+  Accordion(ORDER_LINE_FILTER_LABELS.LINKED_PACKAGE_POL),
+);
+const linkedPackagePolTextField = linkedPackagePolFilterAccordion.find(TextField());
+const linkedPackagePolLookUpTrigger = linkedPackagePolFilterAccordion.find(
+  Button('Linked package POL lookup'),
+);
 
 const checkQuantityPhysical = (quantity) => {
   cy.expect(Accordion('Cost details').find(KeyValue('Quantity physical')).has({ value: quantity }));
@@ -248,6 +266,14 @@ export default {
           .has({ content: title }),
       );
     }
+  },
+
+  checkOrderLineFilterInList: (orderLineNumber) => {
+    cy.expect(orderLineList.find(Link(orderLineNumber)).exists());
+  },
+
+  assertOrderLineAbsent(orderLineNumber) {
+    cy.expect(orderLineList.find(Link(orderLineNumber)).absent());
   },
 
   checkCreatedPOLineResource: (orderLineTitleName, recourceName, fund) => {
@@ -373,6 +399,15 @@ export default {
     ]);
   },
 
+  assertVersionHistoryCard({ index = 0, changedFields = [], eventDate, source } = {}) {
+    AcqVersionHistory.assertVersionHistoryCard('order-line', {
+      index,
+      changedFields,
+      eventDate,
+      source,
+    });
+  },
+
   selectVersionHistoryCard(date) {
     cy.do([
       orderHistorySection
@@ -385,12 +420,7 @@ export default {
   closeVersionHistory: () => {
     cy.do(orderHistorySection.find(Button({ icon: 'times' })).click());
     cy.wait(2000);
-    cy.expect([
-      agreementLinesSection.exists(),
-      invoiceLinesSection.exists(),
-      notesSection.exists(),
-      orderHistorySection.absent(),
-    ]);
+    cy.expect(orderHistorySection.absent());
   },
 
   deleteOrderLine: ({ poLineNumber, checkDeleteSuccessMessage = false } = {}) => {
@@ -536,13 +566,6 @@ export default {
       Select('Create inventory*').choose('Instance, holdings, item'),
       saveAndCloseButton.click(),
     ]);
-  },
-
-  POLineInfoEditWithReceiptNotRequiredStatus() {
-    cy.do(Select({ name: 'receiptStatus' }).choose(RECEIPT_STATUS_SELECTED.RECEIPT_NOT_REQUIRED));
-    cy.expect(receivingWorkflowSelect.disabled());
-    save();
-    submitOrderLine();
   },
 
   POLineInfoEditWithPendingReceiptStatus() {
@@ -739,38 +762,6 @@ export default {
     ]);
     SelectLocationModal.selectLocation(institutionId);
     cy.do([quantityPhysicalLocationField.fillIn(quantity), saveAndCloseButton.click()]);
-    cy.wait(4000);
-    submitOrderLine();
-  },
-
-  binderyActivePEMixPOLineInfo(fund, resource, unitPrice, quantity, value, institutionId) {
-    cy.do([orderFormatSelect.choose(resource), acquisitionMethodButton.click()]);
-    cy.wait(2000);
-    cy.do([
-      Checkbox({ name: 'details.isBinderyActive' }).click(),
-      SelectionOption(ACQUISITION_METHOD_NAMES.DEPOSITORY).click(),
-      physicalUnitPriceTextField.fillIn(unitPrice),
-      electronicUnitPriceTextField.fillIn(unitPrice),
-      quantityPhysicalTextField.fillIn(quantity),
-      quantityElectronicTextField.fillIn(quantity),
-      addFundDistributionButton.click(),
-      fundDistributionSelect.click(),
-      SelectionOption(`${fund.name} (${fund.code})`).click(),
-    ]);
-    cy.wait(2000);
-    cy.do([
-      Section({ id: 'fundDistributionAccordion' }).find(Button('$')).click(),
-      fundDistributionField.fillIn(value),
-      materialTypeSelect.choose(MATERIAL_TYPE_NAMES.BOOK),
-      addLocationButton.click(),
-      createNewLocationButton.click(),
-    ]);
-    SelectLocationModal.selectLocation(institutionId);
-    cy.do([
-      quantityPhysicalLocationField.fillIn(quantity),
-      quantityElectronicField.fillIn(quantity),
-      saveAndCloseButton.click(),
-    ]);
     cy.wait(4000);
     submitOrderLine();
   },
@@ -2770,15 +2761,6 @@ export default {
     cy.expect(Pane({ id: 'pane-poLineForm' }).exists());
   },
 
-  verifyExpenseClassRequiredFieldWarningMessage() {
-    cy.get('[id="fundDistribution[0].expenseClassId"]')
-      .parent()
-      .parent()
-      .find('[role="alert"]')
-      .contains('Required!')
-      .should('be.visible');
-  },
-
   fillCostDetailsForPhysicalOrderType(physicalPrice, quantity) {
     cy.do([
       physicalUnitPriceTextField.fillIn(physicalPrice),
@@ -2792,6 +2774,10 @@ export default {
 
   assertResetAllButtonState({ disabled }) {
     FiltersPaneHelper.assertResetAllButtonState(filtersPane, { disabled });
+  },
+
+  expandFilterAccordion(filterLabel) {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, filterLabel);
   },
 
   clearSearchField() {
@@ -2823,6 +2809,18 @@ export default {
     this.filterByCheckboxOptions(ORDER_LINE_FILTER_LABELS.RUSH, options);
   },
 
+  filterByCreatedBy(userName) {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, ORDER_LINE_FILTER_LABELS.CREATED_BY);
+    cy.do(findUserButton.click());
+    SelectUser.selectUser(userName);
+  },
+
+  filterByUpdatedBy(userName) {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, ORDER_LINE_FILTER_LABELS.UPDATED_BY);
+    cy.do(findUpdatedByUserButton.click());
+    SelectUser.selectUser(userName);
+  },
+
   filterByFundCodes(codes = []) {
     this.filterByMultiSelectOptions(ORDER_LINE_FILTER_LABELS.FUND_CODE, codes);
   },
@@ -2833,6 +2831,26 @@ export default {
 
   removeMultiSelectChips(filterLabel, values = []) {
     FiltersPaneHelper.removeMultiSelectChips(filtersPane, filterLabel, values);
+  },
+
+  verifyDonorFilterAccordionExpanded(expanded = true) {
+    cy.expect(donorFilterAccordion.has({ open: expanded }));
+  },
+
+  expandDonorFilter() {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, ORDER_LINE_FILTER_LABELS.DONOR);
+    this.verifyDonorFilterAccordionExpanded();
+  },
+
+  verifyDonorFilterValues(values = []) {
+    this.assertMultiSelectFilterValues(ORDER_LINE_FILTER_LABELS.DONOR, values, {
+      expandAccordion: false,
+    });
+    cy.expect(donorLookUpTrigger.exists());
+  },
+
+  clickDonorLookUp() {
+    cy.do(donorLookUpTrigger.click());
   },
 
   filterByDonors(names = []) {
@@ -2860,6 +2878,41 @@ export default {
 
   filterBySubscriptionFrom({ from, to }) {
     this.filterByDateRange(ORDER_LINE_FILTER_LABELS.SUBSCRIPTION_FROM, { from, to });
+  },
+
+  verifyLinkedPackagePolFilterAccordionExpanded(expanded = true) {
+    cy.expect(linkedPackagePolFilterAccordion.has({ open: expanded }));
+  },
+
+  expandLinkedPackagePolFilter() {
+    FiltersPaneHelper.expandFilterAccordion(
+      filtersPane,
+      ORDER_LINE_FILTER_LABELS.LINKED_PACKAGE_POL,
+    );
+    this.verifyLinkedPackagePolFilterAccordionExpanded();
+  },
+
+  verifyLinkedPackagePolFilterValue(value = '') {
+    cy.expect([
+      linkedPackagePolTextField.has({ value, disabled: true }),
+      linkedPackagePolLookUpTrigger.exists(),
+    ]);
+  },
+
+  clickLinkedPackagePolLookUp() {
+    cy.do(linkedPackagePolLookUpTrigger.click());
+  },
+
+  verifyNoResultsFoundMessage() {
+    cy.expect(searchResultsPane.find(HTML(including(RESULTS_PANE_NOT_FOUND_MESSAGE))).exists());
+  },
+
+  verifySearchCriteriaMessage() {
+    cy.expect(
+      searchResultsPane
+        .find(PaneHeader({ subtitle: including('Enter search criteria to start search') }))
+        .exists(),
+    );
   },
 
   assertNoFiltersApplied() {
@@ -2891,6 +2944,12 @@ export default {
     this.assertResultsCount(titles.length);
   },
 
+  verifyTitlesAbsentInResults(titles = []) {
+    titles.forEach((title) => {
+      cy.expect(searchResultsPane.find(MultiColumnListCell({ content: title })).absent());
+    });
+  },
+
   assertResultsActionIsDisabled(actionButtonName, expectedDisabledState = true) {
     const actionsBtn = searchResultsPane.find(actionsButton);
 
@@ -2903,6 +2962,8 @@ export default {
     FiltersPaneHelper.buildMultiSelectFilterValuesAssertion(filtersPane),
   assertMultiSelectFilterOptions:
     FiltersPaneHelper.buildMultiSelectFilterOptionsValuesAssertion(filtersPane),
+
+  assertCheckboxFilterValues: FiltersPaneHelper.buildCheckboxFilterValuesAssertion(filtersPane),
 
   assertFundCodeFilterValues(expectedValues, options = {}) {
     this.assertMultiSelectFilterValues(ORDER_LINE_FILTER_LABELS.FUND_CODE, expectedValues, options);

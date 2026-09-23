@@ -15,6 +15,10 @@ export default {
   orderOpenedSuccessfully: 'The Purchase order - (?:\\d+) has been successfully opened',
   orderDeletedSuccessfully: 'The purchase order (?:\\d+) was successfully deleted',
   orderClosedSuccessfully: 'Order was closed',
+  orderDuplicatedSuccessfully: 'The purchase order was successfully duplicated',
+  purchaseOrderPaneTitle(orderNumber) {
+    return `Purchase order - ${orderNumber}`;
+  },
   orderUnopenedSuccessfully(orderNumber) {
     return `The Purchase order - ${orderNumber} has been successfully unopened`;
   },
@@ -69,8 +73,13 @@ export default {
   exchangeRateAmountMustBePositive: 'Amount must be a positive number',
   locationRequired: 'At least one location must be entered',
   percentageAmountShouldBeEqual: 'The percentage or amount(s) should be equal 100% of the total',
+  fundDistributionTypesMixOfZeroPrice: 'Fund distribution types cannot be mixed for a price of 0',
+  multipleDistributionsSameFund:
+    'You can not have multiple distributions for the same fund with the same expense class.',
   remainingAmountToBeDistributed(remainingAmount) {
-    return `Remaining amount to be distributed: $${remainingAmount}`;
+    const value = remainingAmount === undefined ? '\nNo value set\n-' : ` ${remainingAmount}`;
+
+    return `Remaining amount to be distributed:${value}`;
   },
   inactiveAccount: 'The selected account number is inactive.',
   purchaseOrderClosedWarning({ reason } = {}) {
