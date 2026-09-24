@@ -480,6 +480,23 @@ export default {
 
   expandStaffNotesSection() {
     cy.do(staffNotesAccordionToggleButton.click());
+    cy.wait(1000);
+  },
+
+  verifyStaffNotesSectionCount(count) {
+    cy.expect(staffNotesInfoSection.find(Button({ id: 'accordion-toggle-button-staffNotes' })).has({ text: including(String(count)) }));
+  },
+
+  verifyNewNoteButtonExists() {
+    cy.expect(staffNotesInfoSection.find(Button({ id: 'note-create-button' })).exists());
+  },
+
+  clickNewNoteButton() {
+    cy.do(staffNotesInfoSection.find(Button({ id: 'note-create-button' })).click());
+  },
+
+  verifyNoNotesMessage() {
+    cy.expect(staffNotesInfoSection.find(HTML('No notes found')).exists());
   },
 
   verifyNoteInList(noteTitle) {
