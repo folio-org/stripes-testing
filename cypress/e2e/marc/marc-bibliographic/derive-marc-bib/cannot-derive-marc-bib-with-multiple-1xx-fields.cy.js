@@ -105,6 +105,9 @@ describe('MARC', () => {
 
           QuickMarcEditor.pressSaveAndClose();
           QuickMarcEditor.checkAfterSaveAndCloseDerive();
+          InventoryInstance.getId().then((id) => {
+            instanceId = id;
+          });
         },
       );
     });

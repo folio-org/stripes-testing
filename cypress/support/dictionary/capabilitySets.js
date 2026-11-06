@@ -197,10 +197,35 @@ export default {
     resource: 'Settings Myprofile Enabled',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiMyprofileSettingsChangePasswordView: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Myprofile Settings Change-Password',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
   uiTenantSettingsSettingsLocaleManage: {
     type: CAPABILITY_TYPES.SETTINGS,
     resource: 'UI-Tenant-Settings Settings Locale',
     action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiTenantSettingsSettingsAddressesManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Tenant-Settings Settings Addresses',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiConsortiaSettingsSettingsMembershipView: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Consortia-Settings Settings Membership',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiConsortiaSettingsSettingsMembershipEdit: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Consortia-Settings Settings Membership',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiConsortiaSettingsSettingsNetworkOrderingView: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Consortia-Settings Settings NetworkOrdering',
+    action: CAPABILITY_ACTIONS.VIEW,
   },
 
   // Data capability sets
@@ -334,6 +359,31 @@ export default {
     resource: 'UI-Organizations',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiOrganizationsEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Organizations',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  organizationsSettingsManage: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'Organizations Settings',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiOrganizationsCredsView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Organizations Creds',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiOrganizationsCredsManage: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Organizations Creds',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiOrganizationsDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Organizations',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
   uiAgreementsAgreementsView: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Agreements Agreements',
@@ -343,6 +393,81 @@ export default {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Finance Fund-Budget',
     action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceFiscalYearView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceGroupView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceLedgerView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceFiscalYearEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceFundBudgetEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fund-Budget',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceGroupEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceLedgerEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceFiscalYearCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceFundBudgetCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fund-Budget',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceGroupCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceLedgerCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceFiscalYearDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiFinanceFundBudgetDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fund-Budget',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiFinanceGroupDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiFinanceLedgerDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.DELETE,
   },
   uiInvoiceInvoiceView: {
     type: CAPABILITY_TYPES.DATA,
@@ -359,10 +484,55 @@ export default {
     resource: 'UI-Invoice Invoice',
     action: CAPABILITY_ACTIONS.CREATE,
   },
+  uiInvoiceInvoiceDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Invoice Invoice',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiInvoiceInvoiceApprove: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice Invoice Approve',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiInvoiceInvoiceCancel: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice Invoice Cancel',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiInvoiceInvoicePay: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice Invoice Pay',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiInvoiceInvoicePayDifferentFy: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice Invoice Pay-Different-Fy',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiInvoiceSettingsManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Invoice Settings',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiInvoiceExportCsvExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice Export CSV',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiInvoiceBatchVoucherExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice BatchVoucher',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
   uiTagsManage: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Tags',
     action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiTagsView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Tags',
+    action: CAPABILITY_ACTIONS.VIEW,
   },
   uiInventoryInstanceEdit: {
     type: CAPABILITY_TYPES.DATA,
@@ -379,6 +549,11 @@ export default {
     resource: 'UI-Inventory Instance',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiInventoryInstanceOrderCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Inventory Instance Order',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
   uiOrdersOrdersCreate: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Orders Orders',
@@ -393,6 +568,26 @@ export default {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Orders Orders',
     action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiOrdersOrdersAcquisitionsUnitsAssign: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Orders Acquisitions Units Assign',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiOrdersOrdersAcquisitionsUnitsManage: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Orders Acquisitions Units Manage',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiOrdersOrderUnopenExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Order Unopen',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiOrdersOrderReopenExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Order Reopen',
+    action: CAPABILITY_ACTIONS.EXECUTE,
   },
   uiOrdersOrderExportCsvExecute: {
     type: CAPABILITY_TYPES.PROCEDURAL,
@@ -409,6 +604,11 @@ export default {
     resource: 'UI-Orders Settings',
     action: CAPABILITY_ACTIONS.MANAGE,
   },
+  uiOrdersSettingsOrderTemplatesView: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Orders Settings Order-Templates',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
   uiOrdersSettingsOrderTemplatesEdit: {
     type: CAPABILITY_TYPES.SETTINGS,
     resource: 'UI-Orders Settings Order-Templates',
@@ -424,9 +624,39 @@ export default {
     resource: 'UI-Receiving',
     action: CAPABILITY_ACTIONS.CREATE,
   },
+  uiReceivingDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Receiving',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiReceivingEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Receiving',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
   uiReceivingView: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Receiving',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiReceivingTitlesAcquisitionsUnitsAssignExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Receiving Titles Acquisitions Units Assign',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiReceivingTitlesAcquisitionsUnitsManageExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Receiving Titles Acquisitions Units Manage',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiClaimsClaimingView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Claims Claiming',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiRequestsView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Requests',
     action: CAPABILITY_ACTIONS.VIEW,
   },
   uiInventoryInstanceStaffSuppressedRecordsView: {
@@ -448,6 +678,11 @@ export default {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Export-Manager Export-Manager',
     action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiExportManagerExportManagerManage: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Export-Manager Export-Manager',
+    action: CAPABILITY_ACTIONS.MANAGE,
   },
   dataExportManage: {
     type: CAPABILITY_TYPES.DATA,
@@ -599,6 +834,21 @@ export default {
     resource: 'Acquisitions-Units Memberships',
     action: CAPABILITY_ACTIONS.MANAGE,
   },
+  acquisitionUnitsSettingsUserAssignmentManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'Acquisition Units Settings User Assignment',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiInvoiceInvoicesAcquisitionsUnitsAssign: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice Invoices Acquisitions Units Assign',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiInvoiceInvoicesAcquisitionsUnitsManage: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice Invoices Acquisitions Units Manage',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
   circulationStorageManage: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'Circulation-Storage',
@@ -655,5 +905,15 @@ export default {
     type: CAPABILITY_TYPES.PROCEDURAL,
     resource: 'UI-Users Manual-Pay',
     action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiCirculationSettingsLoanPoliciesManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Circulation Settings Loan-Policies',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiCirculationSettingsOtherSettingsManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Circulation Settings Other-Settings',
+    action: CAPABILITY_ACTIONS.MANAGE,
   },
 };

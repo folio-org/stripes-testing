@@ -45,6 +45,7 @@ import {
 import DateTools from '../../utils/dateTools';
 import InteractorsTools from '../../utils/interactorsTools';
 import getRandomPostfix from '../../utils/stringTools';
+import MultiColumnListHelper from '../multiColumnList';
 import InventoryInstanceSelectInstanceModal from './modals/inventoryInstanceSelectInstanceModal';
 import InventoryInstancesMovement from './holdingsMove/inventoryInstancesMovement';
 import HoldingsRecordEdit from './holdingsRecordEdit';
@@ -438,7 +439,8 @@ export default {
   },
 
   openSubjectAccordion: () => cy.do(subjectAccordion.clickHeader()),
-  openInstanceNotesAccordion: () => cy.do(Button({ id: 'accordion-toggle-button-instance-details-notes' }).click()),
+  openInstanceNotesAccordion: () =>
+    cy.do(Button({ id: 'accordion-toggle-button-instance-details-notes' }).click()),
   checkAuthorityAppIconInSection: (sectionId, value, isPresent) => {
     if (isPresent) {
       cy.expect(
@@ -991,7 +993,9 @@ export default {
     const holdingsAccordion = Accordion({ label: including(languageAccordionValue) });
     cy.do(holdingsAccordion.clickHeader());
     cy.expect(
-      statuses.map((status) => holdingsAccordion.find(MultiColumnListCell({ content: status })).exists()),
+      statuses.map((status) =>
+        holdingsAccordion.find(MultiColumnListCell({ content: status })).exists(),
+      ),
     );
   },
 
@@ -1344,10 +1348,12 @@ export default {
     });
   },
 
-  verifyResourceIdentifierAbsent: (value) => cy.expect(identifiersAccordion.find(MultiColumnListCell(including(value))).absent()),
-  verifyInstanceLanguage: (language) => cy.expect(
-    descriptiveDataAccordion.find(KeyValue('Language')).has({ value: including(language) }),
-  ),
+  verifyResourceIdentifierAbsent: (value) =>
+    cy.expect(identifiersAccordion.find(MultiColumnListCell(including(value))).absent()),
+  verifyInstanceLanguage: (language) =>
+    cy.expect(
+      descriptiveDataAccordion.find(KeyValue('Language')).has({ value: including(language) }),
+    ),
   verifyInstancePhysicalcyDescription: (description) => {
     cy.expect(
       descriptiveDataAccordion.find(KeyValue('Physical description')).has({ value: description }),
@@ -1467,8 +1473,11 @@ export default {
   verifyHoldingLocation(content) {
     cy.expect(MultiColumnListCell({ content: including(content) }).exists());
   },
-  openHoldingItem({ name = '', barcode = 'No barcode', shouldOpen = true }) {
-    const holdingsSection = Accordion({ label: including(`Holdings: ${name}`) });
+  // holdingId tells apart holdings with the same location name
+  openHoldingItem({ name = '', holdingId, barcode = 'No barcode', shouldOpen = true }) {
+    const holdingsSection = holdingId
+      ? Accordion({ id: including(holdingId) })
+      : Accordion({ label: including(`Holdings: ${name}`) });
 
     if (shouldOpen) {
       cy.do(holdingsSection.clickHeader());
@@ -1486,10 +1495,13 @@ export default {
 
     return ItemRecordView;
   },
-  checkHoldingsTableContent({ name, records = [], shouldOpen = true } = {}) {
-    const holdingsSection = Accordion({
-      label: including(`${HOLDING_TABLE_CONTENT.HOLDINGS} ${name}`),
-    });
+  // holdingId tells apart holdings with the same location name
+  checkHoldingsTableContent({ name, holdingId, records = [], shouldOpen = true } = {}) {
+    const holdingsSection = holdingId
+      ? Accordion({ id: including(holdingId) })
+      : Accordion({
+          label: including(`${HOLDING_TABLE_CONTENT.HOLDINGS} ${name}`),
+        });
 
     if (shouldOpen) {
       cy.do(holdingsSection.clickHeader());
@@ -1645,14 +1657,15 @@ export default {
       const sharingInstanceId = interception.response.body.instanceIdentifier;
       const consortiaId = interception.request.url.split('/consortia/')[1].split('/')[0];
       return cy.recurse(
-        () => cy.okapiRequest({
-          path: `consortia/${consortiaId}/sharing/instances`,
-          searchParams: {
-            instanceIdentifier: sharingInstanceId,
-          },
-          isDefaultSearchParamsRequired: false,
-          failOnStatusCode: false,
-        }),
+        () =>
+          cy.okapiRequest({
+            path: `consortia/${consortiaId}/sharing/instances`,
+            searchParams: {
+              instanceIdentifier: sharingInstanceId,
+            },
+            isDefaultSearchParamsRequired: false,
+            failOnStatusCode: false,
+          }),
         (response) => response.body.sharingInstances[0].status === 'COMPLETE',
         {
           limit: 30,
@@ -1849,6 +1862,30 @@ export default {
     cy.expect(itemStatusKeyValue.has({ subValue: including(date) }));
   },
 
+  verifyItemsListInHoldingsShown(holdingsId) {
+    cy.expect(MultiColumnList({ id: `list-items-${holdingsId}` }).exists());
+  },
+
+  // The pagination of the items list of a holdings accordion: the range of the shown items
+  // ("1 - 200") and the state of the "Previous" and "Next" buttons
+  verifyItemsListPagination(holdingsId, { range, isPreviousEnabled, isNextEnabled }) {
+    const itemsList = MultiColumnList({ id: `list-items-${holdingsId}` });
+
+    MultiColumnListHelper.assertPagingText(itemsList, range);
+    cy.expect([
+      itemsList.find(Button('Previous')).has({ disabled: !isPreviousEnabled }),
+      itemsList.find(Button('Next')).has({ disabled: !isNextEnabled }),
+    ]);
+  },
+
+  clickNextInItemsList(holdingsId) {
+    cy.do(
+      MultiColumnList({ id: `list-items-${holdingsId}` })
+        .find(Button('Next'))
+        .click(),
+    );
+  },
+
   verifyNumberOfItemsInHoldingByName(holdingName, numOfItems) {
     const holdingSection = instanceDetailsSection.find(Accordion(including(holdingName)));
     cy.expect(holdingSection.find(Badge()).has({ value: `${numOfItems}` }));
@@ -1967,11 +2004,12 @@ export default {
       }
     });
   },
-  checkInstanceHrId: (expectedInstanceHrId) => cy.expect(
-    instanceDetailsSection
-      .find(KeyValue('Instance HRID'))
-      .has({ value: including(expectedInstanceHrId) }),
-  ),
+  checkInstanceHrId: (expectedInstanceHrId) =>
+    cy.expect(
+      instanceDetailsSection
+        .find(KeyValue('Instance HRID'))
+        .has({ value: including(expectedInstanceHrId) }),
+    ),
 
   verifySharedIconByTitle(title) {
     cy.expect(
@@ -2148,11 +2186,11 @@ export default {
     const holdingSection = Accordion(including(holdingsLocation));
     const targetEl = whileMoving
       ? holdingSection
-        .find(MultiColumnListCell({ columnIndex: 1, row: itemIndex }))
-        .find(TextField({ value: `${orderValue}` }))
+          .find(MultiColumnListCell({ columnIndex: 1, row: itemIndex }))
+          .find(TextField({ value: `${orderValue}` }))
       : holdingSection.find(
-        MultiColumnListCell({ columnIndex: 0, row: itemIndex, content: `${orderValue}` }),
-      );
+          MultiColumnListCell({ columnIndex: 0, row: itemIndex, content: `${orderValue}` }),
+        );
     cy.expect(targetEl.exists());
   },
 

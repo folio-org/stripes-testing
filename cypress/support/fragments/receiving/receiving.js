@@ -1,4 +1,4 @@
-import { HTML, including } from '@interactors/html';
+import { HTML, including, matching } from '@interactors/html';
 
 import {
   Accordion,
@@ -24,13 +24,17 @@ import {
   ORDER_LINE_FILTER_LABELS,
   RECEIVING_PIECE_FORM_ACTIONS_LABELS,
   RECEIVING_RECEIVED_PIECE_FILTER_LABELS,
+  RECEIVING_TITLE_FILTER_LABELS,
+  RESULTS_PANE_CHOOSE_FILTER_MESSAGE,
   UNRECEIVABLE_TABLE_COLUMN_HEADERS,
 } from '../../constants';
 import InteractorsTools from '../../utils/interactorsTools';
 import FiltersPaneHelper from '../filtersPane';
 import SelectOrderLinesModal from '../invoices/modal/selectOrderLinesModal';
 import MultiColumnListHelper from '../multiColumnList';
+import SelectUser from '../invoices/modal/selectUser';
 import SelectLocationModal from '../orders/modals/selectLocationModal';
+import SelectOrganizationModal from '../orders/modals/selectOrganizationModal';
 import ExportSettingsModal from './modals/exportSettingsModal';
 import deleteHoldingsModalReceivingFullScreen from './modals/deleteHoldingsModaReceivinglFullScreen';
 import ReceivingDetails from './receivingDetails';
@@ -45,6 +49,7 @@ const expectedPiecesAccordionId = 'expected';
 const receivedPiecesAccordionId = 'received';
 const receiveButton = Button('Receive');
 const unreceiveButton = Button('Unreceive');
+const selectAllPiecesCheckbox = Checkbox({ ariaLabel: 'Select all pieces' });
 const expectButton = Button(RECEIVING_PIECE_FORM_ACTIONS_LABELS.EXPECT);
 const addPieceModal = Modal({ id: 'add-piece-modal' });
 const addPieceButton = Button('Add piece');
@@ -214,13 +219,120 @@ export default {
     MultiColumnListHelper.assertRowCount(receivingResultsList, titles.length);
   },
 
+  assertReceivingResultsCells(rowsConfig) {
+    cy.expect(receivingResultsList.exists());
+    MultiColumnListHelper.assertRowsCellsContent(receivingResultsList, rowsConfig);
+    MultiColumnListHelper.assertRowCount(receivingResultsList, rowsConfig.length);
+  },
+
   assertResetAllButtonState({ disabled }) {
     FiltersPaneHelper.assertResetAllButtonState(filtersPane, { disabled });
+  },
+
+  clickNextPage() {
+    cy.do(receivingResultsSection.find(Button(COMMON_BUTTON_LABELS.NEXT)).click());
+    MultiColumnListHelper.waitLoadingComplete(receivingResultsList);
+  },
+
+  clickPreviousPage() {
+    cy.do(receivingResultsSection.find(Button(COMMON_BUTTON_LABELS.PREVIOUS)).click());
+    MultiColumnListHelper.waitLoadingComplete(receivingResultsList);
+  },
+
+  assertResultsPage({ rowsCount, pagingText, isPreviousDisabled, isNextDisabled }) {
+    MultiColumnListHelper.assertRowCount(receivingResultsList, rowsCount);
+    cy.get('#receiving-results-pane [class*="prevNextPaginationContainer"] > div').should(
+      ($text) => {
+        expect($text.text().replace(/\s/g, ' ')).to.equal(pagingText);
+      },
+    );
+    cy.expect([
+      receivingResultsSection
+        .find(Button(COMMON_BUTTON_LABELS.PREVIOUS))
+        .has({ disabled: isPreviousDisabled }),
+      receivingResultsSection
+        .find(Button(COMMON_BUTTON_LABELS.NEXT))
+        .has({ disabled: isNextDisabled }),
+    ]);
+  },
+
+  assertFilterAccordions(labels = []) {
+    FiltersPaneHelper.assertFilterAccordions(filtersPane, labels);
   },
 
   clearAllFilters() {
     FiltersPaneHelper.clearAllFilters(filtersPane);
     this.assertResetAllButtonState({ disabled: true });
+  },
+
+  verifyChooseFilterMessage() {
+    cy.expect(
+      receivingResultsSection.find(HTML(including(RESULTS_PANE_CHOOSE_FILTER_MESSAGE))).exists(),
+    );
+  },
+
+  assertNoFiltersApplied() {
+    this.assertResetAllButtonState({ disabled: true });
+    this.verifyChooseFilterMessage();
+  },
+
+  clearFilter(filterLabel) {
+    FiltersPaneHelper.clearFilter(filtersPane, filterLabel);
+  },
+
+  // User filters ("Created by", "Updated by", etc.): "Find user" link + "Select User" modal
+  filterByUser(filterLabel, userName) {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, filterLabel);
+    cy.do(
+      filtersPane
+        .find(Section({ label: filterLabel }))
+        .find(Button(matching(/^find user$/i)))
+        .click(),
+    );
+    SelectUser.selectUser(userName);
+    FiltersPaneHelper.waitForSearchCompleted(filtersPane);
+  },
+
+  // The selected user is shown as the full name ("Last, First") in a read-only field of the facet
+  // Pass an empty userName to verify that no user is selected in the facet
+  verifyUserFilterSelected(filterLabel, userName) {
+    cy.expect(
+      filtersPane
+        .find(Section({ label: filterLabel }))
+        .find(TextField({ value: userName ? including(userName) : '' }))
+        .exists(),
+    );
+  },
+
+  filterByVendor(vendor) {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, RECEIVING_TITLE_FILTER_LABELS.VENDOR);
+    cy.do(filtersPane.find(Button('Organization look-up')).click());
+    SelectOrganizationModal.verifyModalView();
+    SelectOrganizationModal.findOrganization(vendor);
+    FiltersPaneHelper.waitForSearchCompleted(filtersPane);
+  },
+
+  // Date filters ("Received date", "Receipt due", etc.): From/To fields + Apply button
+  filterByDateRange(filterLabel, { from, to } = {}) {
+    FiltersPaneHelper.filterByDateRange(filtersPane, filterLabel, { from, to });
+    FiltersPaneHelper.waitForSearchCompleted(filtersPane);
+  },
+
+  assertDateRangeFilterValues(filterLabel, { from, to } = {}) {
+    FiltersPaneHelper.assertDateRangeFilterValues(filtersPane, filterLabel, { from, to });
+  },
+
+  verifyDateRangeFilterError(filterLabel, error) {
+    cy.expect(
+      filtersPane
+        .find(Section({ label: filterLabel }))
+        .find(HTML(including(error)))
+        .exists(),
+    );
+  },
+
+  assertCheckboxFilterValues(filterLabel, values, options) {
+    FiltersPaneHelper.assertCheckboxFilterValues(filtersPane, filterLabel, values, options);
   },
 
   filterByMultiSelectOptions(filterLabel, values, options) {
@@ -229,6 +341,11 @@ export default {
 
   filterByCheckboxes(filterLabel, values, options) {
     FiltersPaneHelper.filterByCheckboxes(filtersPane, filterLabel, values, options);
+  },
+
+  filterBySelect(filterLabel, value) {
+    FiltersPaneHelper.filterBySelect(filtersPane, filterLabel, value);
+    FiltersPaneHelper.waitForSearchCompleted(filtersPane);
   },
 
   filterByTags(tags = []) {
@@ -547,8 +664,13 @@ export default {
   },
 
   receiveAll: () => {
-    cy.do([Checkbox({ ariaLabel: 'Select all pieces' }).clickInput(), receiveButton.click()]);
+    cy.do([selectAllPiecesCheckbox.clickInput(), receiveButton.click()]);
     InteractorsTools.checkCalloutMessage(receivingSuccessful);
+  },
+
+  unreceiveAll: () => {
+    cy.do([selectAllPiecesCheckbox.clickInput(), unreceiveButton.click()]);
+    InteractorsTools.checkCalloutMessage(ReceivingStates.pieceUnreceivedSuccessfully);
   },
 
   clickOnInstance: () => {
@@ -863,6 +985,7 @@ export default {
   },
 
   clickSaveAndCloseInNewTitle(titleName, polNumber) {
+    cy.wait(1000);
     cy.do(Button('Save & close').click());
     if (titleName && polNumber) {
       InteractorsTools.checkCalloutMessage(
@@ -936,14 +1059,14 @@ export default {
   },
   /*  */
 
-  checkPurchaseOrderClosedWarning({ reason } = {}) {
-    cy.expect(
-      rootsection
-        .find(
-          Warning({ message: including(ReceivingStates.purchaseOrderClosedWarning({ reason })) }),
-        )
-        .exists(),
-    );
+  checkPurchaseOrderClosedWarning({ reason, isDisplayed = true } = {}) {
+    const message = ReceivingStates.purchaseOrderClosedWarning({ reason });
+
+    if (isDisplayed) {
+      cy.expect(rootsection.find(Warning({ message: including(message) })).exists());
+    } else {
+      cy.expect(rootsection.find(HTML(including(message))).absent());
+    }
   },
 
   clickActionsButton() {

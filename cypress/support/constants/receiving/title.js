@@ -17,6 +17,31 @@ export const RECEIVING_TITLE_SEARCH_INDEXES = {
   VENDOR_REF_NUMBER: 'poLine.vendorDetail.referenceNumbers',
 };
 
+export const RECEIVING_TITLE_FILTER_LABELS = {
+  ACQUISITION_UNIT: 'Acquisition unit',
+  BINDERY_ACTIVE: 'Bindery active',
+  CREATED_BY: 'Created by',
+  CREATED_BY_PIECE: 'Created by (Piece)',
+  DATE_CREATED: 'Date created',
+  DATE_CREATED_PIECE: 'Date created (Piece)',
+  DATE_UPDATED: 'Date updated',
+  DATE_UPDATED_PIECE: 'Date updated (Piece)',
+  EXPECTED_RECEIPT_DATE: 'Expected receipt date',
+  LOCATION: 'Location',
+  MATERIAL_TYPE: 'Material type',
+  ORDER_FORMAT: 'Order format',
+  ORDER_STATUS: 'Order status',
+  ORDER_TYPE: 'Order type',
+  RECEIPT_DUE: 'Receipt due',
+  RECEIVED_DATE: 'Received date',
+  RECEIVING_STATUS: 'Receiving status',
+  RUSH: 'Rush',
+  TAGS: 'Tags',
+  UPDATED_BY: 'Updated by',
+  UPDATED_BY_PIECE: 'Updated by (Piece)',
+  VENDOR: 'Vendor',
+};
+
 export const RECEIVING_TITLE_ACCORDION_NAMES = {
   TITLE_INFORMATION: 'Title information',
   POL_DETAILS: 'POL details',
@@ -83,4 +108,14 @@ export const UNRECEIVABLE_TABLE_COLUMN_HEADERS = {
   DISPLAY_TO_PUBLIC: 'Display to public',
   REQUEST: 'Request',
   CALL_NUMBER: 'Call number',
+};
+
+export const RECEIVING_REMOVE_FROM_PACKAGE_MESSAGES = {
+  CONFIRMATION:
+    'Removing this title from the package will delete all related pieces and delete any related inventory Holdings and Items. Holdings that contain items that are not related to this order and receiving title will not be deleted.',
+  DELETE_HOLDINGS:
+    'One or more related Holdings do not reference any other pieces or items. Do you want to delete them?',
+  SUCCESS: 'Related pieces and any related inventory Holdings and Items have been deleted.',
+  RECEIVED_PIECES_ERROR:
+    "Unable to remove the title as there are pieces with a 'Received' status associated with it",
 };

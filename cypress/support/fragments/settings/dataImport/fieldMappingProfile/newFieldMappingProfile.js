@@ -2,8 +2,11 @@ import { HTML, including } from '@interactors/html';
 import {
   Accordion,
   Button,
+  Calendar,
   Callout,
   Checkbox,
+  Datepicker,
+  DecoratorWrapper,
   Dropdown,
   DropdownMenu,
   Form,
@@ -18,6 +21,7 @@ import {
   Pane,
   Popover,
   RepeatableFieldItem,
+  Section,
   Select,
   TextArea,
   TextField,
@@ -49,6 +53,9 @@ const physicalResourceDetailsAccordion = Accordion('Physical resource details');
 const electronicResourceDetailsAccordion = Accordion({ id: 'e-resources-details' });
 const eResourcesDetailsAccordion = Accordion('E-resources details');
 const donorInformationAccordion = Accordion('Donor information');
+const invoiceInformationSection = Section({ id: 'invoice-information' });
+const invoiceAdjustmentsSection = Section({ id: 'invoice-adjustments' });
+const addAdjustmentButton = Button('Add adjustment');
 const nameField = TextField({ name: 'profile.name' });
 const searchField = TextField({ id: 'input-record-search' });
 const permanentLocationField = TextField('Permanent');
@@ -166,7 +173,8 @@ const selectOrganizationByName = (organizationName, accordion = orderInformation
   cy.expect(TextField({ value: `"${organizationName}"` }).exists());
 };
 
-const selectFromResultsList = (rowNumber = 0) => cy.do(organizationModal.find(MultiColumnListRow({ index: rowNumber })).click());
+const selectFromResultsList = (rowNumber = 0) =>
+  cy.do(organizationModal.find(MultiColumnListRow({ index: rowNumber })).click());
 
 const addContributor = (profile) => {
   if (profile.contributor) {
@@ -217,7 +225,9 @@ const addFundDistriction = (profile) => {
       TextField('Expense class').focus(),
       TextField('Expense class').fillIn(profile.expenseClass),
       TextField('Value').focus(),
-      TextField('Value').fillIn(`"${profile.value}"`),
+      TextField('Value').fillIn(
+        profile.quoteValue === false ? profile.value : `"${profile.value}"`,
+      ),
       Accordion('Fund distribution').find(Button('%')).click(),
     ]);
   }
@@ -362,8 +372,24 @@ const fillSummaryDescription = (text) => {
 };
 const fillMaterialType = (type) => cy.do(materialTypeField.fillIn(type));
 const fillStatus = (itemStatus) => cy.do(TextField('Status').fillIn(itemStatus));
-const fillPermanentLoanType = (loanType) => cy.do(TextField('Permanent loan type').fillIn(`"${loanType}"`));
-const fillInstanceStatusTerm = (statusTerm = INSTANCE_STATUS_TERM_NAMES.BATCH_LOADED) => cy.do(TextField('Instance status term').fillIn(`"${statusTerm}"`));
+const fillPermanentLoanType = (loanType) =>
+  cy.do(TextField('Permanent loan type').fillIn(`"${loanType}"`));
+const fillInstanceStatusTerm = (statusTerm = INSTANCE_STATUS_TERM_NAMES.BATCH_LOADED) =>
+  cy.do(TextField('Instance status term').fillIn(`"${statusTerm}"`));
+// Repeatable holdings mapping field with "Add these to existing" action; rows = array of rows,
+// each row is an array of subfields { name, path, value, required? }
+const getHoldingsRepeatableMappingField = (name, path, rows) => ({
+  name,
+  enabled: true,
+  path,
+  value: '',
+  subfields: rows.map((fields, order) => ({
+    order,
+    path,
+    fields: fields.map((field) => ({ enabled: true, ...field })),
+  })),
+  repeatableFieldAction: 'EXTEND_EXISTING',
+});
 const fillHoldingsType = (type) => {
   cy.wait(1000);
   cy.do(TextField('Holdings type').fillIn(`"${type}"`));
@@ -398,6 +424,41 @@ const addStatisticalCode = (name, number, action) => {
   cy.wait(1500);
   cy.do(TextField('Statistical code').fillIn(`"${name}"`));
 };
+// The index of the repeatable field of the notes in the mapping fields of the profile
+const noteMappingFieldIndexes = { holdingsNotes: 22, itemNotes: 25, checkInCheckOutNotes: 29 };
+// Accordions of the mapping details, specific to each FOLIO record type
+const mappingDetailsAccordionIds = {
+  [FOLIO_RECORD_TYPE.INSTANCE]: ['title-data', 'identifiers'],
+  [FOLIO_RECORD_TYPE.HOLDINGS]: ['holdings-details', 'holdings-location'],
+  [FOLIO_RECORD_TYPE.ITEM]: ['item-data', 'enumeration-data'],
+};
+const getStaffOnlySelectName = (noteSection) => {
+  const fieldIndex = noteMappingFieldIndexes[noteSection];
+
+  return `profile.mappingDetails.mappingFields[${fieldIndex}].subfields[0].fields[2].booleanFieldAction`;
+};
+const getNoteActionSelectName = (noteSection) => {
+  const fieldIndex = noteMappingFieldIndexes[noteSection];
+
+  return `profile.mappingDetails.mappingFields[${fieldIndex}].repeatableFieldAction`;
+};
+// The form is a redux-form: in the latest Chrome it ignores the value which is set by the
+// events dispatched from the code (even "choose" of the interactors), so the option is selected
+// with the real key presses (cypress-real-events) of the focused select, like a user does it
+const chooseOptionWithRealKeys = (selectName, optionText) => {
+  const select = Select({ name: selectName });
+
+  cy.do(select.focus());
+  cy.get(`select[name="${selectName}"]`).then(($select) => {
+    const selectElement = $select[0];
+    const steps =
+      [...selectElement.options].findIndex((option) => option.label === optionText) -
+      selectElement.selectedIndex;
+
+    Cypress._.times(Math.abs(steps), () => cy.realPress(steps > 0 ? 'ArrowDown' : 'ArrowUp'));
+  });
+  cy.expect(select.has({ checkedOptionText: optionText }));
+};
 const addItemNotes = (noteType, note, staffOnly) => {
   const noteFieldName = 'profile.mappingDetails.mappingFields[25].repeatableFieldAction';
   const selectName =
@@ -409,9 +470,11 @@ const addItemNotes = (noteType, note, staffOnly) => {
     Button('Add item note').click(),
   ]);
   cy.wait(1000);
+  // staffOnly is optional: the field is required, so a profile without it can't be saved
+  if (staffOnly) {
+    cy.do([Select({ name: selectName }).focus(), Select({ name: selectName }).choose(staffOnly)]);
+  }
   cy.do([
-    Select({ name: selectName }).focus(),
-    Select({ name: selectName }).choose(staffOnly),
     noteTypeField.focus(),
     noteTypeField.fillIn(noteType),
     noteField.focus(),
@@ -650,6 +713,9 @@ export default {
     if (profile.polVendorReferenceNumber) {
       cy.do(TextField('Vendor reference number').fillIn(profile.polVendorReferenceNumber));
     }
+    if (profile.subTotal) {
+      cy.do(TextField('Sub-total*').fillIn(profile.subTotal));
+    }
     if (profile.subscriptionInfo) {
       cy.do(TextField('Subscription info').fillIn(profile.subscriptionInfo));
     }
@@ -695,7 +761,7 @@ export default {
   },
 
   fillOrderMappingProfile: (profile, options = {}) => {
-    const { useFirstVendorResult = false, skipLocation = false } = options;
+    const { useFirstVendorResult = false, typeVendorValue = false, skipLocation = false } = options;
 
     // Summary section
     fillSummaryInMappingProfile(profile);
@@ -704,7 +770,9 @@ export default {
       purchaseOrderStatus.fillIn(`"${profile.orderStatus}"`),
       orderInformationAccordion.find(approvedCheckbox).click(),
     ]);
-    if (useFirstVendorResult) {
+    if (typeVendorValue) {
+      cy.do(vendor.fillIn(`"${profile.vendor}"`));
+    } else if (useFirstVendorResult) {
       fillVendorByFirstResult(profile.vendor);
     } else {
       addVendor(profile);
@@ -1049,9 +1117,11 @@ export default {
       Button('Add holdings note').click(),
     ]);
     cy.wait(1000);
+    // staffOnly is optional: the field is required, so a profile without it can't be saved
+    if (staffOnly) {
+      cy.do([Select({ name: selectName }).focus(), Select({ name: selectName }).choose(staffOnly)]);
+    }
     cy.do([
-      Select({ name: selectName }).focus(),
-      Select({ name: selectName }).choose(staffOnly),
       noteField.focus(),
       noteField.fillIn(`"${note}"`),
       noteTypeField.focus(),
@@ -1070,9 +1140,34 @@ export default {
       Button('Add check in / check out note').click(),
       loanAndAvailabilityAccordion.find(noteTypeField).fillIn(noteType),
       loanAndAvailabilityAccordion.find(noteField).fillIn(note),
-      Select({ name: selectName }).focus(),
-      Select({ name: selectName }).choose(staffOnly),
     ]);
+    // staffOnly is optional: the field is required, so a profile without it can't be saved
+    if (staffOnly) {
+      cy.do([Select({ name: selectName }).focus(), Select({ name: selectName }).choose(staffOnly)]);
+    }
+  },
+
+  // The "Staff only" field of a note is required (the browser validates it on saving): the
+  // profile is not saved, the field is invalid and focused, the browser asks to select an item.
+  // noteSection: 'holdingsNotes' | 'itemNotes' | 'checkInCheckOutNotes'
+  verifyStaffOnlyRequired: (noteSection) => {
+    const selectName = getStaffOnlySelectName(noteSection);
+
+    cy.expect(Select({ name: selectName }).has({ required: true, hasValue: false, focused: true }));
+    cy.get(`select[name="${selectName}"]`).should(($select) => {
+      expect($select[0].validationMessage).to.contain('Please select an item in the list');
+    });
+  },
+
+  selectStaffOnly: (noteSection, option) => {
+    chooseOptionWithRealKeys(getStaffOnlySelectName(noteSection), option);
+  },
+
+  // The "Select action" of the notes ("Add these to existing" by default); the methods which add
+  // the notes choose it too, but the latest Chrome doesn't keep that value - see
+  // chooseOptionWithRealKeys. Nothing is pressed when the option is selected already
+  selectNoteAction: (noteSection, action = actions.addTheseToExisting) => {
+    chooseOptionWithRealKeys(getNoteActionSelectName(noteSection), action);
   },
 
   addNextCheckInCheckOutNote: (noteType, note, staffOnly, rowIndex) => {
@@ -1299,6 +1394,45 @@ export default {
       });
   },
 
+  // MARC modifications profile (MARC Bibliographic -> MARC Bibliographic) with a "Delete" action for
+  // each of profile.deleteFields (tags, e.g. ['977', '978']); indicators and subfield of the rows
+  // are "*" (all) - the shape was captured from the UI form (fillModificationSectionWithDelete)
+  createDeleteFieldsMarcBibMappingProfileViaApi: (profile) => {
+    return cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'data-import-profiles/mappingProfiles',
+        body: {
+          profile: {
+            name: profile.name,
+            incomingRecordType: INCOMING_RECORD_NAMES.MARC_BIBLIOGRAPHIC,
+            existingRecordType: EXISTING_RECORD_NAMES.MARC_BIBLIOGRAPHIC,
+            mappingDetails: {
+              name: 'marcBib',
+              recordType: 'MARC_BIBLIOGRAPHIC',
+              marcMappingDetails: profile.deleteFields.map((tag, index) => ({
+                order: index,
+                field: {
+                  subfields: [{ subaction: null, position: null, data: null, subfield: '*' }],
+                  indicator1: '*',
+                  indicator2: '*',
+                  field: tag,
+                },
+                action: 'DELETE',
+              })),
+              marcMappingOption: 'MODIFY',
+            },
+          },
+          addedRelations: [],
+          deletedRelations: [],
+        },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ response }) => {
+        return response;
+      });
+  },
+
   createInstanceMappingProfileViaApi: (profile) => {
     return cy
       .okapiRequest({
@@ -1312,7 +1446,18 @@ export default {
             mappingDetails: {
               name: 'instance',
               recordType: EXISTING_RECORD_NAMES.INSTANCE,
-              mappingFields: [],
+              // optional: profile.catalogedDate, e.g. '###TODAY###'
+              mappingFields: profile.catalogedDate
+                ? [
+                    {
+                      name: 'catalogedDate',
+                      enabled: true,
+                      path: 'instance.catalogedDate',
+                      value: profile.catalogedDate,
+                      subfields: [],
+                    },
+                  ]
+                : [],
             },
           },
         },
@@ -1372,53 +1517,115 @@ export default {
       });
     }
 
-    if (profile.uri) {
+    if (profile.temporaryLocation) {
       mappingFields.push({
-        name: 'electronicAccess',
+        name: 'temporaryLocationId',
         enabled: true,
-        path: 'holdings.electronicAccess[]',
-        value: '',
-        subfields: [
-          {
-            order: 0,
-            path: 'holdings.electronicAccess[]',
-            fields: [
-              {
-                name: 'relationshipId',
-                enabled: true,
-                path: 'holdings.electronicAccess[].relationshipId',
-                value: profile.relationship,
-              },
-              {
-                name: 'uri',
-                enabled: true,
-                required: true,
-                path: 'holdings.electronicAccess[].uri',
-                value: profile.uri,
-              },
-              {
-                name: 'linkText',
-                enabled: true,
-                path: 'holdings.electronicAccess[].linkText',
-                value: profile.linkText,
-              },
-              {
-                name: 'materialsSpecification',
-                enabled: true,
-                path: 'holdings.electronicAccess[].materialsSpecification',
-                value: profile.materialsSpecified,
-              },
-              {
-                name: 'publicNote',
-                enabled: true,
-                path: 'holdings.electronicAccess[].publicNote',
-                value: profile.urlPublicNote,
-              },
-            ],
-          },
-        ],
-        repeatableFieldAction: 'EXTEND_EXISTING',
+        path: 'holdings.temporaryLocationId',
+        value: `"${profile.temporaryLocation}"`,
+        subfields: [],
+        acceptedValues: {
+          locationId: profile.temporaryLocation,
+        },
       });
+    }
+
+    // Values are mapping expressions as typed in the UI form: a MARC reference ('981$a'),
+    // a quoted default value or a cascade ('985$a; else "default value"')
+    if (profile.formerHoldingsId) {
+      mappingFields.push(
+        getHoldingsRepeatableMappingField('formerIds', 'holdings.formerIds[]', [
+          [{ name: 'formerId', path: 'holdings.formerIds[]', value: profile.formerHoldingsId }],
+        ]),
+      );
+    }
+
+    // statisticalCodes: array of the codes as shown in the UI dropdown ('type: code - name')
+    if (profile.statisticalCodes?.length) {
+      mappingFields.push(
+        getHoldingsRepeatableMappingField(
+          'statisticalCodeIds',
+          'holdings.statisticalCodeIds[]',
+          profile.statisticalCodes.map((code) => [
+            {
+              name: 'statisticalCodeId',
+              path: 'holdings.statisticalCodeIds[]',
+              value: `"${code}"`,
+            },
+          ]),
+        ),
+      );
+    }
+
+    // each statements option: array of { statement, note, staffNote } mapping expressions
+    [
+      'holdingsStatements',
+      'holdingsStatementsForSupplements',
+      'holdingsStatementsForIndexes',
+    ].forEach((statementsType) => {
+      if (profile[statementsType]?.length) {
+        const path = `holdings.${statementsType}[]`;
+
+        mappingFields.push(
+          getHoldingsRepeatableMappingField(
+            statementsType,
+            path,
+            profile[statementsType].map(({ statement, note, staffNote }) => [
+              { name: 'statement', path: `${path}.statement`, value: statement },
+              { name: 'note', path: `${path}.note`, value: note },
+              { name: 'staffNote', path: `${path}.staffNote`, value: staffNote },
+            ]),
+          ),
+        );
+      }
+    });
+
+    if (profile.digitizationPolicy) {
+      mappingFields.push({
+        name: 'digitizationPolicy',
+        enabled: true,
+        path: 'holdings.digitizationPolicy',
+        value: profile.digitizationPolicy,
+        subfields: [],
+      });
+    }
+
+    // electronic access rows: either the single row given with uri/relationship/... of the profile
+    // or the electronicAccess array of such rows
+    const electronicAccessRows =
+      profile.electronicAccess ||
+      (profile.uri
+        ? [
+            {
+              relationship: profile.relationship,
+              uri: profile.uri,
+              linkText: profile.linkText,
+              materialsSpecified: profile.materialsSpecified,
+              urlPublicNote: profile.urlPublicNote,
+            },
+          ]
+        : []);
+
+    if (electronicAccessRows.length) {
+      const path = 'holdings.electronicAccess[]';
+
+      mappingFields.push(
+        getHoldingsRepeatableMappingField(
+          'electronicAccess',
+          path,
+          electronicAccessRows.map((row) => [
+            { name: 'relationshipId', path: `${path}.relationshipId`, value: row.relationship },
+            { name: 'uri', path: `${path}.uri`, value: row.uri, required: true },
+            { name: 'linkText', path: `${path}.linkText`, value: row.linkText },
+            {
+              name: 'materialsSpecification',
+              path: `${path}.materialsSpecification`,
+              value: row.materialsSpecified,
+            },
+            { name: 'publicNote', path: `${path}.publicNote`, value: row.urlPublicNote },
+          ]),
+        ),
+      );
     }
 
     return cy
@@ -1626,7 +1833,20 @@ export default {
     cy.expect(recordTypeselect.find(Option(type)).exists());
   },
 
+  // The mapping details of the selected record type are displayed (no error screen instead),
+  // the ones specific to the other record types are not
+  verifyMappingDetailsOfRecordType(recordType) {
+    Object.entries(mappingDetailsAccordionIds).forEach(([type, accordionIds]) => {
+      accordionIds.forEach((id) => {
+        cy.expect(type === recordType ? Accordion({ id }).exists() : Accordion({ id }).absent());
+      });
+    });
+  },
+
   clickClose: () => cy.do(closeButton.click()),
+
+  verifyShelvingOrderFieldDisabled: (isDisabled = true) =>
+    cy.expect(TextField('Shelving order', { disabled: isDisabled }).exists()),
 
   confirmCloseWithoutSaving: () => cy.do(closeWithoutSavingButton.click()),
 
@@ -1639,19 +1859,24 @@ export default {
     cy.expect(Popover({ content: including(message) }).exists());
   },
 
-  verifyInfoIconClickable: (accordionName, fieldLabel) => {
-    cy.get('#accordion-toggle-button-location').scrollIntoView();
-    cy.do(
-      Accordion(accordionName)
-        .find(Label(fieldLabel))
-        .find(IconButton({ icon: 'info' }))
-        .click(),
-    );
-    cy.expect(Popover().exists());
+  verifyInfoIconClickable: (accordionName, fieldLabel, message) => {
+    const fieldLabelElement = Accordion(accordionName).find(Label(including(fieldLabel)));
+    const infoIcon = fieldLabelElement.find(IconButton({ icon: 'info' }));
+
+    cy.do(fieldLabelElement.perform((element) => element.scrollIntoView({ block: 'center' })));
+    // No popover may be left open, otherwise the check below could match it instead of this one
+    cy.expect(Popover().absent());
+    cy.do(infoIcon.click());
+    cy.expect(Popover(message ? { content: including(message) } : {}).exists());
+    // Close the popover so it does not affect the next info icon check
+    cy.do(infoIcon.click());
+    cy.expect(Popover().absent());
   },
 
-  verifyFieldValue: (accordionName, fieldName, value) => {
-    cy.expect(Accordion(accordionName).find(TextField(fieldName)).has({ value }));
+  verifyFieldValue: (accordionName, fieldName, value, { isDisabled } = {}) => {
+    const conditions = isDisabled === undefined ? { value } : { value, disabled: isDisabled };
+
+    cy.expect(Accordion(accordionName).find(TextField(fieldName)).has(conditions));
   },
 
   verifyFieldEnabled: (accordionName, fieldName) => {
@@ -1682,6 +1907,38 @@ export default {
     );
   },
 
+  verifyFieldsInAccordion: (accordionName, labels = []) => {
+    labels.forEach((label) => {
+      cy.expect(Accordion(accordionName).has({ content: including(label) }));
+    });
+  },
+
+  verifyCheckboxUnchecked: (accordionName, fieldName) => {
+    cy.expect(Accordion(accordionName).find(Checkbox(fieldName)).has({ checked: false }));
+  },
+
+  verifyAddButtonRevealsFields: (
+    accordionName,
+    buttonName,
+    labels = [],
+    { isRepeatable = true } = {},
+  ) => {
+    const accordion = Accordion(accordionName);
+
+    cy.do(accordion.find(Button(buttonName)).click());
+
+    labels.forEach((label) => {
+      cy.expect(accordion.has({ content: including(label) }));
+    });
+
+    if (isRepeatable) {
+      cy.expect([
+        accordion.find(Button({ icon: 'trash' })).exists(),
+        accordion.find(Button(buttonName)).has({ disabled: false }),
+      ]);
+    }
+  },
+
   verifyCheckboxEnabled: (accordionName, fieldName) => {
     cy.expect(Accordion(accordionName).find(Checkbox(fieldName)).has({ disabled: false }));
   },
@@ -1690,12 +1947,41 @@ export default {
     cy.expect(Accordion(accordionName).find(Checkbox(fieldName)).has({ disabled: true }));
   },
 
-  verifyOrganizationLookUpButtonEnabled: (accordionName) => {
-    cy.expect(Accordion(accordionName).find(organizationLookUpButton).has({ disabled: false }));
+  verifyOrganizationLookUpButtonEnabled: (accordionName, buttonName) => {
+    const lookUpButton = buttonName ? Button(buttonName) : organizationLookUpButton;
+
+    cy.expect(Accordion(accordionName).find(lookUpButton).has({ disabled: false }));
+  },
+
+  verifyOrganizationLookUpModalOpens: (accordionName) => {
+    cy.do(Accordion(accordionName).find(organizationLookUpButton).click());
+    cy.expect(organizationModal.exists());
+    cy.do(organizationModal.dismiss());
+    cy.expect(organizationModal.absent());
+  },
+
+  verifyDonorLookUpModalOpens: () => {
+    cy.do(Button('Donor look-up').click());
+    cy.expect(addDonorsModal.exists());
+    cy.do(addDonorsModal.dismiss());
+    cy.expect(addDonorsModal.absent());
   },
 
   verifyOrganizationLookUpButtonDisabled: (accordionName) => {
     cy.expect(Accordion(accordionName).find(organizationLookUpButton).has({ disabled: true }));
+  },
+
+  verifyAssignedToUserLookUp: () => {
+    const findUserButton = orderInformationAccordion.find(
+      Button({ id: 'clickable-plugin-find-user' }),
+    );
+    const selectUserModal = Modal('Select User');
+
+    cy.expect(findUserButton.has({ disabled: false }));
+    cy.do(findUserButton.click());
+    cy.expect(selectUserModal.exists());
+    cy.do(selectUserModal.dismiss());
+    cy.expect(selectUserModal.absent());
   },
 
   verifyAddLocationButtonEnabled: () => {
@@ -1730,7 +2016,7 @@ export default {
   },
 
   verifyDefaultPurchaseOrderLinesLimit(value) {
-    cy.expect(purchaseOrderLinesLimit.has({ value }));
+    cy.expect(purchaseOrderLinesLimit.has({ value, disabled: true }));
   },
 
   verifyPermanentFieldInfoMessage: (message) => {
@@ -1798,6 +2084,21 @@ export default {
       .click();
   },
 
+  verifyAcceptedValuesOptions: (accordionName, fieldLabel, options = []) => {
+    const acceptedValuesButton = Accordion(accordionName)
+      .find(DecoratorWrapper({ label: including(fieldLabel) }))
+      .find(Button(including('Accepted values')));
+
+    cy.do(acceptedValuesButton.click());
+
+    options.forEach((option) => {
+      cy.expect(DropdownMenu({ visible: true }).find(HTML(option)).exists());
+    });
+
+    cy.do(acceptedValuesButton.click());
+    cy.expect(DropdownMenu({ visible: true }).absent());
+  },
+
   verifyFolioRecordTypeOptions: (options) => {
     options.forEach((option) => {
       cy.expect(recordTypeselect.has({ allOptionsText: including(option) }));
@@ -1824,6 +2125,14 @@ export default {
       Accordion('Cost details')
         .find(Button(`${type}`))
         .click(),
+    );
+  },
+
+  verifyTypeToggleSelected: (accordionName, type) => {
+    cy.expect(
+      Accordion(accordionName)
+        .find(Button({ text: type }))
+        .has({ className: including('primary') }),
     );
   },
 
@@ -1985,7 +2294,47 @@ export default {
 
   // Updates ONLY the Instance's administrative notes (Add these to existing) - see note on
   // createInstanceStatisticalCodeMappingProfileViaApi above
-  createInstanceAdministrativeNoteMappingProfileViaApi: ({ name, administrativeNote }) => {
+  // administrativeNote - a literal text (one note); administrativeNotes - mapping expressions
+  // (e.g. ['980$c', '980$u']), one note each; catalogedDate is optional, e.g. '###TODAY###'
+  createInstanceAdministrativeNoteMappingProfileViaApi: ({
+    name,
+    administrativeNote,
+    administrativeNotes,
+    catalogedDate,
+  }) => {
+    const noteValues = administrativeNotes ?? [`"${administrativeNote}"`];
+    const mappingFields = [
+      {
+        name: 'administrativeNotes',
+        enabled: true,
+        path: 'instance.administrativeNotes[]',
+        value: '',
+        subfields: noteValues.map((value, order) => ({
+          order,
+          path: 'instance.administrativeNotes[]',
+          fields: [
+            {
+              name: 'administrativeNote',
+              enabled: true,
+              path: 'instance.administrativeNotes[]',
+              value,
+            },
+          ],
+        })),
+        repeatableFieldAction: 'EXTEND_EXISTING',
+      },
+    ];
+
+    if (catalogedDate) {
+      mappingFields.unshift({
+        name: 'catalogedDate',
+        enabled: true,
+        path: 'instance.catalogedDate',
+        value: catalogedDate,
+        subfields: [],
+      });
+    }
+
     return cy
       .okapiRequest({
         method: 'POST',
@@ -1999,29 +2348,7 @@ export default {
             mappingDetails: {
               name: 'instance',
               recordType: 'INSTANCE',
-              mappingFields: [
-                {
-                  name: 'administrativeNotes',
-                  enabled: true,
-                  path: 'instance.administrativeNotes[]',
-                  value: '',
-                  subfields: [
-                    {
-                      order: 0,
-                      path: 'instance.administrativeNotes[]',
-                      fields: [
-                        {
-                          name: 'administrativeNote',
-                          enabled: true,
-                          path: 'instance.administrativeNotes[]',
-                          value: `"${administrativeNote}"`,
-                        },
-                      ],
-                    },
-                  ],
-                  repeatableFieldAction: 'EXTEND_EXISTING',
-                },
-              ],
+              mappingFields,
             },
           },
         },
@@ -2034,7 +2361,8 @@ export default {
 
   // Updates ONLY the Instance status term - see note on
   // createInstanceStatisticalCodeMappingProfileViaApi above
-  createInstanceStatusTermMappingProfileViaApi: ({ name, statusTerm }) => {
+  // catalogedDate is optional - a mapping expression, e.g. '###TODAY###'
+  createInstanceStatusTermMappingProfileViaApi: ({ name, statusTerm, catalogedDate }) => {
     return cy
       .okapiRequest({
         method: 'POST',
@@ -2049,6 +2377,17 @@ export default {
               name: 'instance',
               recordType: 'INSTANCE',
               mappingFields: [
+                ...(catalogedDate
+                  ? [
+                      {
+                        name: 'catalogedDate',
+                        enabled: true,
+                        path: 'instance.catalogedDate',
+                        value: catalogedDate,
+                        subfields: [],
+                      },
+                    ]
+                  : []),
                 {
                   name: 'statusId',
                   enabled: true,
@@ -2168,5 +2507,103 @@ export default {
     if (shouldBeFocused) {
       cy.expect(donorField.has({ focused: true }));
     }
+  },
+
+  fillFundDistributionValue: (value) => {
+    cy.do(Accordion('Fund distribution').find(TextField('Value')).fillIn(value));
+  },
+
+  verifyFundDistributionValueError: (isErrorShown) => {
+    cy.expect(
+      Accordion('Fund distribution')
+        .find(TextField('Value'))
+        .has(
+          isErrorShown
+            ? { error: 'Non-MARC value must use quotation marks', errorBorder: true }
+            : { error: undefined, errorBorder: false },
+        ),
+    );
+  },
+
+  // Invoice date calendar interactions
+  setInvoiceDateToChooseDate: () => {
+    // Invoice date has a unique [data-test-date-picker] wrapper; its "Accepted values" button
+    // is the first such button in the invoice-information section (options: Today / Choose date)
+    cy.get('#invoice-information [data-test-date-picker] [data-test-accepted-values-list] button')
+      .first()
+      .click();
+    cy.expect(DropdownMenu({ visible: true }).exists());
+    cy.do(DropdownMenu({ visible: true }).find(Button('Choose date')).click());
+  },
+  openInvoiceDateCalendar: () => {
+    cy.do(invoiceInformationSection.find(Datepicker()).openCalendar());
+    cy.expect(Calendar().exists());
+  },
+  selectCalendarActiveDay: (day) => {
+    cy.do(Calendar().clickActiveDay(day));
+    cy.expect(Calendar().absent());
+  },
+  verifyInvoiceDateHasNoError: () => {
+    cy.expect(invoiceInformationSection.find(Datepicker()).has({ error: false }));
+  },
+
+  // C358992 - Invoice adjustments Pro rate / Relation to total
+  addInvoiceLevelAdjustment: () => {
+    cy.do(invoiceAdjustmentsSection.find(addAdjustmentButton).click());
+  },
+  openProRateAcceptedValues: () => {
+    // Pro rate is the first [data-test-accepted-values-list] in the adjustment row
+    cy.get(
+      '#invoice-adjustments [data-test-repeatable-field-list-item]:first [data-test-accepted-values-list]:eq(0) > button',
+    ).click();
+    cy.expect(DropdownMenu({ visible: true }).exists());
+  },
+  openRelationToTotalAcceptedValues: () => {
+    // Relation to total is the second [data-test-accepted-values-list] in the adjustment row
+    cy.get(
+      '#invoice-adjustments [data-test-repeatable-field-list-item]:first [data-test-accepted-values-list]:eq(1) > button',
+    ).click();
+    cy.expect(DropdownMenu({ visible: true }).exists());
+  },
+  selectAdjustmentAcceptedValue: (value) => {
+    cy.do(DropdownMenu({ visible: true }).find(Button(value)).click());
+  },
+  closeAcceptedValuesDropdown: () => {
+    cy.do(invoiceAdjustmentsSection.click());
+    cy.expect(DropdownMenu({ visible: true }).absent());
+  },
+  clearProRateField: () => {
+    cy.do(
+      invoiceAdjustmentsSection
+        .find(RepeatableFieldItem({ index: 0 }))
+        .find(TextField('Pro rate'))
+        .fillIn(''),
+    );
+  },
+
+  // C365107 - fund distribution inside an invoice adjustment
+  verifyProRateFieldValue: (value) => {
+    // accepted values are inserted wrapped in quotes
+    cy.expect(
+      invoiceAdjustmentsSection
+        .find(RepeatableFieldItem({ index: 0 }))
+        .find(TextField('Pro rate'))
+        .has({ value: including(value) }),
+    );
+  },
+  clickAddAdjustmentFundDistribution: () => {
+    const addFundDistributionButton = invoiceAdjustmentsSection.find(
+      Button('Add fund distribution'),
+    );
+    cy.expect(addFundDistributionButton.has({ disabled: false }));
+    cy.do(addFundDistributionButton.click());
+  },
+  openAdjustmentExpenseClassAcceptedValues: () => {
+    // The fund distribution row is nested in the adjustment row; its accepted values lists are
+    // "Fund ID" (first) and "Expense Class" (second)
+    cy.get(
+      '#invoice-adjustments [data-test-repeatable-field-list-item] [data-test-repeatable-field-list-item] [data-test-accepted-values-list]:eq(1) > button',
+    ).click();
+    cy.expect(DropdownMenu({ visible: true }).exists());
   },
 };

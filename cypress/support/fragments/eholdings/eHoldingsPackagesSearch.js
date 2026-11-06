@@ -1,6 +1,9 @@
 import {
   Accordion,
   RadioButton,
+  Selection,
+  SelectionList,
+  SelectionOption,
   TextField,
   Button,
   Checkbox,
@@ -17,7 +20,9 @@ import {
 import eHoldingsPackages from './eHoldingsPackages';
 
 const contentTypeAccordion = Accordion({ id: 'filter-packages-type' });
-const selectionStatusAccordion = Accordion({ id: 'filter-packages-selected' });
+// UIEH-1528: selection status + visibility, rendered as a Selection dropdown
+const selectionStatusAccordion = Accordion({ id: 'filter-packages-selectedVisibilityStatus' });
+const selectionStatusSelection = selectionStatusAccordion.find(Selection());
 const packageAccessAccordion = Accordion('Package access');
 const tagsAccordion = Accordion({ id: 'accordionTagFilter' });
 const byTagCheckbox = Checkbox('Search by tags only');
@@ -53,18 +58,47 @@ export default {
     cy.do(contentTypeAccordion.find(Button({ icon: 'times-circle-solid' })).click());
     eHoldingsPackages.waitLoading();
   },
+  // Waits for the filtered search request: the previous results stay rendered until it returns,
+  // so reading the list right after choose() can pick a package that is not in the filtered results
   bySelectionStatus: (selectionStatus) => {
+    cy.intercept('GET', /\/eholdings\/packages\?/).as('getFilteredPackages');
     cy.do(selectionStatusAccordion.clickHeader());
-    cy.do(selectionStatusAccordion.find(RadioButton(selectionStatus)).click());
+    cy.do(selectionStatusSelection.choose(selectionStatus));
+    cy.wait('@getFilteredPackages');
+    eHoldingsPackages.waitLoading();
+  },
+  // The dropdown must be open. groupedOptions: { [groupLabel]: [optionText, ...] }
+  verifyGroupedOptions: (groupedOptions) => {
+    Object.entries(groupedOptions).forEach(([group, options]) => {
+      cy.expect(
+        SelectionList()
+          .find(ListItem({ className: including('groupLabel'), text: group }))
+          .exists(),
+      );
+      options.forEach((option) => {
+        cy.expect(SelectionList().find(SelectionOption(option)).exists());
+      });
+    });
+  },
+  // Same flow as bySelectionStatus(), but checks the grouped options while the dropdown is open
+  bySelectionStatusWithGroupedOptionsCheck(selectionStatus, groupedOptions) {
+    cy.intercept('GET', /\/eholdings\/packages\?/).as('getFilteredPackages');
+    cy.do(selectionStatusAccordion.clickHeader());
+    cy.do(selectionStatusSelection.open());
+    this.verifyGroupedOptions(groupedOptions);
+    cy.do(SelectionList().find(SelectionOption(selectionStatus)).click());
+    cy.wait('@getFilteredPackages');
     eHoldingsPackages.waitLoading();
   },
   // Opens the accordion, checks the given options, then closes it again so a following
   // bySelectionStatus() call (which always toggles the header open) still works as expected
   verifySelectionStatusOptions: (options) => {
     cy.do(selectionStatusAccordion.clickHeader());
+    cy.do(selectionStatusSelection.open());
     options.forEach((option) => {
-      cy.expect(selectionStatusAccordion.find(RadioButton(option)).exists());
+      cy.expect(SelectionList().find(SelectionOption(option)).exists());
     });
+    cy.do(selectionStatusSelection.toggle());
     cy.do(selectionStatusAccordion.clickHeader());
   },
   resetSelectionStatusFilter: () => {
@@ -72,7 +106,7 @@ export default {
     eHoldingsPackages.waitLoading();
   },
   verifySelectionStatusSelected: (status) => {
-    cy.expect(selectionStatusAccordion.find(RadioButton(status)).has({ checked: true }));
+    cy.expect(selectionStatusSelection.has({ singleValue: status }));
   },
   toggleSelectionStatusAccordion: () => {
     cy.do(selectionStatusAccordion.clickHeader());
@@ -111,18 +145,22 @@ export default {
   },
   byTag: (specialTag) => {
     cy.do(tagsAccordion.clickHeader());
-    cy.do(tagsAccordion.find(byTagCheckbox).click());
+    cy.do(tagsAccordion.find(byTagCheckbox).checkIfNotSelected());
+    cy.wait(100);
+    cy.do(tagsAccordion.find(byTagCheckbox).checkIfNotSelected());
     cy.do(tagsAccordion.find(MultiSelect()).filter(specialTag));
     cy.do(tagsAccordion.find(MultiSelectOption(specialTag)).click());
     eHoldingsPackages.waitLoading();
   },
-  verifyTagAbsent(specialTag) {
-    cy.do([
-      tagsAccordion.clickHeader(),
-      tagsAccordion.find(byTagCheckbox).click(),
-      tagsAccordion.find(byTagCheckbox).click(),
-      tagsAccordion.find(Button({ ariaLabel: 'open menu' })).click(),
-    ]);
+  // the Tags accordion state is shared by the Providers/Packages/Titles tabs,
+  // so pass openAccordion = false when it was already opened on another tab
+  verifyTagAbsent(specialTag, openAccordion = true) {
+    if (openAccordion) cy.do(tagsAccordion.clickHeader());
+    cy.expect(tagsAccordion.has({ open: true }));
+    cy.do(tagsAccordion.find(byTagCheckbox).checkIfNotSelected());
+    cy.wait(100);
+    cy.do(tagsAccordion.find(byTagCheckbox).checkIfNotSelected());
+    cy.do(tagsAccordion.find(Button({ ariaLabel: 'open menu' })).click());
     cy.expect(tagsAccordion.find(MultiSelectOption(including(specialTag))).absent());
   },
   resetTagFilter: () => {

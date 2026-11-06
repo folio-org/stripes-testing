@@ -6,6 +6,7 @@ import {
   Link,
   MultiColumnList,
   MultiColumnListCell,
+  MultiColumnListHeader,
   MultiColumnListRow,
   Selection,
   SelectionList,
@@ -22,13 +23,39 @@ const deleteSelectedLogsButton = Button('Delete selected logs');
 const times = Button({ icon: 'times' });
 const visitedLinkColor = 'rgb(47, 96, 159)';
 
+// Column headers of the logs list on the Data Import landing page, in the order they are sorted in the test cases
+export const LOGS_LIST_COLUMNS = {
+  FILE_NAME: 'File name',
+  STATUS: 'Status',
+  RECORDS: 'Records',
+  JOB_PROFILE: 'Job profile',
+  STARTED_RUNNING: 'Started running',
+  ENDED_RUNNING: 'Ended running',
+  RUN_BY: 'Run by',
+  ID: 'ID',
+};
+
+// How the landing page sorts every column: by the text (case-insensitive, by character code),
+// by the number or by the date
+const logsListColumnTypes = {
+  [LOGS_LIST_COLUMNS.FILE_NAME]: 'string',
+  [LOGS_LIST_COLUMNS.STATUS]: 'string',
+  [LOGS_LIST_COLUMNS.RECORDS]: 'number',
+  [LOGS_LIST_COLUMNS.JOB_PROFILE]: 'string',
+  [LOGS_LIST_COLUMNS.STARTED_RUNNING]: 'date',
+  [LOGS_LIST_COLUMNS.ENDED_RUNNING]: 'date',
+  [LOGS_LIST_COLUMNS.RUN_BY]: 'string',
+  [LOGS_LIST_COLUMNS.ID]: 'number',
+};
+
 const quantityRecordsInInvoice = {
   firstQuantity: '18',
 };
 
 const actionsButtonClick = () => cy.do(actionsButton.click());
 const viewAllLogsButtonClick = () => cy.do(viewAllLogsButton.click());
-const selectAllLogs = () => cy.do(MultiColumnList({ id: 'job-logs-list' }).find(selectAllCheckbox).click());
+const selectAllLogs = () =>
+  cy.do(MultiColumnList({ id: 'job-logs-list' }).find(selectAllCheckbox).click());
 const deleteLogsButtonClick = () => cy.do(deleteSelectedLogsButton.click());
 
 export default {
@@ -37,6 +64,74 @@ export default {
   viewAllLogsButtonClick,
   selectAllLogs,
   deleteLogsButtonClick,
+
+  // The column headers of the logs list on the landing page (the checkbox column has no text)
+  verifyLandingPageColumns: (expectedColumns) => {
+    cy.then(() => MultiColumnList({ id: 'job-logs-list' }).columns()).then((columns) => {
+      expect(columns.filter(Boolean)).to.deep.equal(expectedColumns);
+    });
+  },
+
+  verifyLandingPageRowsCountNotMoreThan: (maxRows) => {
+    cy.then(() => MultiColumnList({ id: 'job-logs-list' }).rowCount()).then((rowCount) => {
+      expect(rowCount).to.be.within(1, maxRows);
+    });
+  },
+
+  clickOnLogsListColumnHeader: (columnName) => {
+    // The last columns ("Run by", "ID") are out of sight until the list is scrolled to them
+    cy.do(MultiColumnList({ id: 'job-logs-list' }).scrollHeaderIntoView(columnName));
+    cy.do(MultiColumnList({ id: 'job-logs-list' }).find(MultiColumnListHeader(columnName)).click());
+  },
+
+  verifyLogsListIsSortedByColumn: (columnName, { descending = false } = {}) => {
+    const logsList = MultiColumnList({ id: 'job-logs-list' });
+    const columnType = logsListColumnTypes[columnName];
+    let values;
+
+    // Waits until the sort is applied to the column
+    cy.do(logsList.scrollHeaderIntoView(columnName));
+    cy.expect(
+      logsList
+        .find(
+          MultiColumnListHeader({
+            content: columnName,
+            sort: descending ? 'descending' : 'ascending',
+          }),
+        )
+        .exists(),
+    );
+    // The list refreshes by itself (other imports), so all its rows are read at once
+    cy.do(
+      logsList.perform((list) => {
+        const columnIndex = [...list.querySelectorAll('[role="columnheader"]')].findIndex(
+          (header) => header.textContent.trim() === columnName,
+        );
+
+        values = [...list.querySelectorAll('[data-row-index]')]
+          .map((row) =>
+            row.querySelectorAll('[class*="mclCell-"]')[columnIndex]?.textContent.trim(),
+          )
+          .filter(Boolean)
+          .map((value) => {
+            if (columnType === 'number') return parseFloat(value.replace(/,/g, ''));
+            if (columnType === 'date') return new Date(value).getTime();
+            return value.toUpperCase();
+          });
+      }),
+    );
+    cy.then(() => {
+      const expectedValues = [...values].sort((a, b) => {
+        if (columnType === 'string') return a < b ? -1 : Number(a > b);
+        return a - b;
+      });
+
+      if (descending) expectedValues.reverse();
+
+      expect(values.length, `rows with a value in "${columnName}"`).to.be.greaterThan(1);
+      expect(values, `"${columnName}" values`).to.deep.eq(expectedValues);
+    });
+  },
 
   openViewAllLogs: () => {
     cy.wait(1500);
@@ -55,7 +150,8 @@ export default {
     cy.expect(MultiColumnListCell(jobProfileName).exists());
   },
 
-  checkStatusOfJobProfile: (status = 'Completed', rowNumber = 0) => cy.do(MultiColumnListCell({ row: rowNumber, content: status }).exists()),
+  checkStatusOfJobProfile: (status = 'Completed', rowNumber = 0) =>
+    cy.do(MultiColumnListCell({ row: rowNumber, content: status }).exists()),
 
   checkJobStatus: (fileName, status) => {
     const newFileName = fileName.replace(/\.mrc$/i, '');
@@ -67,6 +163,30 @@ export default {
         .find(MultiColumnListCell({ content: status }))
         .exists(),
     );
+  },
+  // The "ID" of the log of the file in the logs list - the Job ID of its log details header.
+  // The list refreshes by itself (other imports), so the row is found and read at once
+  getJobIdByFileName: (fileName) => {
+    const newFileName = fileName.replace(/\.mrc$/i, '');
+    const logsList = MultiColumnList({ id: 'job-logs-list' });
+    let jobId;
+
+    // The last columns ("Run by", "ID") are out of sight until the list is scrolled to them
+    cy.do(logsList.scrollHeaderIntoView(LOGS_LIST_COLUMNS.ID));
+    cy.do(
+      logsList.perform((list) => {
+        const columnIndex = [...list.querySelectorAll('[role="columnheader"]')].findIndex(
+          (header) => header.textContent.trim() === LOGS_LIST_COLUMNS.ID,
+        );
+        const row = [...list.querySelectorAll('[data-row-index]')].find((listRow) =>
+          listRow.textContent.includes(newFileName),
+        );
+
+        jobId = row?.querySelectorAll('[class*="mclCell-"]')[columnIndex]?.textContent.trim();
+      }),
+    );
+
+    return cy.then(() => jobId);
   },
   checkJobStatusByUser: (fileName, username, status) => {
     const newFileName = fileName.replace(/\.mrc$/i, '');
@@ -97,6 +217,67 @@ export default {
         .click(),
     );
   },
+  // Number of logs the Data Import landing page can list (same filters as ui-data-import's logs request)
+  getLandingPageLogsTotalCountViaApi: () => {
+    const searchParams = [
+      'limit=1',
+      'statusAny=COMMITTED',
+      'statusAny=ERROR',
+      'statusAny=CANCELLED',
+      // OCLC single record import job profiles (create / update instance)
+      'profileIdNotAny=d0ebb7b0-2f0f-11eb-adc1-0242ac120002',
+      'profileIdNotAny=91f9b8d6-d80e-4727-9783-73fb53e3c786',
+      `excludeJobProfileName=${encodeURIComponent('Bulk operations data import job profile-*')}`,
+      `fileNameNotAny=${encodeURIComponent('No file name')}`,
+      'subordinationTypeNotAny=COMPOSITE_PARENT',
+    ].join('&');
+
+    return cy
+      .okapiRequest({
+        path: `metadata-provider/jobExecutions?${searchParams}`,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ body }) => body.totalRecords);
+  },
+  // A job's status turns final before its record log entries are written, and the log details page
+  // loads them only once - opened too early, it shows an empty record list. Call before openFileDetails.
+  // Read-only and never fails: gives up quietly if the job is not found (e.g. other tenant) or has no entries.
+  waitForJobLogEntriesViaApi: (fileName, { timeout = 30_000, delay = 2_000 } = {}) => {
+    const baseName = fileName.replace(/\.[^.]+$/, '');
+    const getQuietly = (path, searchParams) =>
+      cy
+        .okapiRequest({
+          path,
+          searchParams,
+          isDefaultSearchParamsRequired: false,
+          failOnStatusCode: false,
+        })
+        .then(({ status, body }) => (status === 200 ? body : null));
+    const waitForEntries = (jobId, timeLeft) => {
+      getQuietly(`metadata-provider/jobLogEntries/${jobId}`, { limit: 1 }).then((log) => {
+        if (log?.entries?.length) return;
+        if (timeLeft <= 0) {
+          cy.log(`No job log entries for ${fileName} after ${timeout} ms`);
+          return;
+        }
+        cy.wait(delay);
+        waitForEntries(jobId, timeLeft - delay);
+      });
+    };
+
+    getQuietly('metadata-provider/jobExecutions', {
+      fileName: `*${baseName}*`,
+      sortBy: 'completed_date,desc',
+      limit: 10,
+    }).then((body) => {
+      // the newest finished job of this file; a split file's parent has no entries of its own
+      const job = (body?.jobExecutions || []).find(
+        ({ status, subordinationType }) =>
+          ['COMMITTED', 'ERROR'].includes(status) && subordinationType !== 'COMPOSITE_PARENT',
+      );
+      if (job) waitForEntries(job.id, timeout);
+    });
+  },
   openFileDetails: (fileName) => {
     const newFileName = fileName.replace('.mrc', '');
 
@@ -107,7 +288,8 @@ export default {
     cy.wait(3500);
   },
 
-  checkQuantityRecordsInFile: (quantityRecords) => cy.do(MultiColumnListCell({ row: 0, content: quantityRecords }).exists()),
+  checkQuantityRecordsInFile: (quantityRecords) =>
+    cy.do(MultiColumnListCell({ row: 0, content: quantityRecords }).exists()),
 
   clickOnHotLink: (row = 0, columnIndex = 3, status = 'Created') => {
     cy.do(
@@ -141,10 +323,13 @@ export default {
     });
   },
 
-  getCreatedItemsID: (rowIndex = 0) => cy.then(() => searchResultList
-    .find(MultiColumnListRow({ indexRow: `row-${rowIndex}` }))
-    .find(Link('Created'))
-    .href()),
+  getCreatedItemsID: (rowIndex = 0) =>
+    cy.then(() =>
+      searchResultList
+        .find(MultiColumnListRow({ indexRow: `row-${rowIndex}` }))
+        .find(Link('Created'))
+        .href(),
+    ),
 
   getCreatedItemID(rowIndex = 0) {
     return cy.then(() => {
@@ -164,7 +349,8 @@ export default {
     cy.wait(1500);
     cy.expect(runningAccordion.find(HTML(including(fileName))).exists());
   },
-  verifyCheckboxForMarkingLogsAbsent: () => cy.expect(MultiColumnList({ id: 'job-logs-list' }).find(selectAllCheckbox).absent()),
+  verifyCheckboxForMarkingLogsAbsent: () =>
+    cy.expect(MultiColumnList({ id: 'job-logs-list' }).find(selectAllCheckbox).absent()),
   verifyDeleteSelectedLogsButtonAbsent: () => cy.expect(deleteSelectedLogsButton.absent()),
   closePane: () => {
     cy.do(times.click());
@@ -215,22 +401,31 @@ export default {
       .should('have.css', 'color', visitedLinkColor);
   },
 
-  waitFileIsImported: (fileName) => {
+  // timeout (ms): for long imports - waits longer than the global interactor timeout
+  waitFileIsImported: (fileName, timeout) => {
     const newFileName = fileName.replace(/\.mrc$/i, '');
 
-    cy.expect(
-      MultiColumnList({ id: 'job-logs-list' })
-        .find(Button(including(newFileName)))
-        .exists(),
-    );
+    if (timeout) {
+      // the landing page refreshes the logs list itself; the job row appears once the import has finished
+      cy.contains('#job-logs-list', newFileName, { timeout });
+    } else {
+      cy.expect(
+        MultiColumnList({ id: 'job-logs-list' })
+          .find(Button(including(newFileName)))
+          .exists(),
+      );
+    }
   },
 
   openJobProfile: (jobProfileName) => {
     cy.do(MultiColumnList({ id: 'job-logs-list' }).find(Link(jobProfileName)).click());
   },
 
-  getCreatedItemsTitle: (rowIndex = 0) => cy.then(() => searchResultList
-    .find(MultiColumnListRow({ indexRow: `row-${rowIndex}` }))
-    .find(Link({ href: including('/data-import/log/') }))
-    .text()),
+  getCreatedItemsTitle: (rowIndex = 0) =>
+    cy.then(() =>
+      searchResultList
+        .find(MultiColumnListRow({ indexRow: `row-${rowIndex}` }))
+        .find(Link({ href: including('/data-import/log/') }))
+        .text(),
+    ),
 };

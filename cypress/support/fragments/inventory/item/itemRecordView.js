@@ -18,7 +18,11 @@ import {
   ValueChipRoot,
   calloutTypes,
 } from '../../../../../interactors';
-import { COMMON_BUTTON_LABELS, ITEM_STATUS_NAMES } from '../../../constants';
+import {
+  COMMON_BUTTON_LABELS,
+  ITEM_STATUS_NAMES,
+  THE_LIST_CONTAINS_NO_ITEMS,
+} from '../../../constants';
 import dateTools from '../../../utils/dateTools';
 import MCLHelper from '../../multiColumnList';
 import ConfirmDeleteItemModal from '../modals/confirmDeleteItemModal';
@@ -33,6 +37,10 @@ const itemDataAccordion = Accordion('Item data');
 const itemNotesAccordion = Accordion('Item notes');
 const itemEnumerationAccordion = Accordion('Enumeration data');
 const circulationHistoryAccordion = Accordion('Circulation history');
+// UIIN-3709: one row per check-in (newest first), loaded from GET /circulation/check-ins
+const circulationHistoryList = circulationHistoryAccordion.find(
+  MultiColumnList({ id: 'circulation-history-list' }),
+);
 const saveAndCloseBtn = Button('Save & close');
 const electronicAccessAccordion = Accordion('Electronic access');
 const tagsAccordion = Accordion('Tags');
@@ -430,11 +438,35 @@ export default {
   openHoldingsRecord(holding) {
     cy.do(itemViewPane.find(Link({ href: including(holding) })).click());
   },
-  checkItemCirculationHistory: (date, servicePointName, userName) => {
+  // Checks the newest check-in row; source is the staff member as "Last, First"
+  checkItemCirculationHistory: (date, servicePointName, source, row = 0) => {
+    const cell = (column) => circulationHistoryList.find(MultiColumnListCell({ row, column }));
     cy.expect([
-      circulationHistoryAccordion.find(KeyValue('Check in date')).has({ value: including(date) }),
-      circulationHistoryAccordion.find(KeyValue('Service point')).has({ value: servicePointName }),
-      circulationHistoryAccordion.find(KeyValue('Source')).has({ value: including(userName) }),
+      cell('Date').has({ content: including(date) }),
+      cell('Circ action').has({ content: 'Checked in' }),
+      cell('Source').has({ content: source }),
+      cell('Service point').has({ content: servicePointName }),
+    ]);
+  },
+  // Checks any row in the circulation history; `object` is optional (defaults to empty value)
+  checkItemCirculationHistoryRow: ({ date, object, circAction, source, servicePoint }, row = 0) => {
+    const cell = (column) => circulationHistoryList.find(MultiColumnListCell({ row, column }));
+    cy.expect([
+      cell('Date').has({ content: including(date) }),
+      cell('Object').has({ content: object || or('-', 'No value set-') }),
+      cell('Circ action').has({ content: circAction }),
+      cell('Source').has({ content: source }),
+      cell('Service point').has({ content: servicePoint }),
+    ]);
+  },
+  // No check-ins: the table shows a single row with empty values
+  checkItemCirculationHistoryEmpty: () => {
+    const cell = (column) => circulationHistoryList.find(MultiColumnListCell({ row: 0, column }));
+    cy.expect([
+      circulationHistoryList.has({ rowCount: 1 }),
+      ...['Date', 'Circ action', 'Source', 'Service point'].map((column) =>
+        cell(column).has({ content: or('-', 'No value set-') }),
+      ),
     ]);
   },
 
@@ -446,11 +478,23 @@ export default {
     cy.do([TextField({ id: 'additem_barcode' }).fillIn(barcode), saveAndCloseBtn.click()]);
   },
 
-  verifyStatisticalCode: (code) => cy.expect(
-    MultiColumnList({ id: 'item-list-statistical-codes' })
-      .find(MultiColumnListCell({ content: code }))
-      .exists(),
-  ),
+  verifyStatisticalCode: (code) =>
+    cy.expect(
+      MultiColumnList({ id: 'item-list-statistical-codes' })
+        .find(MultiColumnListCell({ content: code }))
+        .exists(),
+    ),
+
+  // The type and the name are in their own columns of the statistical codes table
+  verifyStatisticalCodeTypeAndName: (type, name) =>
+    cy.expect([
+      MultiColumnList({ id: 'item-list-statistical-codes' })
+        .find(MultiColumnListCell({ column: 'Statistical code type', content: type }))
+        .exists(),
+      MultiColumnList({ id: 'item-list-statistical-codes' })
+        .find(MultiColumnListCell({ column: 'Statistical code name', content: name }))
+        .exists(),
+    ]),
 
   verifyLoanAndAvailabilitySection(data) {
     this.expandAll();
@@ -497,7 +541,8 @@ export default {
     ]);
   },
 
-  verifyFormerIdentifiers: (identifier) => cy.expect(KeyValue('Former identifier').has({ value: identifier })),
+  verifyFormerIdentifiers: (identifier) =>
+    cy.expect(KeyValue('Former identifier').has({ value: identifier })),
   verifyShelvingOrder: (orderValue) => cy.expect(shelvingOrderKeyValue.has({ value: orderValue })),
   verifyCallNumber: (callNumber) => cy.expect(KeyValue('Call number').has({ value: callNumber })),
   verifyItemPermanentLocation: (value) => {
@@ -533,17 +578,18 @@ export default {
     expect(convertedHoldingsDate).to.be.greaterThan(convertedItemsDate);
     expect(userId).to.eq(itemMetdata.updatedByUserId);
   },
-  getRecordLastUpdatedDate: () => cy.then(() => {
-    return cy
-      .get('div[class^="metaHeaderLabel-"]')
-      .invoke('text')
-      .then((text) => {
-        // extract only date and time
-        const colonIndex = text.indexOf(':');
-        const lastUpdatedDate = text.substring(colonIndex + 2).trim();
-        return lastUpdatedDate;
-      });
-  }),
+  getRecordLastUpdatedDate: () =>
+    cy.then(() => {
+      return cy
+        .get('div[class^="metaHeaderLabel-"]')
+        .invoke('text')
+        .then((text) => {
+          // extract only date and time
+          const colonIndex = text.indexOf(':');
+          const lastUpdatedDate = text.substring(colonIndex + 2).trim();
+          return lastUpdatedDate;
+        });
+    }),
   verifyItemCallNumberChangedAfterChangedInHoldings: (
     createdItemData,
     updatedItemData,
@@ -674,7 +720,8 @@ export default {
     cy.wait(1500);
   },
 
-  verifyEffectiveCallNumber: (effectiveCallNumber) => cy.expect(effectiveCallNumberKeyValue.has({ value: effectiveCallNumber })),
+  verifyEffectiveCallNumber: (effectiveCallNumber) =>
+    cy.expect(effectiveCallNumberKeyValue.has({ value: effectiveCallNumber })),
 
   verifyNoInfoIconsNextToCallNumberFields() {
     cy.expect([
@@ -721,6 +768,50 @@ export default {
 
   verifyRequestsCount: (count) => {
     cy.expect(loanAccordion.find(KeyValue('Requests', { value: count.toString() })).exists());
+  },
+
+  verifyRequestsLinkedToRequestsApp: () => {
+    cy.expect(
+      loanAccordion.find(Link({ href: including('/requests?filters=requestStatus') })).exists(),
+    );
+  },
+
+  // "Loan and availability": no borrower is shown as a dash ("No value set-")
+  verifyBorrower: (barcode) => {
+    cy.expect(
+      loanAccordion.find(KeyValue('Borrower', { value: barcode || 'No value set-' })).exists(),
+    );
+  },
+
+  verifyBorrowerLinkedToPatron: (userId) => {
+    cy.expect(
+      loanAccordion
+        .find(KeyValue('Borrower'))
+        .find(Link({ href: including(`/users/view/${userId}`) }))
+        .exists(),
+    );
+  },
+
+  // Item status is a link to the loan details only while the item is checked out
+  verifyItemStatusLinkedToLoan: (userId) => {
+    cy.expect(
+      loanAccordion
+        .find(KeyValue('Item status'))
+        .find(Link({ href: including(`/users/view/${userId}`) }))
+        .exists(),
+    );
+  },
+
+  verifyItemStatusIsNotLinked: () => {
+    cy.expect(loanAccordion.find(KeyValue('Item status')).find(Link()).absent());
+  },
+
+  verifyLoanAndDueDatesPopulated: (isPopulated = true) => {
+    ['Loan date', 'Due date'].forEach((label) => {
+      const emptyValue = loanAccordion.find(KeyValue(label, { value: 'No value set-' }));
+
+      cy.expect(isPopulated ? emptyValue.absent() : emptyValue.exists());
+    });
   },
 
   addTag: (tagName) => {
@@ -772,6 +863,10 @@ export default {
     cy.expect(Pane(including('Item')).find(Link(instanceTitle)).exists());
   },
 
+  clickInstanceTitleLink(instanceTitle) {
+    cy.do(Pane(including('Item')).find(Link(instanceTitle)).click());
+  },
+
   clickVersionHistoryButton() {
     cy.do(versionHistoryButton.click());
   },
@@ -798,7 +893,7 @@ export default {
     );
   },
 
-  removePieceFromBoundItem(content) {
+  removePieceFromBoundItem(content, { confirm = true } = {}) {
     const removeBtn = boundPiecesDataAccordion
       .find(MultiColumnListRow({ content: including(content), isContainer: false }))
       .find(Button({ button: true }));
@@ -806,9 +901,56 @@ export default {
     cy.expect(removeBtn.exists());
     cy.do(removeBtn.click());
     cy.expect(confirmationModal.exists());
-    cy.expect(confirmationModal.has({ message: 'Remove this piece from the bound item?' }));
-    cy.do(confirmationModal.confirm(COMMON_BUTTON_LABELS.REMOVE));
+    cy.expect([
+      confirmationModal.has({ message: 'Remove this piece from the bound item?' }),
+      confirmationModal.find(Button(COMMON_BUTTON_LABELS.CANCEL)).has({ disabled: false }),
+      confirmationModal.find(Button(COMMON_BUTTON_LABELS.REMOVE)).has({ disabled: false }),
+    ]);
+    cy.do(
+      confirm
+        ? confirmationModal.confirm(COMMON_BUTTON_LABELS.REMOVE)
+        : confirmationModal.cancel(COMMON_BUTTON_LABELS.CANCEL),
+    );
     cy.expect(confirmationModal.absent());
+  },
+
+  // Checks a cell in the column of the row found by its content (e.g. display summary)
+  verifyBoundPiecesDataCell({ rowContent, column, content }) {
+    cy.expect(
+      boundPiecesDataAccordion
+        .find(MultiColumnListRow({ content: including(rowContent), isContainer: false }))
+        .find(MultiColumnListCell({ column }))
+        .has({ content }),
+    );
+  },
+
+  verifyBarcodeLinkInBoundPiecesData(barcode) {
+    cy.expect(boundPiecesDataAccordion.find(MultiColumnList()).find(Link(barcode)).exists());
+  },
+
+  checkBoundPiecesDataTable({ columns = [], rows = [] } = {}) {
+    const boundPiecesList = boundPiecesDataAccordion.find(MultiColumnList());
+
+    // Without pieces the accordion shows the empty message instead of the table
+    if (!rows.length) {
+      cy.expect([
+        boundPiecesList.absent(),
+        boundPiecesDataAccordion.has({ content: including(THE_LIST_CONTAINS_NO_ITEMS) }),
+      ]);
+      return;
+    }
+
+    columns.forEach((column) => {
+      cy.expect(boundPiecesList.has({ columns: including(column) }));
+    });
+    cy.expect(boundPiecesList.has({ rowCount: rows.length }));
+    rows.forEach((rowContent) => {
+      const row = boundPiecesList.find(
+        MultiColumnListRow({ content: including(rowContent), isContainer: false }),
+      );
+
+      cy.expect([row.exists(), row.find(Button({ button: true })).exists()]);
+    });
   },
 
   markItemAsRestricted: () => {

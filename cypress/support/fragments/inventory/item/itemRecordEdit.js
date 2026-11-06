@@ -29,6 +29,7 @@ const saveAndKeepEditingBtn = Button('Save & keep editing');
 
 const adminDataFields = {
   barcode: administrativeDataSection.find(TextField('Barcode')),
+  accessionNumber: administrativeDataSection.find(TextField('Accession number')),
 };
 
 const itemDataFields = {
@@ -36,6 +37,8 @@ const itemDataFields = {
   copyNumber: itemEditForm.find(TextField({ name: 'copyNumber' })),
   callNumber: itemEditForm.find(TextArea({ id: 'additem_callnumber' })),
   chronology: itemEditForm.find(TextArea({ id: 'additem_chronology' })),
+  displaySummary: itemEditForm.find(TextField('Display summary')),
+  enumeration: itemEditForm.find(TextArea('Enumeration')),
 };
 
 const loanDataFields = {
@@ -59,10 +62,14 @@ const addBoundWithAndAnalyticsButton = boundWithAndAnalyticsAccordion.find(
 const addBoundWithAndAnalyticsModal = Modal('Add Bound-with and analytics');
 const buttonCancel = Button('Cancel');
 const buttonSaveAndClose = Button('Save & close');
-const boundWithModalInput = (index = 0) => TextField({ testid: 'bound-with-modal-input', dataIndex: `${index}` });
-const instanceHridField = (index) => TextField({ name: `boundWithTitles[${index}].briefInstance.hrid` });
-const instanceTitleField = (index) => TextField({ name: `boundWithTitles[${index}].briefInstance.title` });
-const holdingsHridField = (index) => TextField({ name: `boundWithTitles[${index}].briefHoldingsRecord.hrid` });
+const boundWithModalInput = (index = 0) =>
+  TextField({ testid: 'bound-with-modal-input', dataIndex: `${index}` });
+const instanceHridField = (index) =>
+  TextField({ name: `boundWithTitles[${index}].briefInstance.hrid` });
+const instanceTitleField = (index) =>
+  TextField({ name: `boundWithTitles[${index}].briefInstance.title` });
+const holdingsHridField = (index) =>
+  TextField({ name: `boundWithTitles[${index}].briefHoldingsRecord.hrid` });
 
 function clickAddStatisticalCodeButton() {
   cy.do(Button('Add statistical code').click());
@@ -216,6 +223,7 @@ export default {
 
   fillItemRecordFields({
     barcode,
+    accessionNumber,
     materialType,
     copyNumber,
     loanType,
@@ -223,11 +231,16 @@ export default {
     callNumber,
     callNumberSuffix,
     volume,
+    displaySummary,
     enumeration,
     chronology,
   } = {}) {
     if (barcode) {
       cy.do(adminDataFields.barcode.fillIn(barcode));
+    }
+
+    if (accessionNumber) {
+      cy.do(adminDataFields.accessionNumber.fillIn(accessionNumber));
     }
 
     if (materialType) {
@@ -244,6 +257,8 @@ export default {
 
     if (callNumberPrefix && callNumber) {
       this.addEffectiveCallNumber(callNumberPrefix, callNumber);
+    } else if (callNumber) {
+      this.addCallNumberValue(callNumber);
     }
 
     if (callNumberSuffix) {
@@ -254,6 +269,10 @@ export default {
       this.addVolume(volume);
     }
 
+    if (displaySummary) {
+      this.addDisplaySummary(displaySummary);
+    }
+
     if (enumeration) {
       this.addEnumeration(enumeration);
     }
@@ -261,6 +280,12 @@ export default {
     if (chronology) {
       this.addChronology(chronology);
     }
+  },
+  // fieldNames - e.g. ['barcode', 'accessionNumber']
+  clearItemRecordFields(fieldNames = []) {
+    const fields = { ...adminDataFields, ...itemDataFields };
+
+    fieldNames.forEach((fieldName) => cy.do(fields[fieldName].fillIn('')));
   },
   chooseItemPermanentLoanType: (permanentLoanType) => {
     cy.do(loanDataFields.loanType.choose(permanentLoanType));
@@ -348,11 +373,11 @@ export default {
   },
 
   addDisplaySummary(displaySummary) {
-    cy.do(TextField('Display summary').fillIn(displaySummary));
+    cy.do(itemDataFields.displaySummary.fillIn(displaySummary));
   },
 
   addEnumeration(value) {
-    cy.do(TextArea('Enumeration').fillIn(value));
+    cy.do(itemDataFields.enumeration.fillIn(value));
   },
 
   addChronology(value) {

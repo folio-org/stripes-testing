@@ -118,8 +118,8 @@ describe('Data Import', () => {
             testData.csvFile,
             'authority',
             'Default authority export job profile',
-          ).then(() => {
-            ExportFile.downloadExportedMarcFile(testData.exportedMarcFile);
+          ).then((exportJob) => {
+            ExportFile.downloadExportedMarcFile(testData.exportedMarcFile, exportJob);
           });
         })
         .then(() => {
@@ -198,7 +198,8 @@ describe('Data Import', () => {
         cy.getAdminToken(false);
         cy.recurse(
           () => MarcAuthorities.getMarcAuthoritiesViaApi({ query: `(id==${createdAuthorityID})` }),
-          (authorities) => authorities.some(({ headingRef }) => headingRef === testData.updatedHeading),
+          (authorities) =>
+            authorities.some(({ headingRef }) => headingRef === testData.updatedHeading),
           { limit: 30, timeout: 62_000, delay: 2_000 },
         );
 

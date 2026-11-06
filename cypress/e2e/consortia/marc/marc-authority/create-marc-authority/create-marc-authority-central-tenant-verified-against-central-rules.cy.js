@@ -253,6 +253,9 @@ describe('MARC', () => {
                 QuickMarcEditor.checkAfterSaveAndCloseAuthority();
                 MarcAuthority.contains(auth100Content);
                 InteractorsTools.checkNoErrorCallouts();
+                MarcAuthority.getId().then((id) => {
+                  authorityId = id;
+                });
               });
           },
         );

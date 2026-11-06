@@ -8,14 +8,18 @@ const modalMessage =
 const deleteHoldingsButtons = {
   [DELETE_HOLDINGS_ACTIONS.CANCEL]: () => deleteHoldingsModal.find(Button('Cancel')),
   [DELETE_HOLDINGS_ACTIONS.KEEP_HOLDINGS]: () => deleteHoldingsModal.find(Button('Keep Holdings')),
-  [DELETE_HOLDINGS_ACTIONS.DELETE_HOLDINGS]: () => deleteHoldingsModal.find(Button('Delete Holdings')),
+  [DELETE_HOLDINGS_ACTIONS.DELETE_HOLDINGS]: () =>
+    deleteHoldingsModal.find(Button('Delete Holdings')),
 };
 
 export default {
-  deleteHoldingsModal({ action, locations = [] }) {
+  verifyModalAbsent() {
+    cy.expect(deleteHoldingsModal.absent());
+  },
+  deleteHoldingsModal({ action, locations = [], message = modalMessage }) {
     const holdingsToDelete = locations.map((location) => location.name);
     cy.expect(deleteHoldingsModal.has({ header: 'Delete Holdings' }));
-    cy.expect(deleteHoldingsModal.has({ message: including(modalMessage) }));
+    cy.expect(deleteHoldingsModal.has({ message: including(message) }));
 
     Object.values(deleteHoldingsButtons).forEach((button) => {
       cy.expect(button().has({ visible: true, disabled: false }));

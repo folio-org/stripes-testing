@@ -2,6 +2,7 @@ import {
   Accordion,
   Button,
   Checkbox,
+  IconButton,
   KeyValue,
   MetaSection,
   MultiColumnList,
@@ -9,6 +10,8 @@ import {
   Pane,
   Select,
   Selection,
+  SelectionList,
+  SelectionOption,
   TextArea,
   TextField,
   matching,
@@ -45,6 +48,9 @@ const actionsDropdownButton = Button({ dataTestID: 'dropdown-trigger-button' });
 const unreceiveButton = Button('Unreceive');
 const expectButton = Button(RECEIVING_PIECE_FORM_ACTIONS_LABELS.EXPECT);
 const statusLogList = editPieceModal.find(MultiColumnList({ id: 'piece-status-change-log' }));
+const locationSelection = editPieceModal.find(Selection({ name: 'locationId' }));
+const locationLookUpButton = editPieceModal.find(Button({ id: 'location-lookup-locationId' }));
+const holdingSelection = editPieceModal.find(Selection({ name: 'holdingId' }));
 
 const editPieceFields = {
   [RECEIVING_PIECE_FORM_FIELD_LABELS.DISPLAY_SUMMARY]: editPieceModal.find(
@@ -143,12 +149,47 @@ export default {
   selectHolding(holdingName) {
     cy.do(editPieceModal.find(Selection({ name: 'holdingId' })).choose(including(holdingName)));
   },
-  verifySelectedLocation(locationName) {
-    cy.expect(
+  verifySelectedLocation(locationName, { isSelection = false } = {}) {
+    if (isSelection) {
+      cy.expect(locationSelection.has({ singleValue: including(locationName) }));
+    } else {
+      cy.expect(
+        editPieceModal
+          .find(TextField({ name: 'locationId' }))
+          .has({ value: including(locationName) }),
+      );
+    }
+  },
+  selectLocation(locationName) {
+    cy.do(locationSelection.choose(including(locationName)));
+  },
+  clickLocationLookUpButton() {
+    cy.do(locationLookUpButton.click());
+    SelectLocationModal.waitLoading();
+  },
+  verifyHoldingOptions(holdingNames = []) {
+    cy.do(holdingSelection.open());
+    cy.expect(SelectionList().has({ optionCount: holdingNames.length }));
+
+    holdingNames.forEach((holdingName) => {
+      cy.expect(
+        SelectionList()
+          .find(SelectionOption(including(holdingName)))
+          .exists(),
+      );
+    });
+
+    cy.do(holdingSelection.toggle());
+  },
+  // Clears the location picked via "Create new holdings for location" and brings back the holdings dropdown
+  clearSelectedLocation() {
+    cy.do(
       editPieceModal
         .find(TextField({ name: 'locationId' }))
-        .has({ value: including(locationName) }),
+        .find(IconButton({ icon: 'times-circle-solid' }))
+        .click(),
     );
+    cy.expect(holdingSelection.exists());
   },
   checkFieldsConditions(fields = []) {
     fields.forEach(({ label, conditions }) => {
@@ -188,6 +229,13 @@ export default {
     cy.expect(createItemCheckbox.has({ checked: true }));
   },
 
+  setBoundCheckbox(checked) {
+    const boundCheckbox = editPieceModal.find(Checkbox(RECEIVING_PIECE_FORM_FIELD_LABELS.BOUND));
+
+    cy.do(boundCheckbox.click());
+    cy.expect(boundCheckbox.has({ checked }));
+  },
+
   checkDisplayOnHoldingCheckbox() {
     cy.do(displayOnHoldingCheckbox.click());
   },
@@ -204,8 +252,8 @@ export default {
     }
   },
 
-  verifyCheckboxState(checkBoxName, checked) {
-    cy.expect(Checkbox(checkBoxName).has({ checked: Boolean(checked) }));
+  verifyCheckboxState(checkBoxName, checked, { disabled = false } = {}) {
+    cy.expect(Checkbox(checkBoxName, { disabled, checked: Boolean(checked) }).exists());
   },
 
   clickCreateNewholdingsForLocation() {
@@ -226,14 +274,18 @@ export default {
     DeletePieceModal.verifyModalView(isLastPiece, { hasItem });
     return DeletePieceModal;
   },
-  clickQuickReceiveButton({ peiceReceived = true } = {}) {
+  clickQuickReceiveButton({ peiceReceived = true, keepHoldings = true, displaySummary } = {}) {
     cy.do(quickReceiveButton.click());
-    cy.do(deleteHoldingModal.find(Button('Keep Holdings')).click());
+    if (keepHoldings) {
+      cy.do(deleteHoldingModal.find(Button('Keep Holdings')).click());
+    }
 
     if (peiceReceived) {
-      InteractorsTools.checkCalloutMessage(
-        matching(new RegExp(ReceivingStates.pieceReceivedSuccessfully)),
-      );
+      const message = displaySummary
+        ? ReceivingStates.pieceReceivedSuccessfully.replace('piece ', `piece ${displaySummary}`)
+        : ReceivingStates.pieceReceivedSuccessfully;
+
+      InteractorsTools.checkCalloutMessage(matching(new RegExp(message)));
     }
   },
   clickExpectButton(isSuccess = true) {
@@ -244,6 +296,12 @@ export default {
   },
   clickMarkLateButton(isSuccess = true) {
     cy.do(markLateButton.click());
+    if (isSuccess) {
+      InteractorsTools.checkCalloutMessage(ReceivingStates.pieceSavedSuccessfully);
+    }
+  },
+  clickSaveAndCreateAnotherButton(isSuccess = true) {
+    cy.do(saveAndCreateAnotherButton.click());
     if (isSuccess) {
       InteractorsTools.checkCalloutMessage(ReceivingStates.pieceSavedSuccessfully);
     }

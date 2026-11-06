@@ -10,6 +10,7 @@ import {
   Form,
   MultiColumnList,
   DropdownMenu,
+  Checkbox,
 } from '../../../../../../interactors';
 import mappingDetails from './mappingDetails';
 import ResultsPane from '../resultsPane';
@@ -19,11 +20,11 @@ import getRandomPostfix from '../../../../utils/stringTools';
 import { getLongDelay } from '../../../../utils/cypressTools';
 import NewFieldMappingProfile from './newFieldMappingProfile';
 import Callout from '../../../../../../interactors/callout';
-import ArrayUtils from '../../../../utils/arrays';
 
 const actionsButton = Button('Actions');
 const searchButton = Button('Search');
 const resultsPane = Pane({ id: 'pane-results' });
+const mappingProfilesList = MultiColumnList({ id: 'mapping-profiles-list' });
 const searchField = TextField({ id: 'input-search-mapping-profiles-field' });
 const deleteButton = Button('Delete');
 const editButton = Button('Edit');
@@ -78,7 +79,7 @@ export default {
     cy.do(searchField.focus());
     cy.do(Button({ id: 'input-mapping-profiles-search-field-clear-button' }).click());
   },
-  waitLoading: () => cy.expect(MultiColumnListRow({ index: 0 }).exists()),
+  waitLoading: () => cy.expect(mappingProfilesList.find(MultiColumnListRow({ index: 0 })).exists()),
   createMappingProfile: (mappingProfile) => {
     openNewMappingProfileForm();
     NewFieldMappingProfile.fillMappingProfile(mappingProfile);
@@ -168,15 +169,28 @@ export default {
   },
   checkListOfExistingProfilesIsDisplayed: () => {
     cy.wait(2000);
-    cy.expect(
-      PaneContent({ id: 'pane-results-content' })
-        .find(MultiColumnList({ id: 'mapping-profiles-list' }))
-        .exists(),
-    );
+    cy.expect(PaneContent({ id: 'pane-results-content' }).find(mappingProfilesList).exists());
   },
-  checkNewMappingProfileFormIsOpened: () => cy.expect(Form({ id: 'mapping-profiles-form' }).exists()),
+  checkNewMappingProfileFormIsOpened: () =>
+    cy.expect(Form({ id: 'mapping-profiles-form' }).exists()),
   verifyActionMenuAbsent: () => cy.expect(resultsPane.find(actionsButton).absent()),
-  verifyMappingProfileAbsent: () => cy.expect(resultsPane.find(HTML(including('The list contains no items'))).exists()),
+  verifyNoCheckboxesInList: () => {
+    cy.expect(mappingProfilesList.find(Checkbox()).absent());
+  },
+  // Only "New field mapping profile" is in the "Actions" menu - no selecting and exporting of the profiles
+  verifyActionsMenuOptions: () => {
+    cy.do(resultsPane.find(actionsButton).click());
+    cy.expect([
+      Button('New field mapping profile').exists(),
+      Button('Export selected').absent(),
+      Button('Select all').absent(),
+      Button('Deselect all').absent(),
+    ]);
+    cy.do(resultsPane.find(actionsButton).click());
+    cy.expect(DropdownMenu().absent());
+  },
+  verifyMappingProfileAbsent: () =>
+    cy.expect(resultsPane.find(HTML(including('The list contains no items'))).exists()),
   verifySearchFieldIsEmpty: () => cy.expect(searchField.has({ value: '' })),
   verifySearchResult: (profileName) => {
     cy.expect(resultsPane.find(MultiColumnListCell({ row: 0, content: profileName })).exists());
@@ -194,22 +208,6 @@ export default {
     );
   },
 
-  verifyProfilesIsSortedInAlphabeticalOrder: () => {
-    const cells = [];
-    cy.get('div[class^="mclRowContainer--"]')
-      .find('[data-row-index]')
-      .each(($row) => {
-        cy.get('[class*="mclCell-"]:nth-child(1)', { withinSubject: $row })
-          .invoke('text')
-          .then((cellValue) => {
-            cells.push(cellValue);
-          });
-      })
-      .then(() => {
-        const isSorted = ArrayUtils.checkIsSortedAlphabetically({ array: cells });
-        cy.expect(isSorted).to.equal(true);
-      });
-  },
   ...ResultsPane,
   clickCreateNewFieldMappingProfile() {
     ResultsPane.expandActionsDropdown();
@@ -258,19 +256,88 @@ export default {
         description: '',
         mappingDetails: isDeleteProfile
           ? {
-            // eslint-disable-next-line no-unused-vars
-            ...(({ marcMappingOption, mappingFields, ...rest }) => rest)(
-              mappingDetails[existingRecordType],
-            ),
-          }
+              // eslint-disable-next-line no-unused-vars
+              ...(({ marcMappingOption, mappingFields, ...rest }) => rest)(
+                mappingDetails[existingRecordType],
+              ),
+            }
           : {
-            ...mappingDetails[existingRecordType],
-            mappingFields: updatedMappingFields,
-          },
+              ...mappingDetails[existingRecordType],
+              mappingFields: updatedMappingFields,
+            },
       },
       addedRelations: [],
       deletedRelations: [],
     };
+  },
+  // Order mapping profile (MARC Bibliographic -> Order) built on the default ORDER details. Every
+  // parameter except name is optional; values are plain (the quotes of the mapping syntax are added
+  // here), only `title` is a MARC reference as typed in the form (e.g. '245$a').
+  //  - vendorId: id of the vendor organization
+  //  - location: { name: 'Name (code)', quantityElectronic, quantityPhysical } - one location row
+  // The "Receiving workflow" stays the default one (Synchronized). The shapes of the fields were
+  // captured from the UI form (NewFieldMappingProfile.fillOrderMappingProfile).
+  getOrderMappingProfile({
+    name,
+    orderStatus,
+    approved,
+    vendorId,
+    title,
+    acquisitionMethod,
+    orderFormat,
+    currency,
+    electronicUnitPrice,
+    quantityElectronic,
+    location,
+  } = {}) {
+    const quoted = (value) => `"${value}"`;
+    const locationField = (fieldName, value) => ({
+      name: fieldName,
+      enabled: true,
+      path: `order.poLine.locations[].${fieldName}`,
+      value: value === undefined ? '' : quoted(value),
+    });
+    const mappingFieldsData = [
+      orderStatus && { name: 'workflowStatus', value: quoted(orderStatus) },
+      approved !== undefined && {
+        name: 'approved',
+        booleanFieldAction: approved ? 'ALL_TRUE' : 'ALL_FALSE',
+      },
+      vendorId && { name: 'vendor', value: quoted(vendorId) },
+      title && { name: 'title', value: title },
+      // the accepted values list is the UI's help only: it's not sent by the form
+      acquisitionMethod && {
+        name: 'acquisitionMethod',
+        value: quoted(acquisitionMethod),
+        acceptedValues: undefined,
+      },
+      orderFormat && { name: 'orderFormat', value: quoted(orderFormat) },
+      currency && { name: 'currency', value: quoted(currency) },
+      electronicUnitPrice && { name: 'electronicUnitPrice', value: quoted(electronicUnitPrice) },
+      quantityElectronic && { name: 'quantityElectronic', value: quoted(quantityElectronic) },
+      location && {
+        name: 'locations',
+        repeatableFieldAction: 'EXTEND_EXISTING',
+        subfields: [
+          {
+            order: 0,
+            path: 'order.poLine.locations[]',
+            fields: [
+              locationField('locationId', location.name),
+              locationField('quantityPhysical', location.quantityPhysical),
+              locationField('quantityElectronic', location.quantityElectronic),
+            ],
+          },
+        ],
+      },
+    ].filter(Boolean);
+
+    return this.getDefaultMappingProfile({
+      incomingRecordType: 'MARC_BIBLIOGRAPHIC',
+      existingRecordType: 'ORDER',
+      mappingFieldsData,
+      name,
+    });
   },
   getMappingProfilesViaApi(searchParams) {
     return cy

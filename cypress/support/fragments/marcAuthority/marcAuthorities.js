@@ -358,7 +358,8 @@ export default {
     expect(record['Number of bibliographic records linked']).to.eq(expectedLinkedCount);
   },
 
-  select: (specialInternalId) => cy.do(authoritiesList.find(Button({ href: including(specialInternalId) })).click()),
+  select: (specialInternalId) =>
+    cy.do(authoritiesList.find(Button({ href: including(specialInternalId) })).click()),
 
   selectFirst: (title) => cy.do(MultiColumnListRow({ index: 0 }).find(Button(title)).click()),
 
@@ -492,7 +493,8 @@ export default {
     ]);
   },
 
-  checkRow: (expectedHeadingReference) => cy.expect(authoritiesList.find(MultiColumnListCell(expectedHeadingReference)).exists()),
+  checkRow: (expectedHeadingReference) =>
+    cy.expect(authoritiesList.find(MultiColumnListCell(expectedHeadingReference)).exists()),
 
   checkRowsCount: (expectedRowsCount) => {
     cy.expect(authoritiesList.has({ rowCount: expectedRowsCount }));
@@ -504,11 +506,12 @@ export default {
     ]);
   },
 
-  checkRowUpdatedAndHighlighted: (expectedHeadingReference) => cy.expect(
-    authoritiesList
-      .find(MultiColumnListCell({ selected: true }, including(expectedHeadingReference)))
-      .exists(),
-  ),
+  checkRowUpdatedAndHighlighted: (expectedHeadingReference) =>
+    cy.expect(
+      authoritiesList
+        .find(MultiColumnListCell({ selected: true }, including(expectedHeadingReference)))
+        .exists(),
+    ),
 
   switchToBrowse: () => cy.do(Button({ id: 'segment-navigation-browse' }).click()),
 
@@ -581,6 +584,21 @@ export default {
       selectField.has({ content: including('Genre') }),
       selectField.has({ content: including('Advanced search') }),
     ]);
+  },
+
+  // Selects (highlights) the row of the heading by a click on its "Authorized/Reference" cell
+  // (the second one). The first cell of the row has the checkbox and the heading is a link, so
+  // clicking them ticks the checkbox or opens the detail view instead of just selecting the row
+  selectBrowseRowWithoutOpening(headingReference) {
+    cy.get('#authority-result-list [data-row-inner]')
+      .contains(headingReference)
+      .closest('[data-row-inner]')
+      .find('[class*="mclCell-"]')
+      .eq(1)
+      .click();
+    cy.wait(1000);
+    this.checkRowUpdatedAndHighlighted(headingReference);
+    cy.expect(marcViewSection.absent());
   },
 
   checkAuthorizedReferenceColumn(authorized, reference) {
@@ -704,8 +722,12 @@ export default {
     ]);
   },
 
-  verifyViewPaneContentExists() {
-    cy.expect(marcViewSection.exists());
+  verifyViewPaneContentExists(isExist = true) {
+    if (isExist) cy.expect(marcViewSection.exists());
+    else {
+      cy.wait(2000);
+      cy.expect(marcViewSection.absent());
+    }
   },
 
   getViewPaneContent() {
@@ -862,7 +884,9 @@ export default {
     cy.get('div[class^="mclRowContainer--"]')
       .find('[data-row-index]')
       .should(($rows) => {
-        const sharedRowsCount = $rows.filter((_, row) => Boolean(row.querySelector('[class*="sharedIcon"]'))).length;
+        const sharedRowsCount = $rows.filter((_, row) =>
+          Boolean(row.querySelector('[class*="sharedIcon"]')),
+        ).length;
         const localRowsCount = $rows.length - sharedRowsCount;
         expect($rows.length, 'number of rows').to.be.greaterThan(0);
         if (hasShared) expect(sharedRowsCount, 'rows with Shared icon').to.be.greaterThan(0);
@@ -878,7 +902,8 @@ export default {
 
   verifyCheckboxInAccordion(accordionName, checkboxValue, isChecked = null) {
     cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).exists());
-    if (isChecked !== null) cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).has({ checked: isChecked }));
+    if (isChecked !== null)
+      cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).has({ checked: isChecked }));
   },
 
   verifyFilterOptionCount(accordionName, optionName, expectedCount) {
@@ -1025,7 +1050,8 @@ export default {
   fillAdvancedSearchField(rowIndex, value, searchOption, booleanOption, matchOption) {
     cy.do(AdvancedSearchRow({ index: rowIndex }).fillQuery(value));
     this.selectSearchOptionInAdvancedSearchModal(rowIndex, searchOption);
-    if (booleanOption) cy.do(AdvancedSearchRow({ index: rowIndex }).selectBoolean(rowIndex, booleanOption));
+    if (booleanOption)
+      cy.do(AdvancedSearchRow({ index: rowIndex }).selectBoolean(rowIndex, booleanOption));
     if (matchOption) this.selectMatchOptionInAdvancedSearchModal(rowIndex, matchOption);
   },
 
@@ -1440,6 +1466,26 @@ export default {
       });
   },
 
+  // Waits until all given authority records are searchable: mod-search indexes them asynchronously,
+  // so a search (or an API helper reading search/authorities) right after an import can miss them
+  waitForAuthoritiesInSearchViaApi(authorityIds, { timeout = 60_000, delay = 2_000 } = {}) {
+    return cy.recurse(
+      () =>
+        this.getMarcAuthoritiesViaApi({
+          query: `id==(${authorityIds.join(' or ')})`,
+          limit: 500,
+        }),
+      (authorities) =>
+        authorityIds.every((id) => authorities.some((authority) => authority.id === id)),
+      {
+        timeout,
+        delay,
+        limit: Math.ceil(timeout / delay) + 1,
+        error: `Not all ${authorityIds.length} authority records are searchable after ${timeout / 1000} s`,
+      },
+    );
+  },
+
   waitAuthorityLinked(authorityId, numberOfTitles = null) {
     cy.recurse(
       () => this.getMarcAuthoritiesViaApi({ query: `(id==${authorityId})` }),
@@ -1649,7 +1695,9 @@ export default {
   // equivalence, unlike a plain string/numeric sort which would treat them as different letters
   checkResultsSortedWithDiacriticFolding(columnIndex = 2) {
     this.getResultsListByColumn(columnIndex).then((cells) => {
-      const expectedOrder = [...cells].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+      const expectedOrder = [...cells].sort((a, b) =>
+        a.localeCompare(b, undefined, { sensitivity: 'base' }),
+      );
       cy.expect(cells).to.deep.equal(expectedOrder);
     });
   },
@@ -1746,7 +1794,9 @@ export default {
       .then((rowsCount) => {
         if (rowsCount) {
           for (let i = 0; i < rowsCount; i++) {
-            cy.then(() => authoritiesList.find(MultiColumnListCell({ column, row: i })).content()).then((content) => {
+            cy.then(() =>
+              authoritiesList.find(MultiColumnListCell({ column, row: i })).content(),
+            ).then((content) => {
               actualValues.push(content);
             });
           }
@@ -1930,9 +1980,11 @@ export default {
     cy.do(MultiColumnListCell({ row: rowIndex, columnIndex: 2 }).find(Button()).click());
   },
 
-  checkRowByContent: (rowContent) => cy.expect(authoritiesList.find(MultiColumnListRow(including(rowContent))).exists()),
+  checkRowByContent: (rowContent) =>
+    cy.expect(authoritiesList.find(MultiColumnListRow(including(rowContent))).exists()),
 
-  checkRowAbsentByContent: (rowContent) => cy.expect(authoritiesList.find(MultiColumnListRow(including(rowContent))).absent()),
+  checkRowAbsentByContent: (rowContent) =>
+    cy.expect(authoritiesList.find(MultiColumnListRow(including(rowContent))).absent()),
 
   selectSearchOptionInDropdown(searchOption) {
     cy.do(selectField.choose(searchOption));
@@ -2060,11 +2112,12 @@ export default {
       .then((authorityId) => {
         return cy
           .recurse(
-            () => cy.okapiRequest({
-              path: 'search/authorities',
-              searchParams: { query: `id=="${authorityId}"` },
-              isDefaultSearchParamsRequired: false,
-            }),
+            () =>
+              cy.okapiRequest({
+                path: 'search/authorities',
+                searchParams: { query: `id=="${authorityId}"` },
+                isDefaultSearchParamsRequired: false,
+              }),
             (response) => {
               const authorities = response.body?.authorities;
               return (

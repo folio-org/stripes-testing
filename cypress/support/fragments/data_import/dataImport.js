@@ -68,6 +68,7 @@ const uploadFileIfDeleteButtonNotDisplayed = (filePathName, fileName) => {
         cy.log('Delete Files button is displayed - File upload already in progress. Skipping test');
       } else {
         cy.log('Delete Files button is not displayed');
+        DiFailureLog.rememberUpload(fileName);
         cy.expect(sectionPaneJobsTitle.exists());
         cy.get('input[type=file]', getLongDelay()).attachFile({ filePath: filePathName, fileName });
         cy.wait(15000);
@@ -80,6 +81,7 @@ const uploadBunchOfDifferentFiles = (fileNames) => {
   const arrayOfFiles = [];
   for (let i = 0; i < fileNames.length; i++) {
     arrayOfFiles.push(fileNames[i]);
+    DiFailureLog.rememberUpload(fileNames[i]);
   }
   cy.get('input[type=file]').attachFile(arrayOfFiles);
   cy.wait(5000);
@@ -96,6 +98,7 @@ const uploadBunchOfFiles = (editedFileName, numberOfFiles, finalFileName) => {
 
       FileManager.createFile(`cypress/fixtures/${fileName}`, actualContent);
       arrayOfFiles.push(fileName);
+      DiFailureLog.rememberUpload(fileName);
     });
   }
   cy.get('input[type=file]').attachFile(arrayOfFiles);
@@ -150,13 +153,15 @@ const importFile = (profileName, uniqueFileName) => {
 // LDR/008 constants (e.g. QuickMarcEditor.defaultValidLdr) are written.
 const toMarcIndicator = (indicator) => (indicator === '\\' ? ' ' : indicator);
 const toMarcBlanks = (content) => content.split('\\').join(' ');
-const parseSubfields = (content) => content
-  .split(/\$(?=\S)/)
-  .filter(Boolean)
-  .flatMap((part) => [part[0], part.slice(1).trim()]);
-const toMarcField = ({ tag, content, indicators }) => (indicators
-  ? [tag, indicators.map(toMarcIndicator).join(''), ...parseSubfields(content)]
-  : [tag, content]);
+const parseSubfields = (content) =>
+  content
+    .split(/\$(?=\S)/)
+    .filter(Boolean)
+    .flatMap((part) => [part[0], part.slice(1).trim()]);
+const toMarcField = ({ tag, content, indicators }) =>
+  indicators
+    ? [tag, indicators.map(toMarcIndicator).join(''), ...parseSubfields(content)]
+    : [tag, content];
 
 // Tags < '010' are control fields (no indicators/subfields); >= '010' are data fields.
 const isControlFieldTag = (tag) => tag < '010';
@@ -255,6 +260,7 @@ export default {
   },
 
   uploadExportedFile(fileName) {
+    DiFailureLog.rememberUpload(fileName);
     cy.get('input[type=file]', getLongDelay()).attachFile(fileName);
     cy.get('div[class^="progressInfo-"]', getLongDelay()).should('not.exist');
   },
@@ -308,6 +314,18 @@ export default {
   },
 
   checkMultiColumnListRowsCount: (count) => cy.expect(MultiColumnList().has({ rowCount: count })),
+
+  // The file upload area is in the "Jobs" pane (first pane)
+  verifyUploadAreaInJobsPane: () => {
+    cy.expect([
+      sectionPaneJobsTitle
+        .find(HTML(including('Drag and drop to start a new data import job')))
+        .exists(),
+      sectionPaneJobsTitle.find(orChooseFilesButton).exists(),
+    ]);
+  },
+
+  verifyManageButtonAbsent: () => cy.expect(Button('Manage').absent()),
 
   checkIsLandingPageOpened: () => {
     cy.expect(sectionPaneJobsTitle.find(orChooseFilesButton).exists());
@@ -404,16 +422,28 @@ export default {
         });
         reader.on('error', reject);
         reader.on('end', () => resolve(updatedRecords.join('')));
-      }).then((updatedContent) => FileManager.createFile(`cypress/fixtures/${outputFileName}`, updatedContent));
+      }).then((updatedContent) =>
+        FileManager.createFile(`cypress/fixtures/${outputFileName}`, updatedContent),
+      );
     });
   },
 
-  // Builds a MARC file from scratch (one record) - see buildMarcRecord above for the field spec.
+  // Builds a MARC file from scratch - see buildMarcRecord above for the field spec.
   // For cases the API is too strict for (negative tests) or where import itself is under test.
-  // Single-record for now; buildMarcRecord stays separate so multi-record can be added later.
-  createMarcFile({ fileName, recordType = EXISTING_RECORD_NAMES.MARC_BIBLIOGRAPHIC, fields } = {}) {
-    const record = buildMarcRecord(recordType, fields);
-    return FileManager.createFile(`cypress/fixtures/${fileName}`, record.as('iso2709'));
+  // One record: pass `fields`. Several records: pass `records` - an array of field lists, one per
+  // record (the records are just concatenated, that is how a multi-record MARC file looks).
+  createMarcFile({
+    fileName,
+    recordType = EXISTING_RECORD_NAMES.MARC_BIBLIOGRAPHIC,
+    fields,
+    records,
+  } = {}) {
+    const recordsFields = records ?? [fields];
+    const content = recordsFields
+      .map((recordFields) => buildMarcRecord(recordType, recordFields).as('iso2709'))
+      .join('');
+
+    return FileManager.createFile(`cypress/fixtures/${fileName}`, content);
   },
 
   replace999SubfieldsInPreupdatedFile(exportedFileName, preUpdatedFileName, finalFileName) {
@@ -479,8 +509,10 @@ export default {
     cy.expect(logsPane.has({ subtitle }));
   },
 
-  verifyLogsPaneSubtitleAbsent: () => cy.expect(logsPane.find(HTML(including('selected'))).absent()),
-  verifyChooseFileButtonState: ({ isDisabled }) => cy.expect(orChooseFilesButton.has({ disabled: isDisabled })),
+  verifyLogsPaneSubtitleAbsent: () =>
+    cy.expect(logsPane.find(HTML(including('selected'))).absent()),
+  verifyChooseFileButtonState: ({ isDisabled }) =>
+    cy.expect(orChooseFilesButton.has({ disabled: isDisabled })),
 
   verifyDeleteLogsButtonDisabled: () => {
     cy.wait(1500);
@@ -514,6 +546,16 @@ export default {
 
   clickDeleteFilesButton: () => {
     cy.do(sectionPaneJobsTitle.find(Button('Delete files')).click());
+  },
+
+  // The uploaded file (not imported yet) is removed with the trashcan of its entry in the "Files" pane
+  deleteUploadedFileWithTrashcan: () => {
+    const deleteUploadedFileModal = Modal('Delete uploaded file?');
+
+    cy.do(fileUploadPane.find(Button({ icon: 'trash' })).click());
+    cy.expect(deleteUploadedFileModal.exists());
+    cy.do(deleteUploadedFileModal.find(Button('Yes, delete')).click());
+    cy.expect(deleteUploadedFileModal.absent());
   },
 
   deleteImportJob: (fileName) => {

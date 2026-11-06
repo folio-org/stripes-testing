@@ -70,6 +70,7 @@ export const INVOICE_VIEW_FIELDS = {
   FISCAL_YEAR: 'Fiscal year',
   INVOICE_DATE: 'Invoice date',
   INVOICE_STATUS: 'Status',
+  NOTE: 'Note',
   PAYMENT_DATE: 'Payment date',
   PAYMENT_METHOD: 'Payment method',
   SUB_TOTAL: 'Sub-total',
@@ -110,6 +111,8 @@ export const INVOICE_PAYMENT_METHODS = {
 
 export const CURRENCIES = {
   USD: 'US Dollar (USD)',
+  EUR: 'Euro (EUR)',
+  GBP: 'British Pound (GBP)',
   UZS: 'Uzbekistani Som (UZS)',
   UAH: 'Ukrainian Hryvnia (UAH)',
   AMD: 'Armenian Dram (AMD)',

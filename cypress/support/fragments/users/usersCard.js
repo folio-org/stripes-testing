@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Checkbox,
+  DropdownMenu,
   Image,
   KeyValue,
   List,
@@ -308,9 +309,9 @@ export default {
   openFeeFines(openFeesFines, closedFeesFines) {
     cy.do(feesFinesAccordion.clickHeader());
 
-    return (
-      openFeesFines && this.verifyQuantityOfOpenAndClosedFeeFines(openFeesFines, closedFeesFines)
-    );
+    if (openFeesFines !== undefined) {
+      this.verifyQuantityOfOpenAndClosedFeeFines(openFeesFines, closedFeesFines);
+    }
   },
 
   verifyQuantityOfOpenAndClosedFeeFines(openFeesFines, closedFeesFines) {
@@ -794,7 +795,7 @@ export default {
   verifyOpenedFeeFines(count, totalAmount) {
     cy.expect(
       feesFinesAccordion.find(ListItem(including('open'))).has({
-        text: including(`${count.toString()} open` && `Total: $${totalAmount.toString()}`),
+        text: and(including(`${count} open`), including(`Total: $${totalAmount}`)),
       }),
     );
   },
@@ -1097,6 +1098,14 @@ export default {
     cy.do(actionsButton.click());
   },
 
+  // The date and time as they are shown in the user's locale, e.g. "11/11/2026, 3:04 PM"
+  getLastUpdatedDateAndTime() {
+    return cy
+      .contains(/Record last updated:/)
+      .invoke('text')
+      .then((text) => text.split('updated: ')[1]);
+  },
+
   verifyLastUpdatedDate() {
     const updatedDate = DateTools.getFormattedDateWithSlashes({ date: new Date() });
     cy.expect(
@@ -1127,6 +1136,11 @@ export default {
 
   verifyRemovedEmailCommunicationPreference(preference) {
     cy.expect(preferredEmailCommunicationsField.find(HTML(including(preference))).absent());
+  },
+
+  // Multiple values are shown as a list, e.g. "Mail (primary address) and Email"
+  verifyPreferredContact(value) {
+    cy.expect(contactInfoSection.find(KeyValue('Preferred contact')).has({ value }));
   },
 
   verifyUserDetailsPaneOpen() {
@@ -1341,17 +1355,47 @@ export default {
   },
 
   selectFilterOptionsInAffiliationsModal({ assigned = null, unassigned = null } = {}) {
-    if (assigned === true) cy.do(affiliationsAssignModal.find(assignedCheckbox).checkIfNotSelected());
-    else if (assigned === false) cy.do(affiliationsAssignModal.find(assignedCheckbox).uncheckIfSelected());
-    if (unassigned === true) cy.do(affiliationsAssignModal.find(unassignedCheckbox).checkIfNotSelected());
-    else if (unassigned === false) cy.do(affiliationsAssignModal.find(unassignedCheckbox).uncheckIfSelected());
-    if (assigned !== null) cy.expect(affiliationsAssignModal.find(assignedCheckbox).has({ checked: assigned }));
-    if (unassigned !== null) cy.expect(affiliationsAssignModal.find(unassignedCheckbox).has({ checked: unassigned }));
+    if (assigned === true)
+      cy.do(affiliationsAssignModal.find(assignedCheckbox).checkIfNotSelected());
+    else if (assigned === false)
+      cy.do(affiliationsAssignModal.find(assignedCheckbox).uncheckIfSelected());
+    if (unassigned === true)
+      cy.do(affiliationsAssignModal.find(unassignedCheckbox).checkIfNotSelected());
+    else if (unassigned === false)
+      cy.do(affiliationsAssignModal.find(unassignedCheckbox).uncheckIfSelected());
+    if (assigned !== null)
+      cy.expect(affiliationsAssignModal.find(assignedCheckbox).has({ checked: assigned }));
+    if (unassigned !== null)
+      cy.expect(affiliationsAssignModal.find(unassignedCheckbox).has({ checked: unassigned }));
   },
 
   verifyAffiliationChangeSuccessCallout() {
     InteractorsTools.checkCalloutMessage(affiliationChangeSuccessCalloutText);
     InteractorsTools.dismissCallout(affiliationChangeSuccessCalloutText);
     InteractorsTools.checkCalloutExists(affiliationChangeSuccessCalloutText, false);
+  },
+
+  openActions() {
+    cy.expect(actionsButton.exists());
+    cy.do(actionsButton.click());
+    cy.expect(DropdownMenu().exists());
+  },
+
+  closeActions() {
+    cy.do(actionsButton.click());
+    cy.expect(DropdownMenu().absent());
+  },
+
+  verifyEditAction() {
+    cy.expect(DropdownMenu().find(Button('Edit')).exists());
+  },
+
+  expandContactInformationAccordion() {
+    cy.do(contactInfoSection.expand());
+    cy.expect(contactInfoSection.has({ open: true }));
+  },
+
+  verifyMobilePhone(value) {
+    cy.expect(contactInfoSection.find(KeyValue('Mobile phone')).has({ value }));
   },
 };

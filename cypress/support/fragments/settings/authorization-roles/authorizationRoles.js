@@ -34,6 +34,13 @@ import {
 } from '../../../constants';
 
 const rolesPane = Pane('Authorization roles');
+// Panes of Settings > Authorization roles which are measured in the browser (not in Consortium manager)
+const rolesListingPaneSelector = '#settings-system-roles-list';
+const roleDetailPaneSelector = '#role-detail-pane';
+// px: tolerance for fractional widths, the smallest widths of panes which are not "collapsed"
+const paneEdgeTolerance = 2;
+const minListingPaneWidth = 100;
+const minDetailPaneWidth = 200;
 // "+ New" in Settings, "New" in Consortium manager:
 const newButton = Button(or('+ New', 'New'));
 const actionsButton = Button('Actions');
@@ -85,22 +92,36 @@ const searchInputInAssignModal = TextField('user search');
 const searchButtonInAssignModal = assignUsersModal.find(Button('Search'));
 const saveButtonInAssignModal = assignUsersModal.find(Button('Save'));
 const resultsPaneInAssignModal = Pane('User Search Results');
-const assignModalResultColumns = [
-  '',
-  'Name',
-  'Status',
-  'Barcode',
-  'Patron group',
-  'Username',
-  'Email',
-];
+// The raw DOM read below is not retried: the interactor assertions wait for the rows first
+const getRowIndexByPositionInAssignModal = (rowPosition) => {
+  let rowIndex;
+  cy.expect([
+    resultsPaneInAssignModal.find(MultiColumnListRow({ isContainer: false })).exists(),
+    resultsPaneInAssignModal.find(Spinner()).absent(),
+  ]);
+  cy.do(
+    resultsPaneInAssignModal.find(MultiColumnList()).perform((el) => {
+      const rows = el.querySelectorAll('[data-row-inner]');
+      rowIndex = +rows[rowPosition].getAttribute('data-row-inner');
+    }),
+  );
+  return cy.then(() => rowIndex);
+};
+// "disabled: or(true, false)": the Button interactor matches only enabled buttons by default
+const previousPageButtonInAssignModal = assignUsersModal.find(
+  Button({ id: 'list-plugin-find-user-prev-paging-button', disabled: or(true, false) }),
+);
+const nextPageButtonInAssignModal = assignUsersModal.find(
+  Button({ id: 'list-plugin-find-user-next-paging-button', disabled: or(true, false) }),
+);
 const generalInformationAccordion = Accordion('General Information');
 const recordLastUpdatedHeader = generalInformationAccordion.find(
   Button(including('Record last updated:')),
 );
 const unassignAllCapabilitiesButton = Button('Unassign all capabilities/sets');
 const duplicateModal = Modal('Duplicate role?');
-const duplicateCalloutSuccessText = (roleName) => `The role ${roleName} has been successfully duplicated`;
+const duplicateCalloutSuccessText = (roleName) =>
+  `The role ${roleName} has been successfully duplicated`;
 const promoteUsersModal = Modal('Create user records in Keycloak');
 const confirmButton = Button('Confirm');
 const promoteUsersModalText =
@@ -120,7 +141,8 @@ const shareToAllModal = Modal('Confirm share to all');
 const submitButton = Button('Submit');
 const successShareText = 'Role has been shared successfully';
 const centrallyManagedKeyValue = KeyValue('Centrally managed');
-const createNameErrorText = (name) => `Role could not be created: Failed to create keycloak role: name = ${name}`;
+const createNameErrorText = (name) =>
+  `Role could not be created: Failed to create keycloak role: name = ${name}`;
 const successDeleteText = 'Role has been deleted successfully';
 const typeKeyValue = KeyValue('Type');
 const generalInfoDateFormat = 'M/D/YYYY h:mm A';
@@ -137,9 +159,14 @@ const unselectModalContentRegExp = (appNames, capabilitiesCount, setsCount) => {
     `By unselecting ${lookaheads}${appEntry}(?:, ${appEntry})*, ${capabCountText} capabilit(ies|y) and ${setCountText} capability sets* will also be unselected\\. Are you sure you'd like to proceed\\?`,
   );
 };
-const confirmShareModalText = (roleName) => `Are you sure you want to share ${roleName} with ALL members?  Please note: Sharing a role with many capabilities or capability sets can take several minutes to complete, especially in systems with a large number of members. Avoid refreshing or closing this page during the process.`;
-const shareNameErrorText = (tenantNames) => `Role could not be shared: Name is already in use at one or more member libraries - ${tenantNames.join(', ')}.`;
-const saveNameErrorText = (tenantNames) => `Role could not be updated: Name is already in use at one or more member libraries - ${tenantNames.join(', ')}.`;
+const confirmShareModalText = (roleName) =>
+  `Are you sure you want to share ${roleName} with ALL members?  Please note: Sharing a role with many capabilities or capability sets can take several minutes to complete, especially in systems with a large number of members. Avoid refreshing or closing this page during the process.`;
+const shareNameErrorText = (tenantNames) =>
+  `Role could not be shared: Name is already in use at one or more member libraries - ${tenantNames.join(', ')}.`;
+const saveNameErrorText = (tenantNames) =>
+  `Role could not be updated: Name is already in use at one or more member libraries - ${tenantNames.join(', ')}.`;
+const descriptionTooLongErrorText = (isCreate) =>
+  `Role could not be ${isCreate ? 'created' : 'updated'}: Description cannot be longer than 255 characters`;
 
 const expectedCapabilityTableActions = {
   [CAPABILITY_TYPES.DATA]: [
@@ -160,16 +187,35 @@ const expectedCapabilityTableActions = {
 };
 const unselectSetConfirmModal = Modal({ id: 'unselect-capability-set-confirmation-modal' });
 const unselectSetConfirmModalTitle = 'Warning';
-const unselectSetModalTextRegexp = (resource, action, capabilitiesCount) => new RegExp(
-  `By unselecting ${resource} - ${action.toLowerCase()}, ${capabilitiesCount !== null ? capabilitiesCount : '\\d+'} capabilit(ies|y) will also be unselected\\.\\s+Are you sure you'd like to proceed\\?`,
-);
+const unselectSetModalTextRegexp = (resource, action, capabilitiesCount) =>
+  new RegExp(
+    `By unselecting ${resource} - ${action.toLowerCase()}, ${capabilitiesCount !== null ? capabilitiesCount : '\\d+'} capabilit(ies|y) will also be unselected\\.\\s+Are you sure you'd like to proceed\\?`,
+  );
 const unselectSetModalTextBottom =
   'If checked, this message will be automatically confirmed for the rest of the session.';
 const unselectSetModalCheckbox = Checkbox('Do not display this message again.');
 const showHiddenCapabilitiesCheckbox = Checkbox('Show hidden capabilities');
 
-export const selectAppFilterOptions = { SELECTED: 'Selected', UNSELECTED: 'Unselected' };
-export const selectAppAssignmentOptions = { ASSIGNED: 'Assigned', UNASSIGNED: 'Unassigned' };
+export const SELECT_APP_FILTER_OPTIONS = { SELECTED: 'Selected', UNSELECTED: 'Unselected' };
+export const SELECT_APP_ASSIGNMENT_OPTIONS = { ASSIGNED: 'Assigned', UNASSIGNED: 'Unassigned' };
+// Filters of the "Select User" modal (Assign/Unassign users)
+export const ASSIGN_MODAL_FILTERS = {
+  STATUS: 'Status',
+  PATRON_GROUP: 'Patron group',
+  USER_TYPE: 'User type',
+  ASSIGNMENT_STATUS: 'User Assignment Status',
+};
+export const ASSIGN_MODAL_STATUS_OPTIONS = { ACTIVE: 'Active', INACTIVE: 'Inactive' };
+export const ASSIGN_MODAL_ASSIGNMENT_OPTIONS = { ASSIGNED: 'Assigned', UNASSIGNED: 'Unassigned' };
+export const ASSIGN_MODAL_RESULT_COLUMNS = {
+  EMPTY: '',
+  NAME: 'Name',
+  STATUS: 'Status',
+  BARCODE: 'Barcode',
+  PATRON_GROUP: 'Patron group',
+  USERNAME: 'Username',
+  EMAIL: 'Email',
+};
 export const SETTINGS_SUBSECTION_AUTH_ROLES = 'Authorization roles';
 export const defaultRoleCrudErrorMessage =
   'Default role cannot be created, updated or deleted via roles API.';
@@ -210,7 +256,13 @@ export default {
   },
 
   fillRoleNameDescription(roleName, roleDescription = '') {
-    cy.do([roleNameInput.fillIn(roleName), roleDescriptionInput.fillIn(roleDescription)]);
+    cy.do([
+      roleNameInput.fillIn(roleName),
+      roleDescriptionInput.fillIn(roleDescription),
+      // the role form stores the description only on blur (UISAUTHCOM-70); without it, a later
+      // re-render (e.g. a capability checkbox click) resets the field and the old description is saved
+      roleDescriptionInput.blur(),
+    ]);
     this.verifyNameDescriptionInEditForm(roleName, roleDescription);
   },
 
@@ -494,11 +546,13 @@ export default {
 
   checkAfterSaveEdit: (roleName, roleDescription = '', { timeout = 72_000 } = {}) => {
     recurse(
-      () => cy.get('body').then(
-        ($body) => $body.find('[class^="paneTitleLabel"]').filter((_, el) => {
-          return el.textContent.trim() === 'Edit role';
-        }).length,
-      ),
+      () =>
+        cy.get('body').then(
+          ($body) =>
+            $body.find('[class^="paneTitleLabel"]').filter((_, el) => {
+              return el.textContent.trim() === 'Edit role';
+            }).length,
+        ),
       (count) => count === 0,
       { timeout, delay: 1000, limit: Math.floor(timeout / 1000) },
     );
@@ -531,7 +585,8 @@ export default {
       .find(capabilityTables[targetTable])
       .find(Checkbox({ ariaLabel: `${action} ${resource}`, isWrapper: false }));
     cy.expect(targetCheckbox.has({ checked: isSelected }));
-    if (isEnabled === true || isEnabled === false) cy.expect(targetCheckbox.has({ disabled: !isEnabled }));
+    if (isEnabled === true || isEnabled === false)
+      cy.expect(targetCheckbox.has({ disabled: !isEnabled }));
   },
 
   verifyCapabilityTableAbsent(tableName) {
@@ -570,7 +625,8 @@ export default {
 
   checkUsersAccordion: (expectedCount = false) => {
     cy.expect(usersAccordion.has({ open: true }));
-    if (expectedCount) cy.expect(usersAccordion.find(MultiColumnList({ rowCount: expectedCount })).exists());
+    if (expectedCount)
+      cy.expect(usersAccordion.find(MultiColumnList({ rowCount: expectedCount })).exists());
     else cy.expect(usersAccordion.find(MultiColumnList()).absent());
   },
 
@@ -592,7 +648,8 @@ export default {
     cy.do(deleteRoleModal.find(deleteButton).click());
     if (!errorExpected) {
       recurse(
-        () => cy.get('body').then(($body) => $body.find('[class^="modal"][id^="confirmation"]').length),
+        () =>
+          cy.get('body').then(($body) => $body.find('[class^="modal"][id^="confirmation"]').length),
         (count) => count === 0,
         { timeout, delay: 1000, limit: Math.floor(timeout / 1000) },
       );
@@ -636,7 +693,7 @@ export default {
     cy.expect([
       targetCheckbox.has({ checked: isSelected }),
       resultsPaneInAssignModal
-        .find(MultiColumnList({ columns: assignModalResultColumns }))
+        .find(MultiColumnList({ columns: Object.values(ASSIGN_MODAL_RESULT_COLUMNS) }))
         .exists(),
     ]);
     cy.wait(2000);
@@ -702,11 +759,12 @@ export default {
       cy.expect([
         resultsPaneInAssignModal.find(MultiColumnListRow()).exists(),
         resultsPaneInAssignModal
-          .find(MultiColumnList({ columns: assignModalResultColumns }))
+          .find(MultiColumnList({ columns: Object.values(ASSIGN_MODAL_RESULT_COLUMNS) }))
           .exists(),
       ]);
     }
-    if (resultsFound === false) cy.expect(resultsPaneInAssignModal.find(MultiColumnListRow()).absent());
+    if (resultsFound === false)
+      cy.expect(resultsPaneInAssignModal.find(MultiColumnListRow()).absent());
   },
 
   verifyCheckboxesCountInCapabilityRow: ({ table, resource }, expectedCount) => {
@@ -776,6 +834,77 @@ export default {
         .click(),
     );
     cy.expect(Pane(roleName).absent());
+  },
+
+  // The widths of the panes are measured (getBoundingClientRect) and compared with the paneset
+  // which holds them, the checks are retried until the panes settle after opening/closing/resizing
+  // Only the listing pane is shown and it fills the whole paneset: no blank space on the right
+  verifyRolesListingPaneFillsAvailableWidth() {
+    cy.get(roleDetailPaneSelector).should('not.exist');
+    cy.get(rolesListingPaneSelector)
+      .closest('[class*=paneset]')
+      .should(($paneset) => {
+        const paneset = $paneset[0].getBoundingClientRect();
+        const listing = $paneset.find(rolesListingPaneSelector)[0].getBoundingClientRect();
+
+        expect(listing.left, 'left edge of the listing pane').to.be.closeTo(
+          paneset.left,
+          paneEdgeTolerance,
+        );
+        expect(
+          listing.right,
+          'right edge of the listing pane (blank space otherwise)',
+        ).to.be.closeTo(paneset.right, paneEdgeTolerance);
+      });
+  },
+
+  // Listing and detail panes are next to each other, together they fill the whole paneset
+  // and none of them is collapsed
+  verifyRolesListingAndDetailPanesFitWidth() {
+    cy.get(rolesListingPaneSelector)
+      .closest('[class*=paneset]')
+      .should(($paneset) => {
+        const paneset = $paneset[0].getBoundingClientRect();
+        const $listingPane = $paneset.find(rolesListingPaneSelector);
+        const $detailPane = $paneset.find(roleDetailPaneSelector);
+
+        // assert on numbers only: a failed test makes the Allure plugin JSON.stringify the "actual"
+        // of every assertion, and a DOM element there throws "Invalid string length" - the run hangs
+        expect($detailPane.length, 'number of role detail panes').to.equal(1);
+        const listing = $listingPane[0].getBoundingClientRect();
+        const detail = $detailPane[0].getBoundingClientRect();
+
+        expect(listing.width, 'width of the listing pane').to.be.greaterThan(minListingPaneWidth);
+        expect(detail.width, 'width of the role detail pane').to.be.greaterThan(minDetailPaneWidth);
+        expect(listing.left, 'left edge of the listing pane').to.be.closeTo(
+          paneset.left,
+          paneEdgeTolerance,
+        );
+        expect(detail.left, 'gap between the panes').to.be.closeTo(
+          listing.right,
+          paneEdgeTolerance,
+        );
+        expect(detail.right, 'right edge of the role detail pane').to.be.closeTo(
+          paneset.right,
+          paneEdgeTolerance,
+        );
+      });
+  },
+
+  // "Edit role" page is as wide as the window and is not collapsed
+  verifyRoleEditPageFitsWindow() {
+    cy.contains('h2', 'Edit role')
+      .closest('section')
+      .should(($editPane) => {
+        const edit = $editPane[0].getBoundingClientRect();
+        const windowWidth = $editPane[0].ownerDocument.defaultView.innerWidth;
+
+        expect(edit.width, 'width of the "Edit role" page').to.be.greaterThan(minDetailPaneWidth);
+        expect(edit.right, 'right edge of the "Edit role" page').to.be.closeTo(
+          windowWidth,
+          paneEdgeTolerance,
+        );
+      });
   },
 
   verifyGeneralInformationWhenCollapsed: (updatedDate) => {
@@ -1085,7 +1214,8 @@ export default {
         cy.expect([
           rolesPane.find(MultiColumnListCell(roleDescription, { row: rowNumber })).exists(),
         ]);
-        if (updated) cy.expect(rolesPane.find(MultiColumnListCell(updated, { row: rowNumber })).exists());
+        if (updated)
+          cy.expect(rolesPane.find(MultiColumnListCell(updated, { row: rowNumber })).exists());
         if (updatedBy) {
           cy.expect(
             rolesPane.find(MultiColumnListCell(including(updatedBy), { row: rowNumber })).exists(),
@@ -1190,6 +1320,28 @@ export default {
     cy.expect(Callout(createNameErrorText(name)).absent());
   },
 
+  // The error toast of a save with a too long description: "Role could not be created|saved.
+  // Description cannot be longer than 255 characters." The form stays open
+  verifyDescriptionTooLongError: ({ isCreate = true } = {}) => {
+    const errorText = descriptionTooLongErrorText(isCreate);
+    cy.expect([
+      Callout(including(errorText)).exists(),
+      (isCreate ? createRolePane : editRolePane).exists(),
+    ]);
+    cy.do(Callout(including(errorText)).dismiss());
+    cy.expect(Callout(including(errorText)).absent());
+  },
+
+  // "Cancel" of the "Create role" / "Edit role" form: the form is closed without saving
+  clickCancelButton: () => {
+    cy.do(cancelButton.click());
+    cy.expect([createRolePane.absent(), editRolePane.absent()]);
+  },
+
+  verifyDescriptionInView: (roleDescription) => {
+    cy.expect(roleDescriptionInView.has({ value: roleDescription }));
+  },
+
   verifyResourceOrAppPresent: (expectedText, columnIndex = 0, isPresent = true) => {
     const matchingCell =
       expectedText instanceof RegExp
@@ -1252,12 +1404,12 @@ export default {
     checkAssignmentFilter = true,
   } = {}) => {
     if (checkSelectionFilter) {
-      Object.values(selectAppFilterOptions).forEach((option) => {
+      Object.values(SELECT_APP_FILTER_OPTIONS).forEach((option) => {
         cy.expect(selectApplicationModal.find(Checkbox(option)).has({ checked: false }));
       });
     }
     if (checkAssignmentFilter) {
-      Object.values(selectAppAssignmentOptions).forEach((option) => {
+      Object.values(SELECT_APP_ASSIGNMENT_OPTIONS).forEach((option) => {
         cy.expect(selectApplicationModal.find(Checkbox(option)).has({ checked: false }));
       });
     }
@@ -1293,10 +1445,12 @@ export default {
 
   verifyCapabilityTableRowsSorted(table, { sets = false } = {}) {
     const targetAccordion = sets ? capabilitySetsAccordion : capabilitiesAccordion;
-    cy.then(() => targetAccordion
-      .find(capabilityTables[table])
-      .find(HTML({ className: including('mclRowContainer-') }))
-      .text()).then((tableText) => {
+    cy.then(() =>
+      targetAccordion
+        .find(capabilityTables[table])
+        .find(HTML({ className: including('mclRowContainer-') }))
+        .text(),
+    ).then((tableText) => {
       const rowTexts = tableText.split(/(?=app-)/);
       expect(rowTexts).to.deep.equal(rowTexts.toSorted());
     });
@@ -1321,14 +1475,15 @@ export default {
     capabilitySetTableNames = Object.values(CAPABILITY_TYPES),
     capabilityTableNames = Object.values(CAPABILITY_TYPES),
   } = {}) {
-    const expectedHeadersMatcher = (table) => or(
-      [
-        'Application',
-        'Resource',
-        ...expectedCapabilityTableActions[table].map((text) => `${text} `),
-      ],
-      ['Application', 'Resource', ...expectedCapabilityTableActions[table]],
-    );
+    const expectedHeadersMatcher = (table) =>
+      or(
+        [
+          'Application',
+          'Resource',
+          ...expectedCapabilityTableActions[table].map((text) => `${text} `),
+        ],
+        ['Application', 'Resource', ...expectedCapabilityTableActions[table]],
+      );
     capabilitySetTableNames.forEach((table) => {
       cy.expect(
         capabilitySetsAccordion.find(capabilityTables[table]).has({
@@ -1389,9 +1544,11 @@ export default {
   },
 
   verifyNoCapabilitiesOrSetsChecked: ({ noCheckedSets = true, noCheckedCapabs = true } = {}) => {
-    if (noCheckedSets) cy.expect(capabilitySetsAccordion.find(Checkbox({ checked: true })).absent());
+    if (noCheckedSets)
+      cy.expect(capabilitySetsAccordion.find(Checkbox({ checked: true })).absent());
     else cy.expect(capabilitySetsAccordion.find(Checkbox({ checked: true })).exists());
-    if (noCheckedCapabs) cy.expect(capabilitiesAccordion.find(Checkbox({ checked: true })).absent());
+    if (noCheckedCapabs)
+      cy.expect(capabilitiesAccordion.find(Checkbox({ checked: true })).absent());
     else cy.expect(capabilitiesAccordion.find(Checkbox({ checked: true })).exists());
   },
 
@@ -1447,5 +1604,92 @@ export default {
     cy.go('back');
     cy.wait(waitTime);
     if (checkNoSpinner) cy.expect(Spinner().absent());
+  },
+
+  checkInitialTextInAssignModal: () => {
+    cy.expect(
+      resultsPaneInAssignModal
+        .find(HTML(including('Choose a filter or enter a search query to show results.')))
+        .exists(),
+    );
+  },
+
+  checkTotalSelectedInAssignModal: (count) => {
+    cy.expect(assignUsersModal.find(HTML(including(`Total selected: ${count}`))).exists());
+  },
+
+  checkPaginationBarPresentInAssignModal: (isPresent = true) => {
+    if (isPresent) {
+      cy.expect([previousPageButtonInAssignModal.exists(), nextPageButtonInAssignModal.exists()]);
+    } else {
+      cy.expect([previousPageButtonInAssignModal.absent(), nextPageButtonInAssignModal.absent()]);
+    }
+  },
+
+  checkNextPageButtonEnabledInAssignModal: (isEnabled = true) => {
+    cy.expect(nextPageButtonInAssignModal.has({ disabled: !isEnabled }));
+  },
+
+  checkPreviousPageButtonEnabledInAssignModal: (isEnabled = true) => {
+    cy.expect(previousPageButtonInAssignModal.has({ disabled: !isEnabled }));
+  },
+
+  clickNextPageInAssignModal: () => {
+    cy.do(nextPageButtonInAssignModal.click());
+    cy.wait(1000); // eslint-disable-line cypress/no-unnecessary-waiting
+  },
+
+  clickPreviousPageInAssignModal: () => {
+    cy.do(previousPageButtonInAssignModal.click());
+    cy.wait(1000); // eslint-disable-line cypress/no-unnecessary-waiting
+  },
+
+  // rowPosition: position of the row on the current page of the results (0 = the first row).
+  // The rows of the next pages keep counting from the offset, so the real row index is read first
+  selectUserByRowPositionInAssignModal: (rowPosition = 0, isSelected = true) => {
+    getRowIndexByPositionInAssignModal(rowPosition).then((rowIndex) => {
+      const targetCheckbox = resultsPaneInAssignModal.find(
+        MultiColumnListRow({ index: rowIndex, isContainer: false }).find(Checkbox()),
+      );
+      cy.do(targetCheckbox.click());
+      cy.expect(targetCheckbox.has({ checked: isSelected }));
+    });
+  },
+
+  getUsernameByRowPositionInAssignModal: (rowPosition = 0) => {
+    let username;
+    getRowIndexByPositionInAssignModal(rowPosition).then((rowIndex) => {
+      cy.do(
+        resultsPaneInAssignModal
+          .find(MultiColumnListRow({ index: rowIndex, isContainer: false }))
+          .find(MultiColumnListCell({ column: ASSIGN_MODAL_RESULT_COLUMNS.USERNAME }))
+          .perform((el) => {
+            username = el.textContent.trim();
+          }),
+      );
+    });
+    return cy.then(() => username);
+  },
+
+  // "N records found" in the header of the results: the results are updated after a filter is applied
+  checkResultsFoundCountInAssignModal: (count) => {
+    cy.expect(
+      resultsPaneInAssignModal
+        .find(HTML(including(`${count} ${count === 1 ? 'record' : 'records'} found`)))
+        .exists(),
+    );
+  },
+
+  checkResultsRowCountInAssignModal: (count) => {
+    cy.expect(resultsPaneInAssignModal.find(MultiColumnList({ rowCount: count })).exists());
+  },
+
+  resetFilterByNameInAssignModal: (filterName) => {
+    cy.do(
+      assignUsersModal
+        .find(Accordion(filterName))
+        .find(Button({ icon: 'times-circle-solid' }))
+        .click(),
+    );
   },
 };

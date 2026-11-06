@@ -24,6 +24,7 @@ import {
 } from '../../../../interactors';
 import {
   ACQUISITION_METHOD_NAMES,
+  COMMON_BUTTON_LABELS,
   MATERIAL_TYPE_NAMES,
   ORDER_FORMAT_NAMES,
   ORDER_PAYMENT_STATUS,
@@ -35,6 +36,7 @@ import {
   ORDER_LINE_FILTER_LABELS,
   RESULTS_PANE_CHOOSE_FILTER_MESSAGE,
   RESULTS_PANE_NOT_FOUND_MESSAGE,
+  THE_LIST_CONTAINS_NO_ITEMS,
 } from '../../constants';
 import InteractorsTools from '../../utils/interactorsTools';
 import getRandomPostfix from '../../utils/stringTools';
@@ -114,6 +116,7 @@ const paneHeaderOrderLinesDetailes = PaneHeader({ id: 'paneHeaderorder-lines-det
 const orderLineDetailsPane = Pane({ id: 'order-lines-details' });
 const physicalResourceDetailsAccordion = Accordion('Physical resource details');
 const eResourcesDetails = Accordion('E-resources details');
+const linkedInstanceAccordion = Accordion('Linked instance');
 const fundDistributionAccordion = Accordion({ id: 'FundDistribution' });
 const polListingAccordion = Section({ id: 'POListing' });
 const breakInstanceConnectionModal = Modal({ id: 'break-instance-connection-confirmation' });
@@ -237,8 +240,7 @@ export default {
 
   selectFund: (fundName) => {
     cy.wait(4000);
-    cy.get('#FundDistribution').find('a').contains(fundName).invoke('removeAttr', 'target')
-      .click();
+    cy.get('#FundDistribution').find('a').contains(fundName).invoke('removeAttr', 'target').click();
   },
 
   resetFilters: () => {
@@ -369,6 +371,10 @@ export default {
     cy.do(Button({ id: 'accordion-toggle-button-linkedInstances' }).click());
   },
 
+  clickAddPackageTitleButton: () => {
+    cy.do(packageTitlesSection.find(Button('Add')).click());
+  },
+
   clickInstanceTitleLookup() {
     cy.do(titleLookupTrigger.click());
   },
@@ -380,8 +386,18 @@ export default {
     cy.expect(packageTitlesSection.find(Link(instanceTitle)).exists());
   },
 
-  verifyPackageTitleExists: (instanceTitle) => {
-    cy.expect(packageTitlesSection.find(Link(instanceTitle)).exists());
+  verifyPackageTitleExists: (instanceTitle, shouldExist = true) => {
+    cy.expect(packageTitlesSection.find(Link(instanceTitle))[shouldExist ? 'exists' : 'absent']());
+  },
+
+  // clicks a non-link cell of the row (not the title link) to open the related receiving title edit form
+  clickPackageTitleRow: (instanceTitle) => {
+    cy.do(
+      packageTitlesSection
+        .find(MultiColumnListRow({ content: including(instanceTitle), isContainer: false }))
+        .find(MultiColumnListCell({ columnIndex: 1 }))
+        .click(),
+    );
   },
 
   verifyPackageTitlesAccordionExists: () => {
@@ -389,7 +405,12 @@ export default {
   },
 
   verifyPackageTitlesCount: (count) => {
-    cy.expect(packageTitlesSection.find(MultiColumnList()).has({ rowCount: count }));
+    if (count === 0) {
+      // empty list is rendered as a message instead of a multi column list
+      cy.expect(packageTitlesSection.find(HTML(including(THE_LIST_CONTAINS_NO_ITEMS))).exists());
+    } else {
+      cy.expect(packageTitlesSection.find(MultiColumnList()).has({ rowCount: count }));
+    }
   },
 
   backToEditingOrder: () => {
@@ -2173,8 +2194,7 @@ export default {
   },
 
   openPageConnectedInstance: () => {
-    cy.get('#itemDetails').find('a').contains('Connected').invoke('removeAttr', 'target')
-      .click();
+    cy.get('#itemDetails').find('a').contains('Connected').invoke('removeAttr', 'target').click();
   },
 
   cancelPOL: () => {
@@ -2257,16 +2277,15 @@ export default {
     ]);
   },
 
-  openLinkedInstance() {
-    cy.do(Accordion('Linked instance').clickHeader());
-    cy.do(
-      Accordion('Linked instance')
-        .find(Link({ href: including('/inventory/view') }))
-        .click(),
-    );
+  openLinkedInstance({ shouldExpand = true } = {}) {
+    if (shouldExpand) {
+      cy.do(linkedInstanceAccordion.clickHeader());
+    }
+    cy.do(linkedInstanceAccordion.find(Link({ href: including('/inventory/view') })).click());
   },
 
-  getAssignedPOLNumber: () => cy.then(() => Accordion('Purchase order line').find(KeyValue('POL number')).value()),
+  getAssignedPOLNumber: () =>
+    cy.then(() => Accordion('Purchase order line').find(KeyValue('POL number')).value()),
 
   verifyPOLDetailsIsOpened: () => {
     cy.expect(orderLineDetailsPane.find(paneHeaderOrderLinesDetailes).exists());
@@ -2609,6 +2628,13 @@ export default {
     }
   },
 
+  verifyProductIdentifierAbsent() {
+    cy.expect([
+      MultiColumnList({ id: 'list-product-ids' }).absent(),
+      itemDetailsSection.find(HTML('The list contains no items')).exists(),
+    ]);
+  },
+
   verifyTextAbsentInItemDetails(text) {
     cy.expect(itemDetailsSection.find(HTML(including(text))).absent());
   },
@@ -2770,6 +2796,14 @@ export default {
 
   checkDonorIsAbsent(donor) {
     cy.expect(donorsInformationSection.find(MultiColumnListCell({ content: donor })).absent());
+  },
+
+  checkDonorNameIsLink(donorName) {
+    cy.expect(donorsInformationSection.find(Link(donorName)).exists());
+  },
+
+  clickDonorNameLink(donorName) {
+    cy.do(donorsInformationSection.find(Link(donorName)).click());
   },
 
   changeExpenseClassInPOLWithoutSave(indexOfPreviousExpenseClass, expenseClass) {
@@ -3002,6 +3036,31 @@ export default {
     cy.expect(searchResultsPane.exists());
     MultiColumnListHelper.assertRowsCellsContent(searchResultsPane, rowsConfig);
     this.assertResultsCount(rowsConfig.length);
+  },
+
+  assertResultsPage({ rowsCount, pagingText, isPreviousDisabled, isNextDisabled }) {
+    MultiColumnListHelper.assertRowCount(orderLineList, rowsCount);
+    cy.get('#order-lines-results-pane [class*="prevNextPaginationContainer"] > div').should(
+      ($text) => {
+        expect($text.text().replace(/\s/g, ' ')).to.equal(pagingText);
+      },
+    );
+    cy.expect([
+      searchResultsPane
+        .find(Button(COMMON_BUTTON_LABELS.PREVIOUS))
+        .has({ disabled: isPreviousDisabled }),
+      searchResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).has({ disabled: isNextDisabled }),
+    ]);
+  },
+
+  clickNextPage() {
+    cy.do(searchResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).click());
+    MultiColumnListHelper.waitLoadingComplete(orderLineList);
+  },
+
+  clickPreviousPage() {
+    cy.do(searchResultsPane.find(Button(COMMON_BUTTON_LABELS.PREVIOUS)).click());
+    MultiColumnListHelper.waitLoadingComplete(orderLineList);
   },
 
   assertTitlesInResults(titles = []) {

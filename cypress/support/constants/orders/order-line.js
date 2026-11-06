@@ -57,6 +57,11 @@ export const ORDER_LINE_PAYMENT_STATUSES_API = {
   PAYMENT_NOT_REQUIRED: 'Payment Not Required',
 };
 
+export const ORDER_LINE_RECEIPT_STATUSES_API = {
+  FULLY_RECEIVED: 'Fully Received',
+  RECEIPT_NOT_REQUIRED: 'Receipt Not Required',
+};
+
 export const ORDER_FORMAT_NAMES_IN_PROFILE = {
   ELECTRONIC_RESOURCE: 'Electronic Resource',
   PE_MIX: 'P/E Mix',
@@ -186,6 +191,7 @@ export const POLINE_DETAILS_FIELDS = {
   CREATED_ON: 'Created on',
   EXPENSE_CLASS: 'Expense class',
   ESTIMATED_PRICE: 'Estimated price',
+  ROLLOVER_ADJUSTMENT: 'Rollover adjustment',
   EXCHANGE_RATE: 'Exchange rate',
   CURRENT_EXCHANGE_RATE: 'Current exchange rate',
   USE_SET_EXCHANGE_RATE: 'Use set exchange rate',

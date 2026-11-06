@@ -1099,9 +1099,8 @@ export const EHOLDINGS_TITLE_HEADERS = [
   'Coverage Statement',
   'Managed Embargo',
   'Custom Embargo',
-  'Title Show To Patrons',
+  // MODEXPW-645 removed 'Title Show To Patrons' and renamed 'Url' to 'Title Url' (UI side: UIEH-1530)
   'Title Proxy',
-  'Url',
   'Title Access Status Type',
   'Custom Value 1',
   'Custom Value 2',
@@ -1753,6 +1752,12 @@ export const STANDARD_FIELDS = [
 export const SYSTEM_FIELDS = ['000', '001', '005', '008', '999'];
 
 export const DEFAULT_WAIT_TIME = 4000;
+
+export const CURRENCY_CODES = {
+  EUR: 'EUR',
+  GBP: 'GBP',
+  USD: 'USD',
+};
 
 export const API_PATH = {
   INVOICE_STORAGE_SETTINGS: 'invoice-storage/settings',

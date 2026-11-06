@@ -34,7 +34,7 @@ cypress/e2e/failed.cy.js
 scripts/report-portal/team-responsible-ones/team-responsible-ones.js
 scripts/report-portal/team-emails/team-emails.js
 environments.js
-CLAUDE.md
+CLAUDE.local.md
 .claude
 .opencode
 .codemie
@@ -45,3 +45,6 @@ skills-lock.json
 .local/
 .playwright-cli
 .write-test
+
+.playwright-mcp
+cypress/e2e/_manual-run/

@@ -26,6 +26,7 @@ import {
   Selection,
   SelectionOption,
   MultiSelectOption,
+  MultiSelectMenu,
   Spinner,
   TextArea,
   TextField,
@@ -148,7 +149,6 @@ const recalculateExpirationDateButton = Button({ id: 'expirationDate-modal-recal
 const userTypeChangeModal = Modal({ id: 'userType_confirmation_modal' });
 const userTypeChangeModalText =
   "Making this change will update the user's affiliations and the permissions they are granted for those affiliations when clicking Save & close. This action cannot easily be reversed, you would need to manually update the user's affiliations and permissions to reverse the resulting changes. Would you like to proceed?";
-let totalRows;
 const readingRoomAccessList = readingRoomAccessAccordion.find(MultiColumnList());
 const readingRoomAccessOptionValues = {
   allowed: 'ALLOWED',
@@ -282,17 +282,18 @@ Cypress.Commands.add('getUserServicePoints', (userId) => {
 });
 
 // servicePointIds is array of ids
-const addServicePointsViaApi = (servicePointIds, userId, defaultServicePointId) => cy.okapiRequest({
-  method: 'POST',
-  path: 'service-points-users',
-  body: {
-    id: uuidv4(),
-    userId,
-    servicePointsIds: servicePointIds,
-    defaultServicePointId: defaultServicePointId || servicePointIds[0],
-  },
-  isDefaultSearchParamsRequired: false,
-});
+const addServicePointsViaApi = (servicePointIds, userId, defaultServicePointId) =>
+  cy.okapiRequest({
+    method: 'POST',
+    path: 'service-points-users',
+    body: {
+      id: uuidv4(),
+      userId,
+      servicePointsIds: servicePointIds,
+      defaultServicePointId: defaultServicePointId || servicePointIds[0],
+    },
+    isDefaultSearchParamsRequired: false,
+  });
 
 export default {
   roleAssignmentFilterOptions: {
@@ -466,8 +467,91 @@ export default {
     cy.do(preferredContactSelect.choose(contact));
   },
 
+  verifyPreferredContactRequired() {
+    cy.expect(preferredContactSelect.has({ label: including('Preferred contact*') }));
+  },
+
+  verifyPreferredContactSelected(contacts) {
+    cy.expect(preferredContactSelect.has({ selected: contacts }));
+  },
+
+  verifyPreferredContactRemoveIcons(contacts) {
+    contacts.forEach((contact) => {
+      cy.expect(
+        preferredContactSelect
+          .find(ValueChipRoot(contact))
+          .find(Button({ icon: 'times' }))
+          .exists(),
+      );
+    });
+  },
+
+  openPreferredContactDropdown() {
+    cy.do(preferredContactSelect.open());
+    this.verifyPreferredContactDropdownOpen();
+  },
+
+  closePreferredContactDropdown() {
+    cy.do(preferredContactSelect.close());
+  },
+
+  verifyPreferredContactDropdownOpen() {
+    cy.expect(preferredContactSelect.has({ open: true }));
+  },
+
+  // The dropdown must be open; with exact = true no other options may be listed
+  verifyPreferredContactOptions(options, { exact = true } = {}) {
+    options.forEach((option) => {
+      cy.expect(MultiSelectMenu().find(MultiSelectOption(option)).exists());
+    });
+    if (exact) cy.expect(MultiSelectMenu().has({ optionCount: options.length }));
+  },
+
+  // Unlike changePreferredContact(), keeps the dropdown open after selecting. With synthetic
+  // events (bare click, or mousemove/mousedown/mouseup/click) the open MultiSelection can later
+  // re-add the selected option on its own (e.g. "Mail, Mail"), so a real mouse click is used
+  clickPreferredContactOption(contact) {
+    cy.expect(MultiSelectMenu().find(MultiSelectOption(contact)).exists());
+    cy.contains('[class^=multiSelectMenu] [class^=multiSelectOption-]', contact).realClick();
+  },
+
+  setPreferredContacts(contacts) {
+    cy.do(preferredContactSelect.set(contacts));
+  },
+
+  removePreferredContact(contact) {
+    cy.do(
+      preferredContactSelect
+        .find(ValueChipRoot(contact))
+        .find(Button({ icon: 'times' }))
+        .click(),
+    );
+    cy.expect(preferredContactSelect.find(ValueChipRoot(contact)).absent());
+  },
+
+  // Moves focus out of "Preferred contact" so the field is marked as touched. A synthetic click
+  // doesn't move focus, so focus is moved explicitly
+  leavePreferredContactField() {
+    cy.do(phoneField.focus());
+  },
+
+  // The MultiSelect "error" filter expects the class to start with "feedbackError", but here it
+  // starts with "multiSelectError", so the message element is located inside the field instead
+  verifyPreferredContactError(error) {
+    cy.expect(
+      preferredContactSelect
+        .find(HTML({ className: including('feedbackError'), text: error }))
+        .exists(),
+    );
+  },
+
   changeBarcode(barcode) {
     cy.do(barcodeField.fillIn(barcode));
+  },
+
+  waitLoadingCreateUser() {
+    cy.expect(barcodeField.exists());
+    cy.wait(1000);
   },
 
   clearFirstName() {
@@ -848,7 +932,8 @@ export default {
     return cy.wait('@createUser', { timeout: 80_000 }).then(({ response }) => response.body.id);
   },
 
-  addServicePointViaApi: (servicePointId, userId, defaultServicePointId) => addServicePointsViaApi([servicePointId], userId, defaultServicePointId),
+  addServicePointViaApi: (servicePointId, userId, defaultServicePointId) =>
+    addServicePointsViaApi([servicePointId], userId, defaultServicePointId),
 
   // we can remove the service point if it is not Preference
   changeServicePointPreference: (userName = defaultUser.defaultUiPatron.body.userName) => {
@@ -865,33 +950,34 @@ export default {
     ]);
   },
 
-  changeServicePointPreferenceViaApi: (userId, servicePointIds, defaultServicePointId = null) => cy
-    .okapiRequest({
-      method: 'GET',
-      path: `service-points-users?query="userId"="${userId}"`,
-      isDefaultSearchParamsRequired: false,
-      failOnStatusCode: false,
-    })
-    .then((servicePointsUsers) => {
-      if (servicePointsUsers.body.servicePointsUsers.length === 0) {
-        return;
-      }
-      cy.okapiRequest({
-        method: 'PUT',
-        path: `service-points-users/${servicePointsUsers.body.servicePointsUsers[0].id}`,
-        body: {
-          userId,
-          servicePointsIds: [
-            ...new Set([
-              ...servicePointsUsers.body.servicePointsUsers[0].servicePointsIds,
-              ...servicePointIds,
-            ]),
-          ],
-          defaultServicePointId,
-        },
+  changeServicePointPreferenceViaApi: (userId, servicePointIds, defaultServicePointId = null) =>
+    cy
+      .okapiRequest({
+        method: 'GET',
+        path: `service-points-users?query="userId"="${userId}"`,
         isDefaultSearchParamsRequired: false,
-      });
-    }),
+        failOnStatusCode: false,
+      })
+      .then((servicePointsUsers) => {
+        if (servicePointsUsers.body.servicePointsUsers.length === 0) {
+          return;
+        }
+        cy.okapiRequest({
+          method: 'PUT',
+          path: `service-points-users/${servicePointsUsers.body.servicePointsUsers[0].id}`,
+          body: {
+            userId,
+            servicePointsIds: [
+              ...new Set([
+                ...servicePointsUsers.body.servicePointsUsers[0].servicePointsIds,
+                ...servicePointIds,
+              ]),
+            ],
+            defaultServicePointId,
+          },
+          isDefaultSearchParamsRequired: false,
+        });
+      }),
 
   addProfilePictureViaApi(userId, url) {
     return cy
@@ -1100,7 +1186,9 @@ export default {
   },
 
   verifyUserInformation: (allContentToCheck) => {
-    return allContentToCheck.forEach((contentToCheck) => cy.expect(Section({ id: 'editUserInfo' }, including(contentToCheck)).exists()));
+    return allContentToCheck.forEach((contentToCheck) =>
+      cy.expect(Section({ id: 'editUserInfo' }, including(contentToCheck)).exists()),
+    );
   },
 
   verifyTextFieldPresented(fieldData) {
@@ -1407,6 +1495,18 @@ export default {
     ]);
   },
 
+  verifyResetPasswordEmailSentTo(email) {
+    cy.expect([
+      resetPasswordModal.has({ content: including('A reset password link was sent to:') }),
+      resetPasswordModal.has({ content: including(email) }),
+    ]);
+  },
+
+  closeResetPasswordModal() {
+    cy.do(resetPasswordModal.dismiss());
+    cy.expect(resetPasswordModal.absent());
+  },
+
   verifyResetLink(expectedLink) {
     cy.expect(resetPasswordInput.has({ value: expectedLink }));
   },
@@ -1614,7 +1714,8 @@ export default {
       cy.then(() => rolesPane.subtitle()).then((subtitleText) => {
         const foundCount = Number(subtitleText.match(/\d+/)[0]);
         this.checkRolesCountInModal(foundCount);
-        if (count === 0) cy.expect(selectRolesModal.find(HTML(THE_LIST_CONTAINS_NO_ITEMS)).exists());
+        if (count === 0)
+          cy.expect(selectRolesModal.find(HTML(THE_LIST_CONTAINS_NO_ITEMS)).exists());
       });
       return;
     }
@@ -2229,5 +2330,56 @@ export default {
         .find(MultiSelect({ label: including(fieldLabel) }))
         .has({ error: '' }),
     );
+  },
+
+  expandContactInformationAccordion() {
+    cy.do(contactInformationAccordion.expand());
+    cy.expect(contactInformationAccordion.has({ open: true }));
+  },
+
+  selectPreferredContact(option) {
+    cy.do(preferredContactSelect.choose(option));
+    cy.expect(preferredContactSelect.has({ selected: including(option) }));
+  },
+
+  // The arrow keys move the cursor through the options, and Enter selects the option under it
+  selectPreferredContactWithKeyboard(option) {
+    cy.do(preferredContactSelect.focus());
+    cy.realPress('ArrowDown');
+    cy.expect(preferredContactSelect.has({ open: true }));
+    const pressArrowDownUntilCursored = (attemptsLeft) => {
+      cy.get('[class^=multiSelectOption-]')
+        .filter((_, el) => el.textContent.replace(/[+-]$/, '') === option)
+        .then(($option) => {
+          if ($option.attr('class').includes('Cursor') || attemptsLeft === 0) return;
+          cy.realPress('ArrowDown');
+          pressArrowDownUntilCursored(attemptsLeft - 1);
+        });
+    };
+    pressArrowDownUntilCursored(5);
+    cy.expect(MultiSelectOption(option).has({ cursored: true }));
+    cy.realPress('Enter');
+    cy.expect(preferredContactSelect.has({ selected: including(option) }));
+  },
+
+  verifyMobilePhoneField({ value, required }) {
+    cy.expect(mobilePhoneField.has({ value, required }));
+  },
+
+  // The browser validates the required field before the form does, so its message is shown
+  verifyMobilePhoneNativeValidationMessage(expectedMessage) {
+    this.assertNativeValidationMessage(mobilePhoneField, expectedMessage);
+  },
+
+  clearMobilePhone() {
+    cy.do(mobilePhoneField.fillIn(''));
+    cy.expect(mobilePhoneField.has({ value: '' }));
+  },
+
+  cancelAndCloseWithoutSaving() {
+    cy.do(cancelButton.click());
+    cy.expect(areYouSureForm.find(closeWithoutSavingButton).exists());
+    cy.do(areYouSureForm.find(closeWithoutSavingButton).click());
+    cy.expect(rootPane.absent());
   },
 };

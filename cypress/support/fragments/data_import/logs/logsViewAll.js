@@ -414,6 +414,63 @@ export default {
       });
   },
 
+  // The ID shown in the logs list (the HRID of the job execution, as a string) of the newest job of
+  // the file; split files: the logs list shows the child job, not the parent one
+  // The finished (child) job of the log shown in the logs list: { id, storedFileName }. Not the
+  // "uploaded" parent job that stays in the FILE_UPLOADED status. The stored name has a timestamp
+  // prefix ("<timestamp>-<file name>_1.mrc") that the logs list doesn't show, but the search covers
+  getLogByFileNameViaApi: (fileName) => {
+    return cy
+      .okapiRequest({
+        path: 'metadata-provider/jobExecutions',
+        searchParams: {
+          fileName: `*${fileName.replace(/\.mrc$/i, '')}*`,
+          sortBy: 'completed_date,desc',
+          subordinationTypeNotAny: 'COMPOSITE_PARENT',
+          limit: 10,
+        },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ body }) => {
+        const finishedJob = body.jobExecutions.find(({ status }) =>
+          ['COMMITTED', 'ERROR', 'CANCELLED'].includes(status),
+        );
+
+        return { id: String(finishedJob.hrId), storedFileName: finishedJob.fileName };
+      });
+  },
+
+  // All rows of the logs list, read in one go (the list refreshes by itself, so row-by-row lookups
+  // can mix two states): [{ fileName, status, endedRunning, id }]. Yields [] when nothing is found
+  getLogRowsSnapshot: () => {
+    // one pass over the whole list (perform runs in a single go), so the rows are from the same state
+    return cy.wrap(
+      Pane('Logs').perform((pane) => {
+        return [...pane.querySelectorAll('#list-data-import div[data-row-inner]')].map((row) => {
+          const cells = [...row.querySelectorAll('div[class*=mclCell-]')].map((cell) =>
+            cell.textContent.trim(),
+          );
+
+          // the cells: File name, Status, Records, Job parts, Job profile, Started running,
+          // Ended running, Run by, ID
+          return {
+            fileName: cells[0],
+            status: cells[1],
+            endedRunning: cells[6],
+            id: cells[8],
+          };
+        });
+      }),
+    );
+  },
+
+  // The column headers of the "View all" list (the checkbox column has no text)
+  verifyColumns: (expectedColumns) => {
+    cy.then(() => dataImportList.columns()).then((columns) => {
+      expect(columns.filter(Boolean)).to.deep.equal(expectedColumns);
+    });
+  },
+
   viewAllIsOpened: () => {
     cy.expect(searchFilterPane.exists());
     cy.expect(Pane('Logs').find(dataImportList).exists());
@@ -491,13 +548,14 @@ export default {
   },
 
   getNumberOfLogs: () => {
+    // the subtitle shows a "search criteria" hint until the logs load, then e.g. "2,909 logs found"
+    const logsCountPattern = /([\d,]+) logs? found/;
+
     return cy
       .get('#paneHeaderpane-results-subtitle')
       .invoke('text')
-      .then((text) => {
-        const numberOfLogs = text.trim().split(' ')[0];
-        return numberOfLogs;
-      });
+      .should('match', logsCountPattern)
+      .then((text) => Number(text.match(logsCountPattern)[1].replace(/,/g, '')));
   },
 
   searchByKeyword: (value) => {
@@ -513,6 +571,55 @@ export default {
   },
 
   verifyCheckboxForMarkingLogsAbsent: () => cy.expect(selectAllCheckbox.absent()),
+
+  // Subtitle of the logs pane: "<found> logs found · <selected> logs selected"
+  verifyLogsFoundAndSelected: (found, selected) => {
+    const pluralize = (number) => (number === 1 ? 'log' : 'logs');
+
+    cy.expect([
+      Pane({ id: 'pane-results' })
+        .find(HTML(including(`${found} ${pluralize(found)} found`)))
+        .exists(),
+      Pane({ id: 'pane-results' })
+        .find(HTML(including(`${selected} ${pluralize(selected)} selected`)))
+        .exists(),
+    ]);
+  },
+
+  // Nothing is selected: the checkboxes (of the header and of the first rows) are unmarked and the
+  // subtitle of the logs pane has no "logs selected" part
+  verifyNoLogsSelected: (rowsCount) => {
+    cy.expect([
+      selectAllCheckbox.has({ checked: false }),
+      Pane({ id: 'pane-results' })
+        .find(HTML(including('log selected')))
+        .absent(),
+      Pane({ id: 'pane-results' })
+        .find(HTML(including('logs selected')))
+        .absent(),
+    ]);
+    for (let i = 0; i < rowsCount; i++) {
+      cy.expect(getCheckboxByRow(i).has({ checked: false }));
+    }
+  },
+
+  verifyErrorsInImportFilterSelected: (isSelected = true) => {
+    cy.expect(
+      errorsInImportAccordion
+        .find(Checkbox({ id: 'clickable-filter-statusAny-error' }))
+        .has({ checked: isSelected }),
+    );
+  },
+
+  // The "User" accordion is collapsed after returning to the page: it's expanded to see the value
+  verifyUserFilterSelected: (userName) => {
+    cy.do(Accordion({ id: 'userId' }).clickHeader());
+    cy.expect(
+      Accordion({ id: 'userId' })
+        .find(Selection({ value: including(userName) }))
+        .exists(),
+    );
+  },
 
   verifyQuantityOfLogs: (quantity) => {
     cy.expect(
@@ -536,8 +643,12 @@ export default {
     });
   },
 
-  verifyPreviousPagination: () => {
-    cy.expect([previousButton.has({ disabled: true }), nextButton.has({ disabled: false })]);
+  // numberOfLogs: total logs; when omitted, more than one page is assumed
+  verifyPreviousPagination: (numberOfLogs) => {
+    const hasNextPage = numberOfLogs === undefined || numberOfLogs > 100;
+    const lastRecordOnPage = hasNextPage ? 100 : numberOfLogs;
+
+    cy.expect([previousButton.has({ disabled: true }), nextButton.has({ disabled: !hasNextPage })]);
     cy.get('#pane-results')
       .find('div[class^="mclPrevNextPageInfoContainer-"]')
       .invoke('text')
@@ -545,7 +656,7 @@ export default {
     cy.get('#pane-results')
       .find('div[class^="mclPrevNextPageInfoContainer-"]')
       .invoke('text')
-      .should('include', '100');
+      .should('include', `${lastRecordOnPage}`);
   },
 
   verifyNextPagination: (number) => {
@@ -612,6 +723,19 @@ export default {
       }),
     );
   },
+  // The row is found and its status is checked in one lookup: the list refreshes by itself, so row
+  // numbers can't be relied on between two lookups
+  verifyLogStatus: (fileName, status) => {
+    const newFileName = fileName.replace(/\.mrc$/i, '');
+
+    cy.expect(
+      dataImportList
+        .find(MultiColumnListRow({ content: including(newFileName), isContainer: false }))
+        .find(MultiColumnListCell({ content: status }))
+        .exists(),
+    );
+  },
+
   verifyJobStatus: (fileName, status) => {
     const newFileName = fileName.replace(/\.mrc$/i, '');
 

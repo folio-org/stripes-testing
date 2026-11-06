@@ -1,5 +1,6 @@
 import getRandomPostfix from '../../../../utils/stringTools';
 import {
+  Accordion,
   Button,
   TextArea,
   NavListItem,
@@ -77,9 +78,11 @@ const NOTICE_CARD_CONTROLS = {
 const getControl = (el, control) => el.querySelector(NOTICE_CARD_CONTROLS[control].selector);
 const getDragHandle = (el) => getControl(el, 'dragHandle');
 // Edit form cards keep the label next to the drag handle; read-only view cards have a plain header
-const getNoticeLabel = (el) => el.querySelector('[data-test-notice-card-drag-handle] > span:last-child') ??
+const getNoticeLabel = (el) =>
+  el.querySelector('[data-test-notice-card-drag-handle] > span:last-child') ??
   el.querySelector('[data-testid="header"]');
-const isLeftOf = (left, right) => left.getBoundingClientRect().right <= right.getBoundingClientRect().left;
+const isLeftOf = (left, right) =>
+  left.getBoundingClientRect().right <= right.getBoundingClientRect().left;
 // Selected option label of a notice card dropdown; empty string when nothing is selected
 const getSelectedLabel = (el, testId) => {
   const select = el.querySelector(`select[data-testid="${testId}"]`);
@@ -95,20 +98,32 @@ const NoticeCard = HTML.extend('notice card')
     hasAddNoticeAboveIcon: (el) => Boolean(getControl(el, 'addNoticeAbove')),
     hasDeleteNoticeIcon: (el) => Boolean(getControl(el, 'deleteNotice')),
     dragHandleLeftOfLabel: (el) => isLeftOf(getDragHandle(el), getNoticeLabel(el)),
-    addIconLeftOfDeleteIcon: (el) => isLeftOf(getControl(el, 'addNoticeAbove'), getControl(el, 'deleteNotice')),
+    addIconLeftOfDeleteIcon: (el) =>
+      isLeftOf(getControl(el, 'addNoticeAbove'), getControl(el, 'deleteNotice')),
     templateName: (el) => getSelectedLabel(el, 'templateSelect'),
     format: (el) => getSelectedLabel(el, 'formatSelect'),
     triggeringEvent: (el) => getSelectedLabel(el, 'triggeringEventSelect'),
   })
   .actions({
-    focusDragHandle: ({ perform }) => perform((el) => {
-      const dragHandle = getDragHandle(el);
-      dragHandle.scrollIntoView({ block: 'center' });
-      dragHandle.focus();
-    }),
+    focusDragHandle: ({ perform }) =>
+      perform((el) => {
+        const dragHandle = getDragHandle(el);
+        dragHandle.scrollIntoView({ block: 'center' });
+        dragHandle.focus();
+      }),
   });
 
-const noticeCard = (sectionName, index) => Section({ id: noticeSections[sectionName].id }).find(NoticeCard(`Notice ${index + 1}`));
+const noticeCard = (sectionName, index) =>
+  Section({ id: noticeSections[sectionName].id }).find(NoticeCard(`Notice ${index + 1}`));
+
+const viewNoticeCard = (sectionName, index) =>
+  Section({ id: noticeSections[sectionName].viewId }).find(NoticeCard(`Notice ${index + 1}`));
+
+const viewSections = {
+  loan: Accordion({ id: 'viewLoanNotices' }),
+  request: Accordion({ id: 'viewRequestNotices' }),
+  feeFine: Accordion({ id: 'viewFeeFineNotices' }),
+};
 
 export const actionsButtons = {
   edit: Button({ id: 'dropdown-clickable-edit-item' }),
@@ -253,6 +268,26 @@ export default {
 
   verifyPolicyDetailsPane(policyName) {
     cy.expect(Pane(policyName).exists());
+  },
+
+  // The details Actions menu only renders the items the user has permissions for
+  verifyEditActionUnavailable(policyName) {
+    cy.do(Pane(policyName).find(actionsButton).click());
+    cy.expect(DropdownMenu().exists());
+    cy.expect(DropdownMenu().find(actionsButtons.edit).absent());
+  },
+
+  verifyReadOnlyNoticeCards(sectionName, count) {
+    Cypress._.times(count, (index) => {
+      cy.expect(
+        viewNoticeCard(sectionName, index).has({
+          hasDragHandle: false,
+          hasAddNoticeAboveIcon: false,
+          hasDeleteNoticeIcon: false,
+        }),
+      );
+    });
+    cy.expect([viewNoticeCard(sectionName, count).absent(), noticePolicyForm.absent()]);
   },
 
   // notices: [{ templateName, format, triggeringEvent }] expected top-to-bottom
@@ -431,10 +466,14 @@ export default {
       descriptionField.has({ value: '' }),
       activeCheckbox.has({ checked: false }),
     ]);
-    Object.values(sections).forEach((specialSection) => cy.expect(specialSection.find(addNoticeButton).has({ disabled: false, visible: true })));
+    Object.values(sections).forEach((specialSection) =>
+      cy.expect(specialSection.find(addNoticeButton).has({ disabled: false, visible: true })),
+    );
   },
   checkAfterSaving: (patronNoticePolicy) => {
-    Object.values(patronNoticePolicy).forEach((prop) => cy.expect(PaneSet().find(KeyValue({ value: prop }))));
+    Object.values(patronNoticePolicy).forEach((prop) =>
+      cy.expect(PaneSet().find(KeyValue({ value: prop }))),
+    );
   },
 
   checkNoticeActions(patronNoticePolicy) {
@@ -508,6 +547,82 @@ export default {
       actionsButtons.edit.click(),
     ]);
     cy.wait(2000);
+  },
+
+  verifyNewButton() {
+    cy.expect(newButton.has({ text: 'New' }));
+  },
+
+  verifyFormatOptions(sectionName, options, index = 0) {
+    cy.expect(this.noticeFields(sectionName, index).format.has({ optionsText: options }));
+  },
+
+  // The Send field appears only for time-based triggering events, such as fee/fine events
+  fillNoticeRow(sectionName, { template, format, triggeringEvent, send }, index = 0) {
+    const { noticeId } = noticeSections[sectionName];
+    const fields = this.noticeFields(sectionName, index);
+
+    if (template) {
+      cy.do(fields.template.choose(template));
+      cy.expect(fields.template.has({ selectedOptionLabel: template }));
+    }
+    if (format) {
+      cy.do(fields.format.choose(format));
+      cy.expect(fields.format.has({ selectedOptionLabel: format }));
+    }
+    if (triggeringEvent) {
+      cy.do(fields.trigger.choose(triggeringEvent));
+      cy.expect(fields.trigger.has({ selectedOptionLabel: triggeringEvent }));
+    }
+    if (send) {
+      const sendField = Select({ name: `${noticeId}Notices[${index}].sendOptions.sendHow` });
+      cy.expect(sendField.exists());
+      cy.do(sendField.choose(send));
+      cy.expect(sendField.has({ selectedOptionLabel: send }));
+    }
+  },
+
+  verifyFormatError(sectionName, error, index = 0) {
+    cy.expect(this.noticeFields(sectionName, index).format.has({ error }));
+  },
+
+  verifyFormIsOpened() {
+    cy.expect(noticePolicyForm.exists());
+  },
+
+  verifySaveButtonDisabled(isDisabled) {
+    cy.expect(saveButton.has({ disabled: isDisabled }));
+  },
+
+  openEditForm(policyName) {
+    const policyPane = Pane(policyName);
+    const editButton = DropdownMenu().find(actionsButtons.edit);
+
+    cy.expect(policyPane.find(actionsButton).exists());
+    cy.do(policyPane.find(actionsButton).click());
+    cy.expect(editButton.exists());
+    cy.do(editButton.click());
+    cy.expect([noticePolicyForm.exists(), nameField.has({ value: policyName })]);
+  },
+
+  cancelAndCloseWithoutSaving() {
+    cy.do(cancelButton.click());
+    cy.expect(unsavedChangesModal.find(HTML(including('There are unsaved changes'))).exists());
+    cy.do(unsavedChangesModal.find(Button('Close without saving')).click());
+    cy.expect(noticePolicyForm.absent());
+  },
+
+  // Without an index the section must have one notice. With an index, the notice card is checked.
+  verifyNoticeInDetails(sectionName, { template, format, triggeringEvent }, index) {
+    const section =
+      index === undefined ? viewSections[sectionName] : viewNoticeCard(sectionName, index);
+
+    cy.expect(section.exists());
+    if (template) cy.expect(section.find(KeyValue('Template')).has({ value: template }));
+    if (format) cy.expect(section.find(KeyValue('Format')).has({ value: format }));
+    if (triggeringEvent) {
+      cy.expect(section.find(KeyValue('Triggering event')).has({ value: triggeringEvent }));
+    }
   },
 
   getPatronNoticePoliciesByNameViaAPI() {

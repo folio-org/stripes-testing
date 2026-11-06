@@ -5,6 +5,7 @@ import {
   KeyValue,
   Link,
   MetaSection,
+  MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
   Pane,
@@ -32,6 +33,10 @@ const invoiceLineDetailsPaneHeader = PaneHeader({ id: 'paneHeaderpane-invoiceLin
 const actionsButton = Button('Actions');
 const editButton = Button('Edit');
 const deleteButton = Button('Delete');
+const versionHistoryButton = Button({ icon: 'clock' });
+
+const versionViewPaneHeader = PaneHeader({ id: 'paneHeaderinvoice-line-version-view' });
+const versionHistoryPane = Section({ id: 'versions-history-pane-invoice-line-pane' });
 
 // invoice lines details information
 const informationSection = invoiceLineDetailsPane.find(Section({ id: 'invoiceLineInformation' }));
@@ -58,6 +63,22 @@ export default {
   },
   verifyTagsCount(count) {
     TagsPane.verifyTagsCount(invoiceLineDetailsPane, count);
+  },
+  openVersionHistory() {
+    cy.do(invoiceLineDetailsPaneHeader.find(versionHistoryButton).click());
+    cy.wait(2000);
+    cy.expect(versionHistoryPane.exists());
+    cy.wait(1000);
+  },
+  checkVersionHistoryModeControls() {
+    cy.expect([
+      versionViewPaneHeader.find(actionsButton).absent(),
+      versionViewPaneHeader.find(versionHistoryButton).has({ disabled: true }),
+      versionViewPaneHeader.find(Button({ id: 'clickable-show-tags' })).has({ disabled: true }),
+    ]);
+  },
+  expandActionsDropdown() {
+    cy.do(invoiceLineDetailsPaneHeader.find(actionsButton).click());
   },
   openInvoiceLineEditForm() {
     cy.do([invoiceLineDetailsPaneHeader.find(actionsButton).click(), editButton.click()]);
@@ -145,6 +166,9 @@ export default {
     if (!records.length) {
       cy.expect(adjustmentsSection.has({ text: including(THE_LIST_CONTAINS_NO_ITEMS) }));
     }
+  },
+  checkAdjustmentsCount(count) {
+    cy.expect(adjustmentsSection.find(MultiColumnList()).has({ rowCount: count }));
   },
   checkRelatedInvoiceLineColumnItem(rowIndex, columnName, value) {
     cy.expect(
