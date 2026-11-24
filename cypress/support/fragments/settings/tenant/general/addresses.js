@@ -79,6 +79,27 @@ export default {
   verifyAddressIsNotInEditMode() {
     cy.get('input[name$=".name"]').should('not.exist');
   },
+  clearEditAddressDetails() {
+    cy.get('textarea[name$=".address"]').clear();
+  },
+  verifyNameFieldValue(name) {
+    cy.get('input[name$=".name"]').should('have.value', name);
+  },
+  verifyNameInUseError() {
+    cy.wait(1000);
+    cy.expect(HTML('This address name is already in use.').exists());
+  },
+  verifySaveButtonDisabled() {
+    cy.expect(Button({ id: including('clickable-save-addresses') }).has({ disabled: true }));
+  },
+  verifyCalloutForAddressCreationAppears(name) {
+    cy.expect(Callout({ textContent: including(name) }).exists());
+    cy.expect(Callout({ textContent: including('was successfully created') }).exists());
+  },
+  verifyCalloutForAddressUpdateAppears(name) {
+    cy.expect(Callout({ textContent: including(name) }).exists());
+    cy.expect(Callout({ textContent: including('was successfully updated') }).exists());
+  },
   openLastUpdated(name) {
     cy.do(
       MultiColumnListRow({ content: including(name), isContainer: true })

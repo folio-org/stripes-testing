@@ -207,6 +207,11 @@ export default {
     resource: 'UI-Tenant-Settings Settings Locale',
     action: CAPABILITY_ACTIONS.MANAGE,
   },
+  uiTenantSettingsSettingsAddressesManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Tenant-Settings Settings Addresses',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
   uiConsortiaSettingsSettingsMembershipView: {
     type: CAPABILITY_TYPES.SETTINGS,
     resource: 'UI-Consortia-Settings Settings Membership',

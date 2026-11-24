@@ -658,7 +658,7 @@ export default {
       cy.expect(unreceivableSection.has({ text: including(THE_LIST_CONTAINS_NO_ITEMS) }));
     }
   },
-  openEditPieceModal({ row = 0, section = 'Expected', displaySummary } = {}) {
+  openEditPieceModal({ row = 0, section = 'Expected', displaySummary, barcode } = {}) {
     const isExpected = section === 'Expected';
     const pieceSection =
       { Expected: expectedSection, Unreceivable: unreceivableSection }[section] || receivedSection;
@@ -670,6 +670,10 @@ export default {
       itemEdit = pieceSection.find(
         MultiColumnListCell({ column: 'Display summary', content: displaySummary }),
       );
+    }
+
+    if (barcode) {
+      itemEdit = pieceSection.find(MultiColumnListCell({ column: 'Barcode', content: barcode }));
     }
 
     cy.do(itemEdit.click());
