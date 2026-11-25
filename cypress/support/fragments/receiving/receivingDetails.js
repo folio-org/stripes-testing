@@ -13,6 +13,8 @@ import {
   Checkbox,
   DropdownMenu,
   MetaSection,
+  Spinner,
+  TextField,
 } from '../../../../interactors';
 import {
   COMMON_BUTTON_LABELS,
@@ -856,8 +858,13 @@ export default {
     MultiColumnListHelper.assertPaginationControlsDisabled(boundItemsAccordion, { previous, next });
   },
 
-  filterReceivedPiecesByOptions(optionLabels = [], { checked = true } = {}) {
-    const actionsBtn = receivedSection.find(Button(COMMON_BUTTON_LABELS.ACTIONS));
+  filterReceivedPiecesByOptions(
+    optionLabels = [],
+    { checked = true, accordion = RECEIVING_TITLE_ACCORDION_NAMES.RECEIVED } = {},
+  ) {
+    const actionsBtn = piecesAccordions[accordion].section.find(
+      Button(COMMON_BUTTON_LABELS.ACTIONS),
+    );
 
     cy.do(actionsBtn.click());
     optionLabels.forEach((label) => {
@@ -865,8 +872,23 @@ export default {
 
       cy.do(checkbox.click());
       cy.expect(checkbox.has({ checked, disabled: false }));
+      // Wait for the filter to be applied, otherwise the table still shows the previous rows
+      cy.wait(1000);
+      cy.expect(Spinner().absent());
     });
     cy.do(actionsBtn.click());
+  },
+
+  // Fills the filter field of the pieces accordion and presses Enter, empty value clears the filter
+  filterPiecesByText({ accordion, value }) {
+    const filterField = piecesAccordions[accordion].section.find(
+      TextField({ placeholder: 'Filter' }),
+    );
+
+    cy.do(filterField.fillIn(value));
+    cy.get(`#${accordion.toLowerCase()} input[placeholder="Filter"]`).type('{enter}');
+    cy.wait(1000);
+    cy.expect(Spinner().absent());
   },
 
   assertReceivedPiecesFilterOptions(options = []) {
