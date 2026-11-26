@@ -1321,8 +1321,12 @@ export default {
     this.verifyChooseFilterMessage();
   },
 
-  verifyNoResultsFound() {
-    cy.expect(invoiceResultsPane.find(HTML(including(RESULTS_PANE_NOT_FOUND_MESSAGE))).exists());
+  verifyNoResultsFound(searchTerm) {
+    const message = searchTerm
+      ? `No results found for "${searchTerm}". Please check your spelling and filters.`
+      : RESULTS_PANE_NOT_FOUND_MESSAGE;
+
+    cy.expect(invoiceResultsPane.find(HTML(including(message))).exists());
     this.checkZeroSearchResultsHeader();
   },
 
@@ -1379,7 +1383,9 @@ export default {
     const recordsFound = `${invoiceNumbers.length} record${invoiceNumbers.length === 1 ? '' : 's'} found`;
 
     cy.expect([
-      ...invoiceNumbers.map((invoiceNumber) => invoiceResultsPane.find(MultiColumnListCell({ content: invoiceNumber })).exists()),
+      ...invoiceNumbers.map((invoiceNumber) =>
+        invoiceResultsPane.find(MultiColumnListCell({ content: invoiceNumber })).exists(),
+      ),
       invoiceResultsPane.find(PaneHeader({ subtitle: recordsFound })).exists(),
     ]);
   },
@@ -1417,7 +1423,9 @@ export default {
 
   verifyInvoicesAbsentInResults(invoiceNumbers = []) {
     cy.expect(
-      invoiceNumbers.map((invoiceNumber) => invoiceResultsPane.find(MultiColumnListCell({ content: invoiceNumber })).absent()),
+      invoiceNumbers.map((invoiceNumber) =>
+        invoiceResultsPane.find(MultiColumnListCell({ content: invoiceNumber })).absent(),
+      ),
     );
   },
 
@@ -1878,25 +1886,32 @@ export default {
       columns.length > 0
         ? columns
         : [
-          'POL number',
-          'Description',
-          'Fund code',
-          'PO status',
-          'Receipt status',
-          'Payment status',
-          'Vendor reference number',
-          'Quantity',
-          'Sub-total',
-          'Adjustments',
-          'Release encumbrance',
-          'Total',
-          'Vendor code',
-        ];
+            'POL number',
+            'Description',
+            'Fund code',
+            'PO status',
+            'Receipt status',
+            'Payment status',
+            'Vendor reference number',
+            'Quantity',
+            'Sub-total',
+            'Adjustments',
+            'Release encumbrance',
+            'Total',
+            'Vendor code',
+          ];
 
     columnsToCheck.forEach((columnName) => {
       cy.get(invoiceLinesSequenceSelector).within(() => {
         cy.contains(columnHeaderRoleSelector, columnName).should('exist');
       });
+    });
+  },
+
+  checkSubTotalsInEditSequencePage(subTotals = []) {
+    cy.get(invoiceLinesSequenceRowsSelector).should('have.length', subTotals.length);
+    subTotals.forEach((subTotal, index) => {
+      cy.get(invoiceLinesSequenceRowsSelector).eq(index).should('contain.text', subTotal);
     });
   },
 

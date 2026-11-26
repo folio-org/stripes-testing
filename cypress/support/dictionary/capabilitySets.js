@@ -369,6 +369,81 @@ export default {
     resource: 'UI-Finance Fund-Budget',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiFinanceFiscalYearView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceGroupView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceLedgerView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceFiscalYearEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceFundBudgetEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fund-Budget',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceGroupEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceLedgerEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceFiscalYearCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceFundBudgetCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fund-Budget',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceGroupCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceLedgerCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceFiscalYearDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiFinanceFundBudgetDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fund-Budget',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiFinanceGroupDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiFinanceLedgerDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
   uiInvoiceInvoiceView: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Invoice Invoice',
@@ -407,6 +482,16 @@ export default {
   uiInvoiceInvoicePayDifferentFy: {
     type: CAPABILITY_TYPES.PROCEDURAL,
     resource: 'UI-Invoice Invoice Pay-Different-Fy',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiInvoiceSettingsManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Invoice Settings',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiInvoiceExportCsvExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice Export CSV',
     action: CAPABILITY_ACTIONS.EXECUTE,
   },
   uiTagsManage: {

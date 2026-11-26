@@ -40,7 +40,8 @@ const polLookUpButton = Button('POL look-up');
 const unsavedChangesMessage = 'There are unsaved changes';
 const subTotalSelector = '#subTotal';
 const adjustmentsField = invoiceLineEditFormRoot.find(RepeatableField({ id: 'adjustments' }));
-const getAdjustmentCard = (index) => adjustmentsField.find(Card({ headerStart: `Adjustment ${index + 1}` }));
+const getAdjustmentCard = (index) =>
+  adjustmentsField.find(Card({ headerStart: `Adjustment ${index + 1}` }));
 
 const infoFields = {
   description: informationSection.find(TextField({ id: 'description' })),
@@ -56,6 +57,8 @@ const infoFields = {
 const formFields = {
   [INVOICE_LINE_VIEW_FIELDS.DESCRIPTION]: infoFields.description,
   'POL number': infoFields.polNumber,
+  [INVOICE_LINE_VIEW_FIELDS.QUANTITY]: infoFields.quantity,
+  [INVOICE_LINE_VIEW_FIELDS.SUB_TOTAL]: infoFields.subTotal,
   'Fund ID': fundDistributionSection.find(Button({ id: 'fundDistributions[0].fundId' })),
   'Expense class': fundDistributionSection.find(
     Button({ id: 'fundDistributions[0].expenseClassId' }),
