@@ -354,6 +354,26 @@ export default {
     resource: 'UI-Organizations',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiOrganizationsEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Organizations',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  organizationsSettingsManage: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'Organizations Settings',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiOrganizationsCredsView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Organizations Creds',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiOrganizationsCredsManage: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Organizations Creds',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
   uiOrganizationsDelete: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Organizations',
@@ -534,6 +554,26 @@ export default {
     resource: 'UI-Orders Orders',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiOrdersOrdersAcquisitionsUnitsAssign: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Orders Acquisitions Units Assign',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiOrdersOrdersAcquisitionsUnitsManage: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Orders Acquisitions Units Manage',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiOrdersOrderUnopenExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Order Unopen',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiOrdersOrderReopenExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Order Reopen',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
   uiOrdersOrderExportCsvExecute: {
     type: CAPABILITY_TYPES.PROCEDURAL,
     resource: 'UI-Orders Order Export CSV',
@@ -548,6 +588,11 @@ export default {
     type: CAPABILITY_TYPES.SETTINGS,
     resource: 'UI-Orders Settings',
     action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiOrdersSettingsOrderTemplatesView: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Orders Settings Order-Templates',
+    action: CAPABILITY_ACTIONS.VIEW,
   },
   uiOrdersSettingsOrderTemplatesEdit: {
     type: CAPABILITY_TYPES.SETTINGS,

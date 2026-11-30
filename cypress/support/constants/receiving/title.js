@@ -18,6 +18,7 @@ export const RECEIVING_TITLE_SEARCH_INDEXES = {
 };
 
 export const RECEIVING_TITLE_FILTER_LABELS = {
+  BINDERY_ACTIVE: 'Bindery active',
   CREATED_BY: 'Created by',
   CREATED_BY_PIECE: 'Created by (Piece)',
   DATE_UPDATED: 'Date updated',
