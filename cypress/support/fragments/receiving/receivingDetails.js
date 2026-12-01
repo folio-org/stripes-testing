@@ -719,6 +719,14 @@ export default {
     cy.expect(buttons.Edit.has({ disabled }));
     cy.do(buttons.Actions.click());
   },
+  verifyEditButtonAbsent() {
+    cy.get('#paneHeaderpane-title-details').then(($header) => {
+      if ($header.find('button:contains("Actions")').length) {
+        cy.do(buttons.Actions.click());
+      }
+    });
+    cy.expect(buttons.Edit.absent());
+  },
   verifyAddPieceButtonAbsent() {
     cy.do(expectedActionsButton.click());
     cy.expect(Button(ADD_PIECE_BUTTON_LABEL).absent());
