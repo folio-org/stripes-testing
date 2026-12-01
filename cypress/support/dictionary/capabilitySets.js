@@ -624,6 +624,16 @@ export default {
     resource: 'UI-Receiving',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiReceivingTitlesAcquisitionsUnitsAssignExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Receiving Titles Acquisitions Units Assign',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiReceivingTitlesAcquisitionsUnitsManageExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Receiving Titles Acquisitions Units Manage',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
   uiClaimsClaimingView: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Claims Claiming',
