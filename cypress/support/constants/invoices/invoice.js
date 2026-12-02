@@ -34,11 +34,11 @@ export const INVOICE_FILTERS_LABELS = {
   APPROVAL_DATE: 'Approval date',
   BATCH_GROUP: 'Batch group',
   CREATED_BY: 'Created by',
-  CREATED_BY_INVOICE_LINE: 'Created by (invoice line)',
+  CREATED_BY_INVOICE_LINE: 'Created by (Invoice Line)',
   DATE_CREATED: 'Date created',
-  DATE_CREATED_INVOICE_LINE: 'Date created (invoice line)',
+  DATE_CREATED_INVOICE_LINE: 'Date created (Invoice Line)',
   DATE_UPDATED: 'Date updated',
-  DATE_UPDATED_INVOICE_LINE: 'Date updated (invoice line)',
+  DATE_UPDATED_INVOICE_LINE: 'Date updated (Invoice Line)',
   EXPENSE_CLASS: 'Expense class',
   EXPORT_TO_ACCOUNTING: 'Export to accounting',
   FISCAL_YEAR: 'Fiscal year',
@@ -51,14 +51,16 @@ export const INVOICE_FILTERS_LABELS = {
   PAYMENT_METHOD: 'Payment method',
   SOURCE: 'Source',
   TAGS: 'Tags',
-  TOTAL_AMOUNT: 'Total amount',
+  TOTAL_AMOUNT: 'Total Amount',
   UPDATED_BY: 'Updated by',
-  UPDATED_BY_INVOICE_LINE: 'Updated by (invoice line)',
+  UPDATED_BY_INVOICE_LINE: 'Updated by (Invoice Line)',
   VENDOR_NAME: 'Vendor name',
 };
 
 export const INVOICE_VIEW_FIELDS = {
   ACQUISITION_UNITS: 'Acquisition units',
+  APPROVED_BY: 'Approved by',
+  APPROVED_DATE: 'Approved date',
   BATCH_GROUP: 'Batch group',
   CANCELLATION_NOTE: 'Cancellation note',
   CALCULATED_TOTAL_AMOUNT: 'Calculated total amount',
@@ -68,6 +70,8 @@ export const INVOICE_VIEW_FIELDS = {
   FISCAL_YEAR: 'Fiscal year',
   INVOICE_DATE: 'Invoice date',
   INVOICE_STATUS: 'Status',
+  NOTE: 'Note',
+  PAYMENT_DATE: 'Payment date',
   PAYMENT_METHOD: 'Payment method',
   SUB_TOTAL: 'Sub-total',
   TOTAL_ADJUSTMENTS: 'Total adjustments',
@@ -110,6 +114,7 @@ export const CURRENCIES = {
   UZS: 'Uzbekistani Som (UZS)',
   UAH: 'Ukrainian Hryvnia (UAH)',
   AMD: 'Armenian Dram (AMD)',
+  GEL: 'Georgian Lari (GEL)',
 };
 
 export const INVOICE_SEARCH_INDEX_LABELS = {
@@ -199,4 +204,11 @@ export const INVOICE_LINES_TABLE_COLUMN_HEADERS = {
   TOTAL: 'Total',
   TOTAL_EXCHANGED: 'Total (Exchanged)',
   VENDOR_CODE: 'Vendor code',
+};
+
+export const VOUCHER_LINES_TABLE_COLUMN_HEADERS = {
+  LINE_NUMBER: 'Line number',
+  FUND_CODE: 'Fund code',
+  EXTERNAL_ACCOUNT_NUMBER: 'External account number',
+  AMOUNT: 'Amount',
 };

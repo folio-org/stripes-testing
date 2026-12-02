@@ -7,7 +7,7 @@ import EHoldingSearch from '../../../support/fragments/eholdings/eHoldingsSearch
 import EHoldingsTitlesSearch from '../../../support/fragments/eholdings/eHoldingsTitlesSearch';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
-import InteractorsTools from '../../../support/utils/interactorsTools';
+import { FILTER_STATUSES } from '../../../support/fragments/eholdings/eholdingsConstants';
 
 describe('eHoldings', () => {
   describe('Package', () => {
@@ -23,7 +23,7 @@ describe('eHoldings', () => {
         permissions.uieHoldingsRecordsEdit.gui,
         permissions.uieHoldingsPackageTitleSelectUnselect.gui,
       ]).then((userProperties) => {
-        testData.userId = userProperties.userId;
+        testData.user = userProperties;
         cy.login(userProperties.username, userProperties.password, {
           path: TopMenu.eholdingsPath,
           waiter: EHoldingsTitlesSearch.waitLoading,
@@ -33,7 +33,7 @@ describe('eHoldings', () => {
 
     after('Deleting user, data', () => {
       cy.getAdminToken();
-      Users.deleteViaApi(testData.userId);
+      Users.deleteViaApi(testData.user.userId);
     });
 
     it(
@@ -49,11 +49,13 @@ describe('eHoldings', () => {
 
         EHoldingsPackages.openPackageWithExpectedName(testData.package);
         EHoldingsPackage.waitLoading(testData.package);
+        EHoldingsPackage.checkTitleRowsShown();
         EHoldingsPackage.addToHoldings();
-        InteractorsTools.checkCalloutContainsMessage('');
-        cy.reload();
-        cy.wait(1000);
+        cy.getAdminToken(false);
+        EHoldingsPackage.waitForSelectionStatusViaApi();
+        EHoldingsPackage.verifyHoldingStatus(FILTER_STATUSES.SELECTED);
         EHoldingsPackage.verifySelectedPackage();
+        cy.getToken(testData.user.username, testData.user.password);
 
         EHoldingsPackage.editProxyActions();
         EHoldingsProviderEdit.changeProxy();

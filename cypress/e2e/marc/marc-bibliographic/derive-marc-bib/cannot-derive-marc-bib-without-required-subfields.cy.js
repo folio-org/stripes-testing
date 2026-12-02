@@ -59,7 +59,6 @@ describe('MARC', () => {
       let subfieldLId;
       let field981Id;
       let createdInstanceId;
-      let derivedInstanceId;
 
       before('Create user, import MARC file, and configure validation rules', () => {
         cy.getAdminToken();
@@ -200,10 +199,6 @@ describe('MARC', () => {
 
         if (createdInstanceId) {
           InventoryInstance.deleteInstanceViaApi(createdInstanceId);
-        }
-
-        if (derivedInstanceId) {
-          InventoryInstance.deleteInstanceViaApi(derivedInstanceId);
         }
 
         // Restore Field 245 subfields to non-required

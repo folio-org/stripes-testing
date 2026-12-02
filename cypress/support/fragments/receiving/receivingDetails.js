@@ -6,11 +6,13 @@ import {
   including,
   not,
   MultiColumnListCell,
+  MultiColumnListRow,
   Link,
   PaneHeader,
   MultiColumnList,
   Checkbox,
   DropdownMenu,
+  MetaSection,
 } from '../../../../interactors';
 import {
   COMMON_BUTTON_LABELS,
@@ -20,6 +22,7 @@ import {
   RECEIVING_BOUND_ITEMS_COLUMN_LABELS,
   THE_LIST_CONTAINS_NO_ITEMS,
   UNRECEIVABLE_TABLE_COLUMN_HEADERS,
+  RECEIVING_TITLE_ACCORDION_NAMES,
 } from '../../constants';
 import { ItemRecordView } from '../inventory';
 import InventoryInstance from '../inventory/inventoryInstance';
@@ -47,6 +50,25 @@ const unreceivableRowsSelector = '#unreceivable [class*="mclRowFormatterContaine
 
 const boundItemsAccordion = Section({ id: 'boundItems' });
 const boundItemsList = MultiColumnList({ id: 'bound-items-list' });
+const expectedPiecesList = expectedSection.find(MultiColumnList());
+const receivedPiecesList = receivedSection.find(MultiColumnList());
+
+const piecesAccordions = {
+  [RECEIVING_TITLE_ACCORDION_NAMES.EXPECTED]: {
+    section: expectedSection,
+    showColumnsMenuSection: Section({ id: 'expected-pieces-columns-menu-section' }),
+  },
+  [RECEIVING_TITLE_ACCORDION_NAMES.RECEIVED]: {
+    section: receivedSection,
+    showColumnsMenuSection: Section({ id: 'received-pieces-columns-menu-section' }),
+  },
+  [RECEIVING_TITLE_ACCORDION_NAMES.UNRECEIVABLE]: {
+    section: unreceivableSection,
+    showColumnsMenuSection: Section({
+      id: 'column-manager-unreceivable-pieces-list-columns-menu-section',
+    }),
+  },
+};
 
 const ADD_PIECE_BUTTON_LABEL = 'Add piece';
 
@@ -98,6 +120,19 @@ export default {
       titleInformationSection.find(Button({ id: 'accordion-toggle-button-information' })).click(),
     );
   },
+  toggleMetadataAccordion(isOpen = true) {
+    const metaSection = titleInformationSection.find(MetaSection());
+
+    cy.do(metaSection.clickHeader());
+    cy.expect(metaSection.has({ open: isOpen }));
+  },
+  verifyMetadataContent(metadata = {}) {
+    Object.entries(metadata).forEach(([key, value]) => {
+      if (value) {
+        cy.expect(titleInformationSection.find(MetaSection({ [key]: including(value) })).exists());
+      }
+    });
+  },
   verifyAcquisitionUnitInTitleInformation(acquisitionUnitName, shouldExist = true) {
     cy.do(
       titleInformationSection.find(Button({ id: 'accordion-toggle-button-information' })).click(),
@@ -146,14 +181,74 @@ export default {
       cy.get(unreceivableRowsSelector).should('have.length', unreceivableCount);
     }
   },
+  checkApiErrorResponse(
+    interception,
+    { expectedStatus, expectedErrorCode, expectedErrorMessage } = {},
+  ) {
+    expect(interception.response.statusCode).to.equal(expectedStatus);
+
+    if (expectedErrorCode) {
+      expect(interception.response.body.errors[0].code).to.equal(expectedErrorCode);
+    }
+    if (expectedErrorMessage) {
+      expect(interception.response.body.errors[0].message).to.equal(expectedErrorMessage);
+    }
+  },
+
+  assertExpectedPiecesTotalCount(totalCount) {
+    cy.expect(expectedPiecesList.has({ totalCount }));
+  },
+
+  assertReceivedPiecesTotalCount(totalCount) {
+    cy.expect(receivedPiecesList.has({ totalCount }));
+  },
+
+  // record.rowIndex - optional row to check (e.g. from getExpectedRowIndexByContent), defaults to array position
   checkExpectedTableContent(records = []) {
     records.forEach((record, index) => {
+      if (record.sequence) {
+        cy.expect(
+          expectedSection
+            .find(
+              MultiColumnListCell({
+                row: record.rowIndex ?? index,
+                column: EXPECTED_TABLE_COLUMN_HEADERS.SEQUENCE,
+              }),
+            )
+            .has({ content: including(record.sequence) }),
+        );
+      }
+      if (record.holdingsLocation) {
+        cy.expect(
+          expectedSection
+            .find(
+              MultiColumnListCell({
+                row: record.rowIndex ?? index,
+                column: EXPECTED_TABLE_COLUMN_HEADERS.HOLDINGS_LOCATION,
+              }),
+            )
+            .has({ content: including(record.holdingsLocation) }),
+        );
+      }
+      if (record.displayToPublic !== undefined) {
+        cy.expect(
+          expectedSection
+            .find(
+              MultiColumnListCell({
+                row: record.rowIndex ?? index,
+                column: EXPECTED_TABLE_COLUMN_HEADERS.DISPLAY_TO_PUBLIC,
+              }),
+            )
+            .find(Checkbox({ disabled: true }))
+            .has({ checked: record.displayToPublic, disabled: true }),
+        );
+      }
       if (record.status) {
         cy.expect(
           expectedSection
             .find(
               MultiColumnListCell({
-                row: index,
+                row: record.rowIndex ?? index,
                 column: EXPECTED_TABLE_COLUMN_HEADERS.STATUS,
               }),
             )
@@ -165,18 +260,57 @@ export default {
           expectedSection
             .find(
               MultiColumnListCell({
-                row: index,
+                row: record.rowIndex ?? index,
                 column: EXPECTED_TABLE_COLUMN_HEADERS.COPY_NUMBER,
               }),
             )
             .has({ content: including(record.copyNumber) }),
         );
       }
+      if (record.displaySummary) {
+        cy.expect(
+          expectedSection
+            .find(
+              MultiColumnListCell({
+                row: record.rowIndex ?? index,
+                column: EXPECTED_TABLE_COLUMN_HEADERS.DISPLAY_SUMMARY,
+              }),
+            )
+            .has({ content: including(record.displaySummary) }),
+        );
+      }
+      if (record.enumeration) {
+        cy.expect(
+          expectedSection
+            .find(
+              MultiColumnListCell({
+                row: record.rowIndex ?? index,
+                column: EXPECTED_TABLE_COLUMN_HEADERS.ENUMERATION,
+              }),
+            )
+            .has({ content: including(record.enumeration) }),
+        );
+      }
+      if (record.chronology) {
+        cy.expect(
+          expectedSection
+            .find(
+              MultiColumnListCell({
+                row: record.rowIndex ?? index,
+                column: EXPECTED_TABLE_COLUMN_HEADERS.CHRONOLOGY,
+              }),
+            )
+            .has({ content: including(record.chronology) }),
+        );
+      }
       if (record.comment) {
         cy.expect(
           expectedSection
             .find(
-              MultiColumnListCell({ row: index, column: EXPECTED_TABLE_COLUMN_HEADERS.COMMENT }),
+              MultiColumnListCell({
+                row: record.rowIndex ?? index,
+                column: EXPECTED_TABLE_COLUMN_HEADERS.COMMENT,
+              }),
             )
             .has({ content: including(record.comment) }),
         );
@@ -186,11 +320,23 @@ export default {
           expectedSection
             .find(
               MultiColumnListCell({
-                row: index,
+                row: record.rowIndex ?? index,
                 column: EXPECTED_TABLE_COLUMN_HEADERS.PIECE_FORMAT,
               }),
             )
             .has({ content: including(record.format) }),
+        );
+      }
+      if (record.expectedReceiptDate) {
+        cy.expect(
+          expectedSection
+            .find(
+              MultiColumnListCell({
+                row: record.rowIndex ?? index,
+                column: EXPECTED_TABLE_COLUMN_HEADERS.EXPECTED_RECEIPT_DATE,
+              }),
+            )
+            .has({ content: record.expectedReceiptDate }),
         );
       }
     });
@@ -199,8 +345,47 @@ export default {
       cy.expect(expectedSection.has({ text: including(THE_LIST_CONTAINS_NO_ITEMS) }));
     }
   },
+  // rowContent - any text of the piece row, e.g. piece format
+  getExpectedRowIndexByContent(rowContent) {
+    return cy
+      .then(() =>
+        expectedSection
+          .find(MultiColumnListRow({ isContainer: true, content: including(rowContent) }))
+          .rowIndexInParent(),
+      )
+      .then((rowIndex) => Number(rowIndex.replace('row-', '')));
+  },
+  checkExpectedPieceStatus(displaySummary, status) {
+    cy.expect(
+      expectedSection
+        .find(MultiColumnListRow({ content: including(displaySummary), isContainer: false }))
+        .find(MultiColumnListCell({ column: EXPECTED_TABLE_COLUMN_HEADERS.STATUS }))
+        .has({ content: status }),
+    );
+  },
+  checkReceivedPiecesPresent(barcodes = []) {
+    barcodes.forEach((barcode) => {
+      cy.expect(
+        receivedPiecesList
+          .find(MultiColumnListRow({ content: including(barcode), isContainer: false }))
+          .exists(),
+      );
+    });
+  },
   checkReceivedTableContent(records = []) {
     records.forEach((record, index) => {
+      if (record.sequence) {
+        cy.expect(
+          receivedSection
+            .find(
+              MultiColumnListCell({
+                row: index,
+                column: RECEIVED_TABLE_COLUMN_HEADERS.SEQUENCE,
+              }),
+            )
+            .has({ content: including(record.sequence) }),
+        );
+      }
       if (record.barcode) {
         cy.expect(
           receivedSection
@@ -333,6 +518,43 @@ export default {
   },
   checkUnreceivableTableContent(records = []) {
     records.forEach((record, index) => {
+      if (record.sequence) {
+        cy.expect(
+          unreceivableSection
+            .find(
+              MultiColumnListCell({
+                row: index,
+                column: UNRECEIVABLE_TABLE_COLUMN_HEADERS.SEQUENCE,
+              }),
+            )
+            .has({ content: including(record.sequence) }),
+        );
+      }
+      if (record.holdingsLocation) {
+        cy.expect(
+          unreceivableSection
+            .find(
+              MultiColumnListCell({
+                row: index,
+                column: UNRECEIVABLE_TABLE_COLUMN_HEADERS.HOLDINGS_LOCATION,
+              }),
+            )
+            .has({ content: including(record.holdingsLocation) }),
+        );
+      }
+      if (record.displayToPublic !== undefined) {
+        cy.expect(
+          unreceivableSection
+            .find(
+              MultiColumnListCell({
+                row: index,
+                column: UNRECEIVABLE_TABLE_COLUMN_HEADERS.DISPLAY_TO_PUBLIC,
+              }),
+            )
+            .find(Checkbox({ disabled: true }))
+            .has({ checked: record.displayToPublic, disabled: true }),
+        );
+      }
       if (record.barcode) {
         cy.expect(
           unreceivableSection
@@ -369,6 +591,30 @@ export default {
             .has({ content: including(record.copyNumber) }),
         );
       }
+      if (record.enumeration) {
+        cy.expect(
+          unreceivableSection
+            .find(
+              MultiColumnListCell({
+                row: index,
+                column: UNRECEIVABLE_TABLE_COLUMN_HEADERS.ENUMERATION,
+              }),
+            )
+            .has({ content: including(record.enumeration) }),
+        );
+      }
+      if (record.chronology) {
+        cy.expect(
+          unreceivableSection
+            .find(
+              MultiColumnListCell({
+                row: index,
+                column: UNRECEIVABLE_TABLE_COLUMN_HEADERS.CHRONOLOGY,
+              }),
+            )
+            .has({ content: including(record.chronology) }),
+        );
+      }
       if (record.comment) {
         cy.expect(
           unreceivableSection
@@ -387,11 +633,19 @@ export default {
       cy.expect(unreceivableSection.has({ text: including(THE_LIST_CONTAINS_NO_ITEMS) }));
     }
   },
-  openEditPieceModal({ row = 0, section = 'Expected' } = {}) {
+  openEditPieceModal({ row = 0, section = 'Expected', displaySummary } = {}) {
     const isExpected = section === 'Expected';
-    const itemEdit = isExpected
-      ? expectedSection.find(MultiColumnListCell({ row, column: 'Display summary' }))
-      : receivedSection.find(MultiColumnListCell({ row, column: 'Barcode' }));
+    const pieceSection =
+      { Expected: expectedSection, Unreceivable: unreceivableSection }[section] || receivedSection;
+    let itemEdit = pieceSection.find(
+      MultiColumnListCell({ row, column: isExpected ? 'Display summary' : 'Barcode' }),
+    );
+
+    if (displaySummary) {
+      itemEdit = pieceSection.find(
+        MultiColumnListCell({ column: 'Display summary', content: displaySummary }),
+      );
+    }
 
     cy.do(itemEdit.click());
 
@@ -430,9 +684,13 @@ export default {
     cy.do(expectedSection.find(Button('Actions')).click());
     cy.expect(Button(ADD_PIECE_BUTTON_LABEL).absent());
   },
-  openReceiveListEditForm() {
+  openReceiveListEditForm({ isOrderClosed = false } = {}) {
     cy.do([expectedSection.find(Button('Actions')).click(), Button('Receive').click()]);
-    ReceivingsListEditForm.waitLoading();
+
+    // For a closed order the "Order closed" modal appears before the form
+    if (!isOrderClosed) {
+      ReceivingsListEditForm.waitLoading();
+    }
 
     return ReceivingsListEditForm;
   },
@@ -441,6 +699,10 @@ export default {
     InventoryInstance.waitInventoryLoading();
 
     return InventoryInstance;
+  },
+  openInstanceDetailsByTitle(instanceTitle) {
+    cy.do(receivingDetailsSection.find(Link(instanceTitle)).click());
+    InventoryInstance.waitInventoryLoading();
   },
   openOrderLineDetails() {
     cy.do(orderLineDetailsSection.find(KeyValue('POL number')).find(Link()).click());
@@ -515,11 +777,49 @@ export default {
     );
   },
 
+  checkBoundItemsTableContent(records = []) {
+    const { BARCODE, STATUS, DISPLAY_SUMMARY, CALL_NUMBER } = RECEIVING_BOUND_ITEMS_COLUMN_LABELS;
+
+    records.forEach(({ barcode, status, displaySummary, callNumber }, row) => {
+      // Rows order is not defined, so a row with barcode is found by its barcode link
+      if (barcode) {
+        const boundItemRow = boundItemsList.find(
+          MultiColumnListRow({ content: including(barcode), isContainer: false }),
+        );
+
+        cy.expect(boundItemRow.find(Link(barcode)).exists());
+        [status, displaySummary, callNumber]
+          .filter((content) => content !== undefined)
+          .forEach((content) => {
+            cy.expect(boundItemRow.has({ content: including(content) }));
+          });
+        return;
+      }
+
+      const cells = {
+        [BARCODE]: barcode,
+        [STATUS]: status,
+        [DISPLAY_SUMMARY]: displaySummary,
+        [CALL_NUMBER]: callNumber,
+      };
+
+      Object.entries(cells).forEach(([column, content]) => {
+        if (content !== undefined) {
+          cy.expect(
+            boundItemsList
+              .find(MultiColumnListCell({ column, row }))
+              .has({ content: including(content) }),
+          );
+        }
+      });
+    });
+  },
+
   assertBoundItemsPaginationControlsDisabled({ previous = true, next = true } = {}) {
     MultiColumnListHelper.assertPaginationControlsDisabled(boundItemsAccordion, { previous, next });
   },
 
-  filterReceivedPiecesByOptions(optionLabels = []) {
+  filterReceivedPiecesByOptions(optionLabels = [], { checked = true } = {}) {
     const actionsBtn = receivedSection.find(Button(COMMON_BUTTON_LABELS.ACTIONS));
 
     cy.do(actionsBtn.click());
@@ -527,7 +827,17 @@ export default {
       const checkbox = DropdownMenu().find(Checkbox(label));
 
       cy.do(checkbox.click());
-      cy.expect(checkbox.has({ checked: true, disabled: false }));
+      cy.expect(checkbox.has({ checked, disabled: false }));
+    });
+    cy.do(actionsBtn.click());
+  },
+
+  assertReceivedPiecesFilterOptions(options = []) {
+    const actionsBtn = receivedSection.find(Button(COMMON_BUTTON_LABELS.ACTIONS));
+
+    cy.do(actionsBtn.click());
+    options.forEach(({ label, checked }) => {
+      cy.expect(DropdownMenu().find(Checkbox(label)).has({ checked }));
     });
     cy.do(actionsBtn.click());
   },
@@ -546,6 +856,31 @@ export default {
       receivedSection.find(Button(COMMON_BUTTON_LABELS.ACTIONS)).click(),
       DropdownMenu().find(Button(optionLabel)).click(),
     ]);
+  },
+
+  setAccordionColumnsVisibility({ accordion, columns = [], checked }) {
+    const { section, showColumnsMenuSection } = piecesAccordions[accordion];
+    const actionsButton = section.find(Button(COMMON_BUTTON_LABELS.ACTIONS));
+
+    cy.do(actionsButton.click());
+    columns.forEach((column) => {
+      const checkbox = showColumnsMenuSection.find(Checkbox(column));
+
+      cy.expect(checkbox.has({ checked: !checked }));
+      cy.do(checkbox.click());
+      cy.expect(checkbox.has({ checked }));
+    });
+    cy.do(actionsButton.click());
+  },
+
+  checkAccordionColumnsDisplayed({ accordion, columns = [], displayed = true }) {
+    const piecesList = piecesAccordions[accordion].section.find(MultiColumnList());
+
+    columns.forEach((column) => {
+      cy.expect(
+        piecesList.has({ columns: displayed ? including(column) : not(including(column)) }),
+      );
+    });
   },
 
   clickNextPageButtonInBoundItemsAccordion() {

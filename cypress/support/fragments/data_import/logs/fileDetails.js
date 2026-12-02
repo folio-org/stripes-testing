@@ -11,6 +11,7 @@ import {
   Pane,
 } from '../../../../../interactors';
 import LogsViewAll from './logsViewAll';
+import OrderLines from '../../orders/orderLines';
 import arrays from '../../../utils/arrays';
 
 const invoiceNumberFromEdifactFile = '94999';
@@ -162,12 +163,14 @@ const checkItemsQuantityInSummaryTable = (rowNumber, quantity) => {
 };
 
 const checkStatusInColumn = (specialStatus, specialColumnName, rowIndex = 0) => {
-  cy.then(() => specialColumnName.index()).then((index) => cy.expect(
-    resultsList
-      .find(MultiColumnListRow({ index: rowIndex }))
-      .find(MultiColumnListCell({ columnIndex: index }))
-      .has({ content: including(specialStatus) }),
-  ));
+  cy.then(() => specialColumnName.index()).then((index) =>
+    cy.expect(
+      resultsList
+        .find(MultiColumnListRow({ index: rowIndex }))
+        .find(MultiColumnListCell({ columnIndex: index }))
+        .has({ content: including(specialStatus) }),
+    ),
+  );
 };
 
 function checkItemsStatusesInResultList(rowIndex, itemStatuses) {
@@ -426,6 +429,19 @@ export default {
     cy.do(previousButton.click());
   },
 
+  // range: [from, to] of the records shown on the page, e.g. [1, 100]
+  verifyPagination({ range, isPreviousDisabled, isNextDisabled }) {
+    cy.expect([
+      previousButton.has({ disabled: isPreviousDisabled }),
+      nextButton.has({ disabled: isNextDisabled }),
+    ]);
+    // The range is the text between the Previous and Next buttons, e.g. "1 - 100"
+    cy.get('#search-results-list-prev-paging-button')
+      .parent()
+      .invoke('text')
+      .should('match', new RegExp(`${range[0]}\\s*-\\s*${range[1]}`));
+  },
+
   paginateThroughAllPages(numberOfPages) {
     for (let i = 0; i < numberOfPages; i++) {
       this.clickNextPaginationButton();
@@ -460,7 +476,9 @@ export default {
         .perform((element) => {
           const extractedMatches = [];
           // get text contains e.g. 'Created (it00000000123)' and put it to an array
-          Array.from(element.querySelectorAll('[class*="baselineCell-"]')).map((el) => extractedMatches.push(el.innerText.match(/(Created \(it\d+\)|No action|-)/g)));
+          Array.from(element.querySelectorAll('[class*="baselineCell-"]')).map((el) =>
+            extractedMatches.push(el.innerText.match(/(Created \(it\d+\)|No action|-)/g)),
+          );
           // get the first element from an array
           const currentArray = extractedMatches[0];
 
@@ -478,7 +496,9 @@ export default {
           const extractedMatches = [];
 
           // get text contains e.g. 'Error' and put it to an array
-          Array.from(element.querySelectorAll('[class*="baselineCell-"]')).map((el) => extractedMatches.push(el.innerText.match(/(Error)/g)));
+          Array.from(element.querySelectorAll('[class*="baselineCell-"]')).map((el) =>
+            extractedMatches.push(el.innerText.match(/(Error)/g)),
+          );
           // get the first element from an array
           const currentArray = extractedMatches[0];
 
@@ -526,13 +546,23 @@ export default {
       });
   },
 
+  verifyTitleInAnyRow: (title, specialColumnName) => {
+    cy.then(() => specialColumnName.index()).then((index) =>
+      cy.expect(
+        resultsList.find(MultiColumnListCell({ columnIndex: index, content: title })).exists(),
+      ),
+    );
+  },
+
   verifyTitle: (title, specialColumnName, rowIndex = 0) => {
-    cy.then(() => specialColumnName.index()).then((index) => cy.expect(
-      resultsList
-        .find(MultiColumnListRow({ index: rowIndex }))
-        .find(MultiColumnListCell({ columnIndex: index }))
-        .has({ content: title }),
-    ));
+    cy.then(() => specialColumnName.index()).then((index) =>
+      cy.expect(
+        resultsList
+          .find(MultiColumnListRow({ index: rowIndex }))
+          .find(MultiColumnListCell({ columnIndex: index }))
+          .has({ content: title }),
+      ),
+    );
   },
 
   verifyRecordsSortingOrder() {
@@ -559,6 +589,43 @@ export default {
     );
   },
 
+  // Record cells look like "7" or "2-10": compared part by part as numbers, so "10" goes after "9"
+  verifyRecordColumnIsInNumericalOrder({ expectedRowsCount } = {}) {
+    getMultiColumnListCellsValuesInResultsList(visibleColumnsInResultsList.RECORD.columnIndex).then(
+      (cells) => {
+        if (expectedRowsCount !== undefined) {
+          expect(cells, 'rows in the log').to.have.length(expectedRowsCount);
+        }
+
+        const numericParts = cells.map((cell) => cell.split('-').map(Number));
+        const compare = (a, b) => {
+          for (let i = 0; i < Math.max(a.length, b.length); i++) {
+            const difference = (a[i] ?? -1) - (b[i] ?? -1);
+
+            if (difference !== 0) return difference;
+          }
+          return 0;
+        };
+        const outOfOrder = numericParts
+          .map((parts, index) => ({
+            index,
+            previous: cells[index - 1],
+            current: cells[index],
+            parts,
+          }))
+          .filter(({ index, parts }) => index > 0 && compare(numericParts[index - 1], parts) > 0);
+
+        expect(
+          outOfOrder,
+          `Record column should be in numerical order, out of order at: ${outOfOrder
+            .slice(0, 5)
+            .map(({ index, previous, current }) => `[${index}] ${previous} > ${current}`)
+            .join('; ')}`,
+        ).to.have.length(0);
+      },
+    );
+  },
+
   verifyStatusHasLinkToOrder: (rowNumber) => {
     cy.expect(
       resultsList
@@ -568,6 +635,27 @@ export default {
         .exists(),
     );
   },
+
+  // Reads the PO line id straight out of a row's order link href (e.g.
+  // ".../orders/lines/view/<id>") without clicking it, regardless of the link's status text
+  // ("Created" or "Updated"), then resolves the parent order id via API. Used for things like
+  // cleanup instead of navigating into the Orders app, which is far less stable than a DOM read
+  getOrderAndOrderLineIds: (rowNumber) =>
+    cy
+      .then(() =>
+        resultsList
+          .find(MultiColumnListRow({ indexRow: `row-${rowNumber}` }))
+          .find(MultiColumnListCell({ columnIndex: 7 }))
+          .find(Link({ href: including('/orders/lines/view') }))
+          .href(),
+      )
+      .then((href) => {
+        const orderLineId = href.split('/').pop();
+        return OrderLines.getOrderLineByIdViaApi(orderLineId).then((poLine) => ({
+          orderLineId,
+          orderId: poLine.purchaseOrderId,
+        }));
+      }),
 
   verifyTitleHasLinkToJsonFile: (rowNumber) => {
     cy.expect(

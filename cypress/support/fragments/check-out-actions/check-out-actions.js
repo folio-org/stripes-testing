@@ -46,6 +46,13 @@ export default {
     cy.wait(500);
   },
 
+  confirmTimeInTimepicker() {
+    // Opens the time picker and clicks 'Set time' without changing the time.
+    // Required to activate the 'Save and close' button after date/time is filled in.
+    cy.do(changeDueDateModal.find(Button({ ariaLabel: 'Show/hide timepicker' })).click());
+    cy.do(Button('Set time').click());
+  },
+
   checkOutUser(userBarcode, otherParameter) {
     cy.do([
       TextField('Patron identifier').fillIn(otherParameter || userBarcode),
@@ -372,6 +379,12 @@ export default {
 
   verifyUserContainsPartialName(partialName) {
     cy.expect(userPane.find(Link(including(partialName))).exists());
+  },
+
+  verifyCustomFieldsAbsentInPatronPane(customFieldNames) {
+    customFieldNames.forEach((name) => {
+      cy.expect(userPane.find(HTML(including(name))).absent());
+    });
   },
 
   waitLoading() {

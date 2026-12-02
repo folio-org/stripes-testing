@@ -1,6 +1,9 @@
 import {
   Button,
+  Checkbox,
+  KeyValue,
   Section,
+  Select,
   TextField,
   MultiSelect,
   MultiSelectOption,
@@ -9,7 +12,7 @@ import {
   not,
   matching,
 } from '../../../../interactors';
-import { DEFAULT_WAIT_TIME } from '../../constants';
+import { DEFAULT_WAIT_TIME, POLINE_DETAILS_FIELDS } from '../../constants';
 import InteractorsTools from '../../utils/interactorsTools';
 import ReceivingStates from './receivingStates';
 
@@ -19,14 +22,35 @@ const lineDetailsSection = receivingEditForm.find(Section({ id: 'lineDetails' })
 
 const itemDetailsFields = {
   title: itemDetailsSection.find(TextField({ name: 'title', disabled: true })),
+  titleInput: itemDetailsSection.find(TextField({ name: 'title' })),
   publisher: itemDetailsSection.find(TextField({ name: 'publisher' })),
   publishedDate: itemDetailsSection.find(TextField({ name: 'publishedDate' })),
   edition: itemDetailsSection.find(TextField({ name: 'edition' })),
   acquisitionUnits: itemDetailsSection.find(MultiSelect({ id: 'title-acq-units' })),
+  contributor: (index) => {
+    return itemDetailsSection.find(TextField({ name: `contributors[${index}].contributor` }));
+  },
+  contributorNameType: (index) => {
+    return itemDetailsSection.find(
+      Select({ name: `contributors[${index}].contributorNameTypeId` }),
+    );
+  },
+  productId: (index) => {
+    return itemDetailsSection.find(TextField({ name: `productIds[${index}].productId` }));
+  },
+  productIdType: (index) => {
+    return itemDetailsSection.find(Select({ name: `productIds[${index}].productIdType` }));
+  },
 };
+const addContributorButton = itemDetailsSection.find(Button({ id: 'contributors-add-button' }));
+const addProductIdButton = itemDetailsSection.find(Button({ id: 'productIds-add-button' }));
 
 const lineDetailsFields = {
   poLineNumber: lineDetailsSection.find(TextField({ name: 'poLine.poLineNumber', disabled: true })),
+  receivingNote: lineDetailsSection.find(KeyValue(POLINE_DETAILS_FIELDS.RECEIVING_NOTE)),
+  mustAcknowledgeReceivingNote: lineDetailsSection.find(
+    Checkbox(POLINE_DETAILS_FIELDS.MUST_ACKNOWLEDGE_RECEIVING_NOTE),
+  ),
 };
 
 const cancelButton = receivingEditForm.find(Button('Cancel'));
@@ -59,9 +83,22 @@ export default {
       cy.expect(itemDetailsFields.title.has({ value: title }));
     }
   },
-  checLineDetailsFields({ poLineNumber }) {
+  verifyTitleFieldEnabled(isEnabled = true) {
+    cy.expect(itemDetailsFields.titleInput.has({ disabled: !isEnabled }));
+  },
+  checLineDetailsFields({ poLineNumber, receivingNote, mustAcknowledgeReceivingNote }) {
     if (poLineNumber) {
       cy.expect(lineDetailsFields.poLineNumber.has({ value: poLineNumber }));
+    }
+    if (receivingNote) {
+      cy.expect(lineDetailsFields.receivingNote.has({ value: including(receivingNote) }));
+    }
+    if (mustAcknowledgeReceivingNote !== undefined) {
+      cy.expect(
+        lineDetailsFields.mustAcknowledgeReceivingNote.has({
+          checked: mustAcknowledgeReceivingNote,
+        }),
+      );
     }
   },
   fillReceivingsFields({ itemDetails, lineDetails }) {
@@ -73,7 +110,11 @@ export default {
       this.fillLineDetailsFields(lineDetails);
     }
   },
-  fillItemDetailsFields({ publisher, publishedDate, edition }) {
+  fillItemDetailsFields({ title, publisher, publishedDate, edition }) {
+    if (title) {
+      cy.do(itemDetailsFields.titleInput.fillIn(title));
+      cy.expect(itemDetailsFields.titleInput.has({ value: title }));
+    }
     if (publisher) {
       cy.do(itemDetailsFields.publisher.fillIn(publisher));
     }
@@ -83,6 +124,16 @@ export default {
     if (edition) {
       cy.do(itemDetailsFields.edition.fillIn(edition));
     }
+  },
+  addContributor({ name, nameType, index = 0 }) {
+    cy.do(addContributorButton.click());
+    cy.do(itemDetailsFields.contributor(index).fillIn(name));
+    cy.do(itemDetailsFields.contributorNameType(index).choose(nameType));
+  },
+  addProductId({ value, type, index = 0 }) {
+    cy.do(addProductIdButton.click());
+    cy.do(itemDetailsFields.productId(index).fillIn(value));
+    cy.do(itemDetailsFields.productIdType(index).choose(type));
   },
   selectAcquisitionUnit(acquisitionUnitName) {
     cy.do(itemDetailsFields.acquisitionUnits.open());

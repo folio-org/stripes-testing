@@ -8,18 +8,27 @@ import {
   KeyValue,
   Link,
   MetaSection,
+  MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
   PaneHeader,
   Section,
+  Tooltip,
   Warning,
   MultiColumnListHeader,
 } from '../../../../interactors';
-import { DEFAULT_WAIT_TIME, ORDER_LINE_FORM_LABELS } from '../../constants';
+import {
+  DEFAULT_WAIT_TIME,
+  ORDER_LINE_FORM_LABELS,
+  RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS,
+} from '../../constants';
+import { POLINE_DETAILS_FIELDS } from '../../constants/orders/order-line';
 import InteractorsTools from '../../utils/interactorsTools';
 import ExportDetails from '../exportManager/exportDetails';
 import TransactionDetails from '../finance/transactions/transactionDetails';
 import InventoryInstance from '../inventory/inventoryInstance';
+import MCLHelper from '../multiColumnList';
+import TagsPane from '../tagsPane';
 import CancelConfirmationModal from './modals/cancelConfirmationModal';
 import SelectInstanceModal from './modals/selectInstanceModal';
 import OrderLineEditForm from './orderLineEditForm';
@@ -57,6 +66,8 @@ const addRoutingListButton = Button('Add routing list');
 const relatedInvoiceLinesSection = orderLineDetailsSection.find(
   Section({ id: 'relatedInvoiceLines' }),
 );
+const compareDateStrings = (left, right) => new Date(left) - new Date(right);
+const relatedInvoiceLinesList = relatedInvoiceLinesSection.find(MultiColumnList());
 const customFieldsAccordion = orderLineDetailsSection.find(Section({ id: 'customFieldsPOLine' }));
 
 export default {
@@ -74,7 +85,7 @@ export default {
   },
 
   checkPOLinePaneAbsent() {
-    cy.expect(orderLineDetailsSection.absent());
+    cy.expect([orderLineDetailsSection.absent(), orderLineDetailsVersionViewSection.absent()]);
   },
 
   checkFieldsHasCopyIcon(fields = []) {
@@ -183,8 +194,8 @@ export default {
   clickTheLinkInFundDetailsSection({ fundName, columnIndex = 0 } = {}) {
     const tableRow = fundName
       ? fundDistributionsSection.find(
-        MultiColumnListRow({ content: including(fundName), isContainer: true }),
-      )
+          MultiColumnListRow({ content: including(fundName), isContainer: true }),
+        )
       : fundDistributionsSection.find(MultiColumnListRow({ rowIndexInParent: 'row-0' }));
     const link = tableRow.find(MultiColumnListCell({ columnIndex })).find(Link());
 
@@ -408,7 +419,64 @@ export default {
   checkFieldIsHighlighted(label) {
     cy.expect(orderLineDetailsVersionViewSection.has({ mark: label }));
   },
-  checkTitleIsLink(title, { rowIndex = 0 } = {}) {
+  checkVersionHistoryButtonTooltip() {
+    cy.do(orderLineDetailsSection.find(versionHistoryButton).hoverMouse());
+    cy.expect(Tooltip().has({ text: 'Version history' }));
+  },
+  checkHighlightedFieldsInVersionHistoryView(labels = [], { exactMatch = false } = {}) {
+    if (!labels.length) {
+      cy.get('#order-line-version-view mark').should('not.exist');
+      return;
+    }
+    cy.get('#order-line-version-view mark').then(($marks) => {
+      const highlightedTexts = [...$marks].map((el) => el.textContent.trim());
+
+      labels.forEach((label) => {
+        // exactMatch: highlighted text equals the value (for short values like quantity "1")
+        // otherwise: highlighted text contains the value (e.g. holding name with call number)
+        const isHighlighted = exactMatch
+          ? highlightedTexts.includes(label)
+          : highlightedTexts.some((text) => text.includes(label));
+
+        expect(isHighlighted, `"${label}" is highlighted`).to.equal(true);
+      });
+    });
+  },
+  checkFieldsInVersionHistoryView(fields = []) {
+    fields.forEach(({ key, value }) => {
+      cy.expect(
+        orderLineDetailsVersionViewSection.find(KeyValue(key)).has({ value: including(value) }),
+      );
+    });
+  },
+  checkFundDistributionTable({ rows = [], absentColumns = [] } = {}) {
+    const fundDistributionTable = Section({ id: 'FundDistribution' });
+
+    cy.expect(fundDistributionTable.exists());
+    rows.forEach((row, rowIndex) => {
+      Object.entries(row).forEach(([column, value]) => {
+        cy.expect(
+          fundDistributionTable
+            .find(MultiColumnListCell({ row: rowIndex, column }))
+            .has({ content: including(value) }),
+        );
+      });
+    });
+    absentColumns.forEach((column) => {
+      cy.expect(fundDistributionTable.find(MultiColumnListHeader(column)).absent());
+    });
+  },
+  checkTitleIsLink(title, { rowIndex = 0, isVersionView = false } = {}) {
+    if (isVersionView) {
+      cy.expect(
+        orderLineDetailsVersionViewSection
+          .find(KeyValue('Title'))
+          .find(Link(including(title)))
+          .exists(),
+      );
+      return;
+    }
+
     cy.expect([
       itemDetailsSection
         .find(KeyValue('Title'))
@@ -422,6 +490,24 @@ export default {
   },
   checkItemDetailsSection(itemDetails = []) {
     this.checkSectionData({ details: itemDetails, section: itemDetailsSection });
+  },
+  checkProductIdentifiers(productIds = []) {
+    productIds.forEach(({ productId, qualifier }, index) => {
+      if (productId) {
+        cy.expect(
+          itemDetailsSection
+            .find(MultiColumnListCell({ row: index, column: 'Product ID' }))
+            .has({ content: productId }),
+        );
+      }
+      if (qualifier !== undefined) {
+        cy.expect(
+          itemDetailsSection
+            .find(MultiColumnListCell({ row: index, column: 'Qualifier' }))
+            .has({ content: qualifier }),
+        );
+      }
+    });
   },
   checkPoLineInformationSection(poLineInformation = []) {
     this.checkSectionData({ details: poLineInformation, section: purchaseOrderLineSection });
@@ -447,25 +533,57 @@ export default {
     });
   },
   checkSectionData({ details, section }) {
-    details.forEach(({ key, value, checkbox }) => {
-      if (checkbox) {
+    details.forEach(({ key, value, checkbox, absent }) => {
+      if (absent) {
+        // Check by label: read-only checkboxes are disabled and would not match Checkbox(key)
+        cy.expect(section.find(HTML(including(key))).absent());
+      } else if (checkbox) {
         cy.expect(section.find(Checkbox(key)).has(value));
       } else {
         cy.expect(section.find(KeyValue(key)).has({ value: including(value) }));
       }
     });
   },
-  checkLocationsSection({ locations = [] } = {}) {
+  checkLocationsSection({ locations = [], checkByIndex = true, isExactCount = false } = {}) {
     locations.forEach((locationInformation, index) => {
       locationInformation.forEach(({ key, value }) => {
-        cy.expect(
-          locationDetailsSection
-            .find(InfoRow({ index }))
-            .find(KeyValue(key))
-            .has({ value: including(value) }),
-        );
+        if (checkByIndex) {
+          cy.expect(
+            locationDetailsSection
+              .find(InfoRow({ index }))
+              .find(KeyValue(key))
+              .has({ value: including(value) }),
+          );
+        } else {
+          cy.expect(
+            locationDetailsSection.find(KeyValue(key, { value: including(value) })).exists(),
+          );
+        }
       });
     });
+
+    if (isExactCount) {
+      cy.expect(locationDetailsSection.find(InfoRow({ index: locations.length })).absent());
+    }
+  },
+  checkLocationsSectionInAnyOrder({ locations = [], isExactCount = false } = {}) {
+    const anchorKeys = [POLINE_DETAILS_FIELDS.HOLDING_NAME, POLINE_DETAILS_FIELDS.LOCATION_NAME];
+
+    locations.forEach((locationInformation) => {
+      const anchorEntry = locationInformation.find(({ key }) => anchorKeys.includes(key));
+      const row = locationDetailsSection.find(InfoRow(including(anchorEntry.value)));
+
+      locationInformation.forEach(({ key, value }) => {
+        cy.expect(row.find(KeyValue(key)).has({ value: including(String(value)) }));
+      });
+    });
+
+    if (isExactCount) {
+      cy.expect(locationDetailsSection.find(InfoRow({ index: locations.length })).absent());
+    }
+  },
+  verifyLocationPresentInSection(locationName) {
+    cy.expect(locationDetailsSection.find(HTML(including(locationName))).exists());
   },
   verifyLocationAbsentInSection(locationName) {
     cy.expect(locationDetailsSection.find(HTML(including(locationName))).absent());
@@ -659,6 +777,25 @@ export default {
       });
   },
 
+  assertRelatedInvoiceLinesRowCount(rowCount) {
+    MCLHelper.assertRowCount(relatedInvoiceLinesList, rowCount);
+  },
+
+  assertRelatedInvoiceLinesSortDirection(columnName, direction) {
+    MCLHelper.assertColumnSortDirection(relatedInvoiceLinesList, columnName, direction);
+  },
+
+  assertRelatedInvoiceLinesSorted(columnName, direction) {
+    MCLHelper.assertColumnValuesSorted(relatedInvoiceLinesList, columnName, {
+      direction,
+      comparator: compareDateStrings,
+    });
+  },
+
+  sortRelatedInvoiceLinesBy(columnName) {
+    MCLHelper.sortListBy(relatedInvoiceLinesList, columnName);
+  },
+
   checkRelatedInvoiceLineColumnItem(rowIndex, columnName, value) {
     cy.expect(
       relatedInvoiceLinesSection
@@ -680,46 +817,96 @@ export default {
   },
 
   checkRelatedInvoiceLinesTableContent(records = []) {
+    cy.expect(
+      relatedInvoiceLinesSection
+        .find(MultiColumnList())
+        .has({ columns: Object.values(RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS) }),
+    );
+
     records.forEach((record, index) => {
       if (record.vendorInvoiceNo) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Vendor invoice #', record.vendorInvoiceNo);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.VENDOR_INVOICE_NUMBER,
+          record.vendorInvoiceNo,
+        );
       }
       if (record.invoiceLineNumber) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Invoice line #', record.invoiceLineNumber);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.INVOICE_LINE_NUMBER,
+          record.invoiceLineNumber,
+        );
       }
       if (record.fiscalYear) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Fiscal year', record.fiscalYear);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.FISCAL_YEAR,
+          record.fiscalYear,
+        );
       }
       if (record.invoiceDate) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Invoice date', record.invoiceDate);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.INVOICE_DATE,
+          record.invoiceDate,
+        );
       }
       if (record.vendorCode) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Vendor code', record.vendorCode);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.VENDOR_CODE,
+          record.vendorCode,
+        );
       }
       if (record.subscriptionStart) {
         this.checkRelatedInvoiceLineColumnItem(
           index,
-          'Subscription start',
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.SUBSCRIPTION_START,
           record.subscriptionStart,
         );
       }
       if (record.subscriptionEnd) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Subscription end', record.subscriptionEnd);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.SUBSCRIPTION_END,
+          record.subscriptionEnd,
+        );
       }
       if (record.subscriptionInfo) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Subscription info', record.subscriptionInfo);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.SUBSCRIPTION_INFO,
+          record.subscriptionInfo,
+        );
       }
       if (record.status) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Status', record.status);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.STATUS,
+          record.status,
+        );
       }
       if (record.quantity) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Quantity', record.quantity);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.QUANTITY,
+          record.quantity,
+        );
       }
       if (record.amount) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Amount', record.amount);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.AMOUNT,
+          record.amount,
+        );
       }
       if (record.comment) {
-        this.checkRelatedInvoiceLineColumnItem(index, 'Comment', record.comment);
+        this.checkRelatedInvoiceLineColumnItem(
+          index,
+          RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS.COMMENT,
+          record.comment,
+        );
       }
     });
   },
@@ -773,5 +960,13 @@ export default {
   },
   assertPaymentTermsSectionAbsent() {
     cy.expect(orderLineDetailsSection.find(Section({ id: 'paymentTerms' })).absent());
+  },
+
+  openTagsPane() {
+    TagsPane.openTagsPane(orderLineDetailsSection);
+  },
+
+  verifyTagsCount(count) {
+    TagsPane.verifyTagsCount(orderLineDetailsSection, count);
   },
 };

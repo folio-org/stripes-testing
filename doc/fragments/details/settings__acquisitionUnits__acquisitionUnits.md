@@ -1,0 +1,55 @@
+# `cypress/support/fragments/settings/acquisitionUnits/acquisitionUnits.js`
+
+Fragment for Settings > Acquisition units > Acquisition units: waitLoading, newAcquisitionUnit, fillInInfo, fillInAUInfo, assignUser...
+
+Functions:
+- `waitLoading()`
+- `newAcquisitionUnit()`
+- `fillInInfo(AUName)`
+- `fillInAUInfo(name)`
+- `assignUser(userName)`
+- `assignAdmin()`
+- `unAssignUser(userName, AUName)`
+- `unAssignAdmin(AUName)`
+- `delete(AUName)`
+- `edit(AUName)`
+- `editAU()`
+- `selectAU(AUName)`
+- `selectViewCheckbox()`
+- `selectEditCheckbox()`
+- `getAcquisitionUnitViaApi(searchParams)`
+- `createAcquisitionUnitViaApi(acqUnit)`
+- `deleteAcquisitionUnitViaApi(acqUnitId, failOnStatusCode)`
+- `assignUserViaApi(userId, acquisitionsUnitId)`
+- `unAssignUserViaApi(membershipId)`
+- `clickActionsButton()`
+- `checkDeleteButtonDisabled(isDisabled = true)`
+- `clickDeleteOption()`
+- `clickCancelInDeleteModal()`
+- `clickConfirmInDeleteModal()`
+- `checkAcquisitionUnitDeleted(auName)`
+- `checkDeleteModalAppears()`
+- `checkNoAssignedUsers()`
+- `verifyNewButtonAbsent()`
+- `verifyActionsButtonAbsent()`
+- `verifyAssignUsersButtonAbsent()`
+- `verifyDeleteIconAbsent()`
+- `collapseAll()`
+- `expandAll()`
+- `verifyCollapseExpandAll(isCollapsed = true)`
+- `fillDescription(description)`
+- `verifyDescriptionValue(description)`
+- `verifyDescriptionInDetailsPane(description)`
+- `clickEditOption()`
+- `clickSaveButton()`
+- `verifyDescriptionFieldExists()`
+- `verifyDescriptionFieldEmpty()`
+- `fillName(name)`
+- `getAcquisitionUnitIdFromUrl()`
+- `verifyAssignedUsersAccordion()`
+- `verifyAssignedUsersTableContainsText(content, usePartialMatch = true)`
+- `verifyEditAUPage(auName)`
+- `closeEditAUPage()`
+- `verifyFocusOnDetailsPane(auName)`
+- `interceptGetAcquisitionUnits()`
+- `waitForAcquisitionUnitsQueryCompleted()`

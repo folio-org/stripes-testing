@@ -1,10 +1,15 @@
 import { createInteractor, HTML, including, TextField } from '@interactors/html';
 import Button from './button';
 
-const open = (el) => el.getAttribute('aria-expanded') === 'true';
+// aria-expanded, aria-labelledby and role live on the combobox (the filter input on large screens),
+// not on the container.
+const combobox = (el) => el.querySelector('[role=combobox]');
+
+const open = (el) => combobox(el).getAttribute('aria-expanded') === 'true';
 
 const control =
-  ({ shouldOpen = true } = {}) => async (interactor) => {
+  ({ shouldOpen = true } = {}) =>
+  async (interactor) => {
     let isOpen;
     await interactor.perform((el) => {
       isOpen = open(el);
@@ -14,18 +19,19 @@ const control =
     }
   };
 
-const filter = ({ find }, value) => find(TextField({ className: including('multiSelectFilterField-') })).perform((el) => {
-  el.focus();
-  const property = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');
-  property.set.call(el, value);
-  el.dispatchEvent(
-    new InputEvent('input', {
-      inputType: 'insertFromPaste',
-      bubbles: true,
-      cancelable: false,
-    }),
-  );
-});
+const filter = ({ find }, value) =>
+  find(TextField({ className: including('multiSelectFilterField-') })).perform((el) => {
+    el.focus();
+    const property = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');
+    property.set.call(el, value);
+    el.dispatchEvent(
+      new InputEvent('input', {
+        inputType: 'insertFromPaste',
+        bubbles: true,
+        cancelable: false,
+      }),
+    );
+  });
 
 export const MultiSelectMenu = HTML.extend('multiselect dropdown')
   .selector('[class^=multiSelectMenu]')
@@ -33,8 +39,8 @@ export const MultiSelectMenu = HTML.extend('multiselect dropdown')
     id: (el) => el.id,
     optionCount: (el) => el.querySelectorAll('li').length,
     optionList: (el) => [...el.querySelectorAll('li')].map(({ textContent }) => textContent),
-    error: (el) => el.querySelector('[class=^=multiSelectError-]').textContent,
-    warning: (el) => el.querySelector('[class=^=multiSelectWarning-]').textContent,
+    error: (el) => el.querySelector('[class^=multiSelectError-]').textContent,
+    warning: (el) => el.querySelector('[class^=multiSelectWarning-]').textContent,
     loading: (el) => el.querySelector('[class^=spinner-]'),
   });
 
@@ -56,7 +62,8 @@ export const MultiSelectOption = HTML.extend('multi select option')
     },
   })
   .actions({
-    clickSegment: ({ perform }) => perform((el) => el.querySelector('[class^="optionSegment--"]').click()),
+    clickSegment: ({ perform }) =>
+      perform((el) => el.querySelector('[class^="optionSegment--"]').click()),
   });
 
 export const ValueChipRoot = HTML.extend('value chip root')
@@ -67,9 +74,10 @@ export const ValueChipRoot = HTML.extend('value chip root')
     return str;
   });
 
-const toArray = (values = []) => (Array.isArray(values) ? values : [values]).filter(
-  (value) => value !== undefined && value !== null,
-);
+const toArray = (values = []) =>
+  (Array.isArray(values) ? values : [values]).filter(
+    (value) => value !== undefined && value !== null,
+  );
 
 const select = async (interactor, values) => {
   await interactor.open();
@@ -124,12 +132,11 @@ const set = async (interactor, values) => {
 
 export default createInteractor('multi select')
   .locator((el) => {
-    const filterfield = el.querySelector('[role=searchbox]');
-    const ariaLabelledby = filterfield.getAttribute('aria-labelledby').split(' ')[0];
-    const label = document.getElementById(ariaLabelledby);
-    return (label && label.textContent) || '';
+    const ariaLabelledby = (combobox(el)?.getAttribute('aria-labelledby') || '').split(' ')[0];
+    const label = ariaLabelledby && document.getElementById(ariaLabelledby);
+    return (label && label.textContent) || el.querySelector('label')?.textContent || '';
   })
-  .selector('[role=application][class^=multiSelectContainer-]')
+  .selector('[class^=multiSelectContainer-]')
   .filters({
     open,
     label: (el) => el.querySelector('label').textContent,
@@ -148,14 +155,17 @@ export default createInteractor('multi select')
     optionsCount: (el) => el.querySelectorAll('[class^=multiSelectOption-]').length,
     filterValue: (el) => el.querySelector('input').value,
     focused: (el) => Boolean(el.querySelector(':focus')),
-    focusedValue: (el) => el.querySelector('ul').querySelector('button:focus').parentNode.textContent,
-    error: (el) => el.querySelector('[class^=feedbackError]').textContent,
-    ariaLabelledby: (el) => el.querySelector('[role=combobox]').getAttribute('aria-labelledby'),
+    focusedValue: (el) =>
+      el.querySelector('ul').querySelector('button:focus').parentNode.textContent,
+    error: (el) => el.querySelector('[class^=multiSelectError-]')?.textContent ?? '',
+    // STCOM-1517 appends the value-status id ("<labelId> multi-value-status-<id>"); match on the label id
+    ariaLabelledby: (el) => (combobox(el).getAttribute('aria-labelledby') || '').split(' ')[0],
     span: (el) => el.querySelector('span').textContent,
     disabled: (el) => el.querySelector('button[class^=multiSelectToggleButton-]').disabled,
   })
   .actions({
-    toggle: ({ find }) => find(Button({ className: including('multiSelectToggleButton-') })).click(),
+    toggle: ({ find }) =>
+      find(Button({ className: including('multiSelectToggleButton-') })).click(),
     open: control(),
     close: control({ shouldOpen: false }),
     fillIn: filter,

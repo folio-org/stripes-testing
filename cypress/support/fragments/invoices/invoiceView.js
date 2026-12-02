@@ -12,6 +12,7 @@ import {
   Pane,
   PaneHeader,
   Section,
+  Tooltip,
 } from '../../../../interactors';
 import {
   DEFAULT_WAIT_TIME,
@@ -20,6 +21,7 @@ import {
   INVOICE_LEVEL_FUND_DISTRIBUTION_COLUMNS,
   INVOICE_LINES_TABLE_COLUMN_HEADERS,
   INVOICE_POL_PAYMENT_STATUSES,
+  THE_LIST_CONTAINS_NO_ITEMS,
 } from '../../constants';
 import interactorsTools from '../../utils/interactorsTools';
 import InvoiceEditForm from './invoiceEditForm';
@@ -32,13 +34,22 @@ import PayInvoiceModal from './modal/payInvoiceModal';
 import SelectOrderLinesModal from './modal/selectOrderLinesModal';
 import InvoiceStates from './invoiceStates';
 import UpdatePOLinePaymentStatusModal from './modal/updatePOLinePaymentStatusModal';
+import VoucherView from './voucherView';
 import FundDetails from '../finance/funds/fundDetails';
+import TagsPane from '../tagsPane';
 
 const invoiceDetailsPane = Pane({ id: 'pane-invoiceDetails' });
 
 // header section
 const invoiceDetailsPaneHeader = PaneHeader({ id: 'paneHeaderpane-invoiceDetails' });
 const actionsButton = Button('Actions');
+const versionHistoryButton = Button({ icon: 'clock' });
+
+// version history: invoice details pane is replaced with the version view,
+// version history pane reuses the order line pane id
+const versionViewPane = Pane({ id: 'invoice-version-view' });
+const versionViewPaneHeader = PaneHeader({ id: 'paneHeaderinvoice-version-view' });
+const versionHistoryPane = Section({ id: 'versions-history-pane-order-line' });
 const newBlankLineButton = Button('New blank line');
 const cancelButton = Button('Cancel');
 // invoice lines section
@@ -58,11 +69,18 @@ const invoiceLevelAdjustmentsSection = invoiceDetailsPane.find(
   Section({ id: 'invoiceAdjustments' }),
 );
 const extendedInformationAccordion = Accordion({ id: 'extendedInformation' });
+const linksAndDocumentsAccordion = Accordion({ id: 'documents' });
 
 export default {
   waitLoading(ms = DEFAULT_WAIT_TIME) {
     cy.wait(ms);
     cy.expect(invoiceDetailsPane.exists());
+  },
+  openTagsPane() {
+    TagsPane.openTagsPane(invoiceDetailsPane);
+  },
+  verifyTagsCount(count) {
+    TagsPane.verifyTagsCount(invoiceDetailsPane, count);
   },
   expandActionsDropdown() {
     cy.wait(4000);
@@ -203,6 +221,19 @@ export default {
         );
       }
 
+      if (record.adjustments) {
+        cy.expect(
+          invoiceLinesSection
+            .find(
+              MultiColumnListCell({
+                row: index,
+                column: INVOICE_LINES_TABLE_COLUMN_HEADERS.ADJUSTMENTS,
+              }),
+            )
+            .has({ content: including(record.adjustments) }),
+        );
+      }
+
       if (record.total) {
         cy.expect(
           invoiceLinesSection
@@ -243,6 +274,19 @@ export default {
   expandExtendedInformationAccordion() {
     cy.do(extendedInformationAccordion.clickHeader());
     cy.expect(extendedInformationAccordion.has({ open: true }));
+  },
+  expandLinksDocumentsAccordion() {
+    cy.do(linksAndDocumentsAccordion.clickHeader());
+    cy.expect(linksAndDocumentsAccordion.has({ open: true }));
+  },
+  verifyVoucherAccordionAbsent() {
+    cy.expect(voucherInformationSection.absent());
+  },
+  viewVoucher() {
+    cy.do(voucherInformationSection.find(Button('View voucher')).click());
+    VoucherView.waitLoading();
+
+    return VoucherView;
   },
   checkInvoiceDetails({
     title,
@@ -321,6 +365,38 @@ export default {
         cy.expect(invoiceDetailsPane.find(KeyValue(field)).absent());
       });
     }
+  },
+
+  checkInvoiceFundDistributionSectionAbsent() {
+    cy.expect(invoiceFundDistributionSection.absent());
+  },
+
+  openVersionHistory() {
+    cy.do(invoiceDetailsPaneHeader.find(versionHistoryButton).click());
+    cy.wait(2000);
+    cy.expect(versionHistoryPane.exists());
+  },
+
+  checkVersionHistoryButtonTooltip() {
+    cy.do(invoiceDetailsPaneHeader.find(versionHistoryButton).hoverMouse());
+    cy.expect(Tooltip().has({ text: 'Version history' }));
+  },
+
+  checkVersionHistoryModeControls() {
+    cy.expect([
+      versionViewPaneHeader.find(actionsButton).absent(),
+      versionViewPaneHeader.find(versionHistoryButton).has({ disabled: true }),
+      versionViewPaneHeader.find(Button({ id: 'clickable-show-tags' })).has({ disabled: true }),
+    ]);
+  },
+
+  closeVersionView() {
+    cy.do(versionViewPaneHeader.find(Button({ icon: 'times' })).click());
+    cy.expect([versionViewPane.absent(), versionHistoryPane.absent()]);
+  },
+
+  checkInvoiceLevelAdjustmentsSectionAbsent() {
+    cy.expect(invoiceLevelAdjustmentsSection.absent());
   },
 
   checkInvoiceFundDistributionColumnItem(rowIndex, columnName, value) {
@@ -429,7 +505,13 @@ export default {
       );
     });
   },
-  checkDocumentsSection({ linkName, externalUrl, documentName, shouldExpand = true } = {}) {
+  checkDocumentsSection({
+    linkName,
+    externalUrl,
+    documentNames = [],
+    shouldExpand = true,
+    isEmpty = false,
+  } = {}) {
     if (shouldExpand) {
       cy.do(linksAndDocumentsSection.toggle());
     }
@@ -448,12 +530,19 @@ export default {
         }),
       );
     }
-    if (documentName) {
+    documentNames.forEach((name) => {
       cy.expect(
-        linksAndDocumentsSection.find(MultiColumnListCell({ column: 'Document name' })).has({
-          content: documentName,
-        }),
+        linksAndDocumentsSection
+          .find(MultiColumnListCell({ column: 'Document name', content: name }))
+          .exists(),
       );
+    });
+    if (isEmpty) {
+      cy.expect([
+        linksAndDocumentsSection.has({ text: including(THE_LIST_CONTAINS_NO_ITEMS) }),
+        linksAndDocumentsSection.find(MultiColumnListCell({ column: 'Link name' })).absent(),
+        linksAndDocumentsSection.find(MultiColumnListCell({ column: 'Document name' })).absent(),
+      ]);
     }
   },
   copyOrderNumber(vendorInvoiceNo) {
@@ -641,6 +730,7 @@ export default {
       expectedMessage,
       expectedErrorCode,
       expectedFundId,
+      expectedFundCode,
       expectedFiscalYearId,
     } = {},
   ) {
@@ -659,6 +749,13 @@ export default {
         (param) => param.key === 'fundId',
       );
       expect(fundIdParam.value).to.equal(expectedFundId);
+    }
+
+    if (expectedFundCode) {
+      const fundCodeParam = interception.response.body.errors[0].parameters.find(
+        (param) => param.key === 'fundCode',
+      );
+      expect(fundCodeParam.value).to.equal(expectedFundCode);
     }
 
     if (expectedFiscalYearId) {

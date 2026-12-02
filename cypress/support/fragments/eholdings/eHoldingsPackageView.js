@@ -306,6 +306,16 @@ export default {
     cy.expect([Pane(name).exists(), holdingStatusAccordion.has({ content: including(status) })]);
   },
 
+  // UIEH-1539: a selected package with some titles deselected shows "N of M titles selected"
+  verifySelectedPackageDetailView(name) {
+    cy.expect([
+      Pane(name).exists(),
+      holdingStatusAccordion.has({
+        content: or(including('Selected'), including('titles selected')),
+      }),
+    ]);
+  },
+
   verifyCalloutMessage: (message) => {
     cy.expect(
       Callout({
@@ -412,6 +422,11 @@ export default {
   },
 
   chooseExclusionOptions({ pf = false, ftf = false, marc = false } = {}) {
+    cy.expect([
+      visibilityPfCheckbox.has({ disabled: false }),
+      visibilityFtfCheckbox.has({ disabled: false }),
+      visibilityMarcCheckbox.has({ disabled: false }),
+    ]);
     if (pf) cy.do(visibilityPfCheckbox.checkIfNotSelected());
     else cy.do(visibilityPfCheckbox.uncheckIfSelected());
     if (ftf) cy.do(visibilityFtfCheckbox.checkIfNotSelected());

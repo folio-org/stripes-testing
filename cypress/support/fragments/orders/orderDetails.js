@@ -2,6 +2,7 @@ import {
   Accordion,
   Button,
   Checkbox,
+  DropdownMenu,
   including,
   KeyValue,
   Link,
@@ -14,9 +15,15 @@ import {
   Section,
   Select,
 } from '../../../../interactors';
-import { DEFAULT_WAIT_TIME, ORDER_VIEW_FIELD_LABELS } from '../../constants';
+import {
+  DEFAULT_WAIT_TIME,
+  ORDER_VIEW_FIELD_LABELS,
+  RELATED_INVOICES_TABLE_COLUMN_HEADERS,
+} from '../../constants';
 import InteractorsTools from '../../utils/interactorsTools';
 import ExportDetails from '../exportManager/exportDetails';
+import MCLHelper from '../multiColumnList';
+import TagsPane from '../tagsPane';
 import InventoryInstance from '../inventory/inventoryInstance';
 import Receivings from '../receiving/receiving';
 import CloseConfirmationModal from './modals/closeConfirmationModal';
@@ -31,6 +38,7 @@ import OrderLines from './orderLines';
 const FISCAL_YEAR_OPTION_GROUPS = { CURRENT: 'Current', PREVIOUS: 'Previous' };
 
 const orderDetailsPane = Pane({ id: 'order-details' });
+const orderVersionViewDetailsPane = Pane({ id: 'order-version-view' });
 const actionsButton = Button('Actions');
 
 const orderInfoSection = orderDetailsPane.find(Section({ id: 'purchaseOrder' }));
@@ -42,6 +50,8 @@ const customFieldsAccordion = Section({ id: 'customFieldsPO' });
 
 const exportDetailsSection = orderDetailsPane.find(Section({ id: 'exportDetails' }));
 const relatedInvoicesSection = orderDetailsPane.find(Section({ id: 'relatedInvoices' }));
+const compareDateStrings = (left, right) => new Date(left) - new Date(right);
+const relatedInvoicesList = relatedInvoicesSection.find(MultiColumnList());
 const headerDetail = orderDetailsPane.find(PaneHeader({ id: 'paneHeaderorder-details' }));
 
 const iconTimes = Button({ icon: 'times' });
@@ -66,7 +76,7 @@ export default {
     cy.expect(poSummarySection.find(KeyValue('Workflow status')).has({ value: orderStatus }));
   },
   checkPurchaseOrderPaneAbsent() {
-    cy.expect(orderDetailsPane.absent());
+    cy.expect([orderDetailsPane.absent(), orderVersionViewDetailsPane.absent()]);
   },
 
   checkFieldsConditions(fields = []) {
@@ -293,13 +303,30 @@ export default {
       MultiColumnListRow({ content: including(identifier), isContainer: false }),
     );
 
-    columns.forEach(({ columnName, value = identifier }) => {
-      cy.expect(
-        targetRow
-          .find(MultiColumnListCell({ column: columnName }))
-          .has({ content: including(value) }),
-      );
+    columns.forEach(({ columnName, value = identifier, absent = false }) => {
+      const targetCell = targetRow.find(MultiColumnListCell({ column: columnName }));
+
+      if (absent) {
+        cy.expect(targetCell.absent());
+      } else {
+        cy.expect(targetCell.has({ content: value === '' ? '' : including(value) }));
+      }
     });
+  },
+
+  assertRelatedInvoicesSortDirection(columnName, direction) {
+    MCLHelper.assertColumnSortDirection(relatedInvoicesList, columnName, direction);
+  },
+
+  assertRelatedInvoicesSorted(columnName, direction) {
+    MCLHelper.assertColumnValuesSorted(relatedInvoicesList, columnName, {
+      direction,
+      comparator: compareDateStrings,
+    });
+  },
+
+  sortRelatedInvoicesBy(columnName) {
+    MCLHelper.sortListBy(relatedInvoicesList, columnName);
   },
 
   checkRelatedInvoiceColumnItem(rowIndex, columnName, value) {
@@ -311,27 +338,61 @@ export default {
   },
 
   checkRelatedInvoicesTableContent(records = []) {
+    cy.expect(
+      relatedInvoicesSection
+        .find(MultiColumnList())
+        .has({ columns: Object.values(RELATED_INVOICES_TABLE_COLUMN_HEADERS) }),
+    );
+
     records.forEach((record, index) => {
       if (record.invoiceNumber) {
-        this.checkRelatedInvoiceColumnItem(index, 'Invoice #', record.invoiceNumber);
+        this.checkRelatedInvoiceColumnItem(
+          index,
+          RELATED_INVOICES_TABLE_COLUMN_HEADERS.INVOICE_NUMBER,
+          record.invoiceNumber,
+        );
       }
       if (record.fiscalYear) {
-        this.checkRelatedInvoiceColumnItem(index, 'Fiscal year', record.fiscalYear);
+        this.checkRelatedInvoiceColumnItem(
+          index,
+          RELATED_INVOICES_TABLE_COLUMN_HEADERS.FISCAL_YEAR,
+          record.fiscalYear,
+        );
       }
       if (record.invoiceDate) {
-        this.checkRelatedInvoiceColumnItem(index, 'Invoice date', record.invoiceDate);
+        this.checkRelatedInvoiceColumnItem(
+          index,
+          RELATED_INVOICES_TABLE_COLUMN_HEADERS.INVOICE_DATE,
+          record.invoiceDate,
+        );
       }
       if (record.vendorCode) {
-        this.checkRelatedInvoiceColumnItem(index, 'Vendor code', record.vendorCode);
+        this.checkRelatedInvoiceColumnItem(
+          index,
+          RELATED_INVOICES_TABLE_COLUMN_HEADERS.VENDOR_CODE,
+          record.vendorCode,
+        );
       }
       if (record.vendorInvoiceNumber) {
-        this.checkRelatedInvoiceColumnItem(index, 'Vendor invoice #', record.vendorInvoiceNumber);
+        this.checkRelatedInvoiceColumnItem(
+          index,
+          RELATED_INVOICES_TABLE_COLUMN_HEADERS.VENDOR_INVOICE_NUMBER,
+          record.vendorInvoiceNumber,
+        );
       }
       if (record.status) {
-        this.checkRelatedInvoiceColumnItem(index, 'Status', record.status);
+        this.checkRelatedInvoiceColumnItem(
+          index,
+          RELATED_INVOICES_TABLE_COLUMN_HEADERS.STATUS,
+          record.status,
+        );
       }
       if (record.invoiceAmount) {
-        this.checkRelatedInvoiceColumnItem(index, 'Invoice amount', record.invoiceAmount);
+        this.checkRelatedInvoiceColumnItem(
+          index,
+          RELATED_INVOICES_TABLE_COLUMN_HEADERS.INVOICE_AMOUNT,
+          record.invoiceAmount,
+        );
       }
     });
   },
@@ -352,6 +413,27 @@ export default {
 
     return OrderLineEditForm;
   },
+  expandPoLinesActionsDropdown() {
+    const poLinesActionsButton = polListingAccordion.find(actionsButton);
+
+    cy.then(() => poLinesActionsButton.ariaExpanded()).then((expanded) => {
+      if (expanded !== 'true') {
+        cy.do(poLinesActionsButton.click());
+      }
+    });
+    cy.expect(DropdownMenu().exists());
+  },
+  checkPoLinesActionsMenuContent(columnNames = []) {
+    cy.expect(DropdownMenu().find(Button('Add PO line')).exists());
+    columnNames.forEach((columnName) => {
+      cy.expect(DropdownMenu().find(Checkbox(columnName)).exists());
+    });
+  },
+  togglePoLinesColumns(columnNames = []) {
+    columnNames.forEach((columnName) => {
+      cy.do(DropdownMenu().find(Checkbox(columnName)).click());
+    });
+  },
   verifyPOLCount(ordersCount) {
     if (ordersCount === 0) {
       cy.expect(polListingAccordion.find(MultiColumnList()).absent());
@@ -364,12 +446,14 @@ export default {
     cy.expect(headerDetail.has({ text: including(title) }));
   },
 
-  closeOrderDetails: () => {
-    cy.do(orderDetailsPane.find(iconTimes).click());
+  closeOrderDetails: ({ isVersionView = false } = {}) => {
+    cy.do((isVersionView ? orderVersionViewDetailsPane : orderDetailsPane).find(iconTimes).click());
   },
 
-  verifyAccordionExists(name) {
-    cy.expect(Accordion({ label: including(name) }).exists());
+  verifyAccordionExists(name, isExists = true) {
+    const accordion = Accordion({ label: including(name) });
+
+    cy.expect(isExists ? accordion.exists() : accordion.absent());
   },
 
   openInvoice(number) {
@@ -440,5 +524,13 @@ export default {
       expect(groups[FISCAL_YEAR_OPTION_GROUPS.CURRENT] || []).to.deep.equal(current);
       expect(groups[FISCAL_YEAR_OPTION_GROUPS.PREVIOUS] || []).to.deep.equal(previous);
     });
+  },
+
+  openTagsPane() {
+    TagsPane.openTagsPane(orderDetailsPane);
+  },
+
+  verifyTagsCount(count) {
+    TagsPane.verifyTagsCount(orderDetailsPane, count);
   },
 };

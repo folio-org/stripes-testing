@@ -60,6 +60,9 @@ describe('MARC', () => {
           QuickMarcEditor.checkCallout(testData.successMessage);
           cy.wait(2000);
           InventoryInstance.waitInventoryLoading();
+          InventoryInstance.getId().then((id) => {
+            instanceId = id;
+          });
         },
       );
     });

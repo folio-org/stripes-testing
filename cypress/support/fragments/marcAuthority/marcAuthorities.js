@@ -71,6 +71,7 @@ const buttonExportSelected = authorityActionsDropDownMenu.find(
 );
 const buttonNew = authorityActionsDropDownMenu.find(Button('New'));
 const marcAuthUpdatesCsvBtn = Button('MARC authority headings updates (CSV)');
+const failedLinkedBibUpdatesCsvBtn = Button('Failed updates: linked bibliographic fields (CSV)');
 const actionsMenuSortBySection = authorityActionsDropDownMenu.find(
   Section({ menuSectionLabel: 'Sort by' }),
 );
@@ -141,6 +142,7 @@ const thesaurusAccordion = Accordion('Thesaurus');
 const sharedTextInDetailView = 'Shared • ';
 const localTextInDetailView = 'Local • ';
 export const defaultLDR = '00000nz\\\\a2200000o\\\\4500';
+export const valid008ValuesString = '260930\\a|adznnaa|a\\\\\\\\\\\\\\\\\\\\||\\a||\\\\\\\\|d';
 export const valid008FieldValues = {
   'Cat Rules': 'c',
   'Geo Subd': 'n',
@@ -200,6 +202,18 @@ export default {
   clickHeadingsUpdatesButton() {
     cy.do([actionsButton.click(), marcAuthUpdatesCsvBtn.click()]);
   },
+  openActionsMenuAndVerifyReportOptions() {
+    cy.do(actionsButton.click());
+    cy.expect([
+      actionsMenuReportsSection.exists(),
+      marcAuthUpdatesCsvBtn.exists(),
+      failedLinkedBibUpdatesCsvBtn.exists(),
+    ]);
+  },
+  // The report has no modal - the job starts right after the click (Actions menu must be open)
+  clickFailedLinkedBibUpdatesReportButton() {
+    cy.do(failedLinkedBibUpdatesCsvBtn.click());
+  },
   verifyHeadingsUpdatesButtonAbsent() {
     cy.do(actionsButton.click());
     cy.expect(marcAuthUpdatesCsvBtn.absent());
@@ -256,6 +270,16 @@ export default {
       Callout(
         including(
           `Authority headings updates report (Job ID ${jobId}) is being generated. Go to the Export manager app to download report. It may take a few minutes for the report to complete.`,
+        ),
+      ).exists(),
+    );
+  },
+
+  checkCalloutAfterFailedLinkedBibUpdatesReport: (jobId) => {
+    cy.expect(
+      Callout(
+        including(
+          `Failed linked bibliographic fields updates report (Job ID ${jobId}) is being generated. Go to the Export manager app to download report. It may take a few minutes for the report to complete.`,
         ),
       ).exists(),
     );
@@ -334,7 +358,8 @@ export default {
     expect(record['Number of bibliographic records linked']).to.eq(expectedLinkedCount);
   },
 
-  select: (specialInternalId) => cy.do(authoritiesList.find(Button({ href: including(specialInternalId) })).click()),
+  select: (specialInternalId) =>
+    cy.do(authoritiesList.find(Button({ href: including(specialInternalId) })).click()),
 
   selectFirst: (title) => cy.do(MultiColumnListRow({ index: 0 }).find(Button(title)).click()),
 
@@ -468,7 +493,8 @@ export default {
     ]);
   },
 
-  checkRow: (expectedHeadingReference) => cy.expect(authoritiesList.find(MultiColumnListCell(expectedHeadingReference)).exists()),
+  checkRow: (expectedHeadingReference) =>
+    cy.expect(authoritiesList.find(MultiColumnListCell(expectedHeadingReference)).exists()),
 
   checkRowsCount: (expectedRowsCount) => {
     cy.expect(authoritiesList.has({ rowCount: expectedRowsCount }));
@@ -480,11 +506,12 @@ export default {
     ]);
   },
 
-  checkRowUpdatedAndHighlighted: (expectedHeadingReference) => cy.expect(
-    authoritiesList
-      .find(MultiColumnListCell({ selected: true }, including(expectedHeadingReference)))
-      .exists(),
-  ),
+  checkRowUpdatedAndHighlighted: (expectedHeadingReference) =>
+    cy.expect(
+      authoritiesList
+        .find(MultiColumnListCell({ selected: true }, including(expectedHeadingReference)))
+        .exists(),
+    ),
 
   switchToBrowse: () => cy.do(Button({ id: 'segment-navigation-browse' }).click()),
 
@@ -680,8 +707,12 @@ export default {
     ]);
   },
 
-  verifyViewPaneContentExists() {
-    cy.expect(marcViewSection.exists());
+  verifyViewPaneContentExists(isExist = true) {
+    if (isExist) cy.expect(marcViewSection.exists());
+    else {
+      cy.wait(2000);
+      cy.expect(marcViewSection.absent());
+    }
   },
 
   getViewPaneContent() {
@@ -812,13 +843,52 @@ export default {
     cy.expect(accordionShared.has({ open: isOpened }));
   },
 
+  expandSharedAccordionIfCollapsed() {
+    cy.then(() => accordionShared.open()).then((isOpen) => {
+      if (!isOpen) cy.do(accordionShared.clickHeader());
+    });
+    cy.expect(accordionShared.has({ open: true }));
+  },
+
+  clickClearIconInSharedFacet() {
+    cy.do(accordionShared.find(Button({ icon: 'times-circle-solid' })).click());
+  },
+
+  // Counter values depend on the shared data in the env - only check that they are displayed
+  verifyCountersShownInSharedFacet() {
+    ['Yes', 'No'].forEach((optionName) => {
+      this.getRecordsCountInOptionsInSharedFacet(optionName).then((count) => {
+        expect(count, `"${optionName}" counter`).to.match(/\d/);
+      });
+    });
+  },
+
+  // Rows with / without the "Shared" icon exist in the shown list (or don't - then none of that
+  // kind is shown); retries while the list updates
+  verifyResultRowsSharedIconPresence({ hasShared, hasLocal }) {
+    cy.get('div[class^="mclRowContainer--"]')
+      .find('[data-row-index]')
+      .should(($rows) => {
+        const sharedRowsCount = $rows.filter((_, row) =>
+          Boolean(row.querySelector('[class*="sharedIcon"]')),
+        ).length;
+        const localRowsCount = $rows.length - sharedRowsCount;
+        expect($rows.length, 'number of rows').to.be.greaterThan(0);
+        if (hasShared) expect(sharedRowsCount, 'rows with Shared icon').to.be.greaterThan(0);
+        else expect(sharedRowsCount, 'rows with Shared icon').to.equal(0);
+        if (hasLocal) expect(localRowsCount, 'rows without Shared icon').to.be.greaterThan(0);
+        else expect(localRowsCount, 'rows without Shared icon').to.equal(0);
+      });
+  },
+
   clickAccordionByName(accordionName) {
     cy.do(Accordion(accordionName).clickHeader());
   },
 
   verifyCheckboxInAccordion(accordionName, checkboxValue, isChecked = null) {
     cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).exists());
-    if (isChecked !== null) cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).has({ checked: isChecked }));
+    if (isChecked !== null)
+      cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).has({ checked: isChecked }));
   },
 
   verifyFilterOptionCount(accordionName, optionName, expectedCount) {
@@ -965,7 +1035,8 @@ export default {
   fillAdvancedSearchField(rowIndex, value, searchOption, booleanOption, matchOption) {
     cy.do(AdvancedSearchRow({ index: rowIndex }).fillQuery(value));
     this.selectSearchOptionInAdvancedSearchModal(rowIndex, searchOption);
-    if (booleanOption) cy.do(AdvancedSearchRow({ index: rowIndex }).selectBoolean(rowIndex, booleanOption));
+    if (booleanOption)
+      cy.do(AdvancedSearchRow({ index: rowIndex }).selectBoolean(rowIndex, booleanOption));
     if (matchOption) this.selectMatchOptionInAdvancedSearchModal(rowIndex, matchOption);
   },
 
@@ -1380,6 +1451,26 @@ export default {
       });
   },
 
+  // Waits until all given authority records are searchable: mod-search indexes them asynchronously,
+  // so a search (or an API helper reading search/authorities) right after an import can miss them
+  waitForAuthoritiesInSearchViaApi(authorityIds, { timeout = 60_000, delay = 2_000 } = {}) {
+    return cy.recurse(
+      () =>
+        this.getMarcAuthoritiesViaApi({
+          query: `id==(${authorityIds.join(' or ')})`,
+          limit: 500,
+        }),
+      (authorities) =>
+        authorityIds.every((id) => authorities.some((authority) => authority.id === id)),
+      {
+        timeout,
+        delay,
+        limit: Math.ceil(timeout / delay) + 1,
+        error: `Not all ${authorityIds.length} authority records are searchable after ${timeout / 1000} s`,
+      },
+    );
+  },
+
   waitAuthorityLinked(authorityId, numberOfTitles = null) {
     cy.recurse(
       () => this.getMarcAuthoritiesViaApi({ query: `(id==${authorityId})` }),
@@ -1589,7 +1680,9 @@ export default {
   // equivalence, unlike a plain string/numeric sort which would treat them as different letters
   checkResultsSortedWithDiacriticFolding(columnIndex = 2) {
     this.getResultsListByColumn(columnIndex).then((cells) => {
-      const expectedOrder = [...cells].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+      const expectedOrder = [...cells].sort((a, b) =>
+        a.localeCompare(b, undefined, { sensitivity: 'base' }),
+      );
       cy.expect(cells).to.deep.equal(expectedOrder);
     });
   },
@@ -1686,7 +1779,9 @@ export default {
       .then((rowsCount) => {
         if (rowsCount) {
           for (let i = 0; i < rowsCount; i++) {
-            cy.then(() => authoritiesList.find(MultiColumnListCell({ column, row: i })).content()).then((content) => {
+            cy.then(() =>
+              authoritiesList.find(MultiColumnListCell({ column, row: i })).content(),
+            ).then((content) => {
               actualValues.push(content);
             });
           }
@@ -1870,9 +1965,11 @@ export default {
     cy.do(MultiColumnListCell({ row: rowIndex, columnIndex: 2 }).find(Button()).click());
   },
 
-  checkRowByContent: (rowContent) => cy.expect(authoritiesList.find(MultiColumnListRow(including(rowContent))).exists()),
+  checkRowByContent: (rowContent) =>
+    cy.expect(authoritiesList.find(MultiColumnListRow(including(rowContent))).exists()),
 
-  checkRowAbsentByContent: (rowContent) => cy.expect(authoritiesList.find(MultiColumnListRow(including(rowContent))).absent()),
+  checkRowAbsentByContent: (rowContent) =>
+    cy.expect(authoritiesList.find(MultiColumnListRow(including(rowContent))).absent()),
 
   selectSearchOptionInDropdown(searchOption) {
     cy.do(selectField.choose(searchOption));
@@ -2000,11 +2097,12 @@ export default {
       .then((authorityId) => {
         return cy
           .recurse(
-            () => cy.okapiRequest({
-              path: 'search/authorities',
-              searchParams: { query: `id=="${authorityId}"` },
-              isDefaultSearchParamsRequired: false,
-            }),
+            () =>
+              cy.okapiRequest({
+                path: 'search/authorities',
+                searchParams: { query: `id=="${authorityId}"` },
+                isDefaultSearchParamsRequired: false,
+              }),
             (response) => {
               const authorities = response.body?.authorities;
               return (
@@ -2013,10 +2111,25 @@ export default {
                 authorities[0].id === authorityId
               );
             },
-            { limit: 20, timeout: 30000, delay: 1000 },
+            { limit: 25, timeout: 35000, delay: 1000 },
           )
           .then(() => authorityId);
       });
+  },
+
+  // Logs and checks the source file an authority record was saved with. A record created right after its
+  // source file can be saved without it (prefix not resolved yet) - log it so failures show the cause.
+  checkAuthoritySourceFileViaApi(authorityId, expectedSourceFileId) {
+    cy.okapiRequest({
+      path: `authority-storage/authorities/${authorityId}`,
+      isDefaultSearchParamsRequired: false,
+    }).then(({ body }) => {
+      const actual = body.sourceFileId ?? 'none';
+      cy.log(
+        `Authority ${authorityId} sourceFileId: ${actual} (expected: ${expectedSourceFileId})`,
+      );
+      expect(actual, 'authority record source file').to.equal(expectedSourceFileId);
+    });
   },
 
   deleteViaAPI: (internalAuthorityId, ignoreErrors = false) => {

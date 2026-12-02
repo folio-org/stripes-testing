@@ -1,0 +1,53 @@
+# `cypress/support/fragments/orders/modals/selectInstanceModal.js`
+
+Encapsulates the large Select inventory instance modal (used in title look-up for POL) with search, filter, and multi-select. Also exports `COLUMN_HEADERS` (the default result-table column list).
+Functions:
+- `waitLoading(ms)` waits for the modal
+- `verifyResponseContainsDefaultFields(response)` asserts API response structure
+- `verifyModalView()` asserts the modal is displayed with expected controls
+- `checkTableContent({records})` asserts records in the results table
+- `searchByName(instanceTitle)` searches by title
+- `searchByParameter(parameter, value)` searches by an arbitrary parameter
+- `selectInstance({shouldConfirm})` selects the first result and optionally confirms
+- `clickSearchButton()` triggers the search
+- `clickResetAllButton()` resets all filters
+- `clickCloseButton()` closes the modal
+- `clickSearchOptionSelect()` opens the search field index dropdown
+- `chooseSearchOption(searchOption)` selects a search index
+- `checkSearchOptionIncluded(searchOption, optionShown)` verifies a search option is listed
+- `checkDefaultSearchOptionSelected()` asserts default search option is active
+- `checkSearchOptionSelected(searchOption)` asserts a search option is selected
+- `checkSearchInputFieldValue(query)` asserts the search input's current value
+- `checkResultsListEmpty(isEmpty)` asserts whether the results list is absent/present
+- `checkNoRecordsFound(headingReference)` asserts the "no results found" message for a search term
+- `verifyInstanceSearchOptionsInOrder()` asserts the Instance search-index options appear in the expected order
+- `verifyHoldingsSearchOptionsInOrder()` asserts the Holdings search-index options appear in the expected order
+- `verifyItemSearchOptionsInOrder()` asserts the Item search-index options appear in the expected order
+- `switchToHoldings()` switches the modal to Holdings search
+- `switchToItem()` switches the modal to Item search
+- `expandSelectInstanceAccordion(accordion)` expands a filter accordion
+- `fillDateFields(accordionName, fromDate, toDate)` fills date range fields
+- `verifyDateFieldErrorMessages()` asserts invalid-date error messages on the date accordions
+- `verifyDateFieldsCleared()` asserts the date range/created/updated fields are empty
+- `selectSourceFilter(source)` selects a source filter
+- `verifySourceFilterApplied()` asserts a source filter checkbox is checked
+- `checkSearchInputCleared()` asserts the search input is empty
+- `verifyFiltersOrder(expectedFilters)` asserts the order of filter accordions
+- `fillInSearchQuery(searchValue, {directInput})` fills the search query (optionally bypassing simulated typing for very large queries)
+- `focusOnSearchField()` focuses the search input
+- `clearSearchInputField()` clears the search input via its clear icon
+- `checkClearIconShownInSearchField(isShown)` asserts visibility of the clear icon
+- `checkSearchInputFieldInFocus(isFocused)` asserts search input focus state
+- `checkSearchButtonEnabled()` asserts search button state
+- `validateSearchTableColumnsShown(columnHeaders, isShown)` asserts column header visibility
+- `expandAccordion(accordionName)` expands a filter accordion and asserts it opened
+- `checkOptionsWithCountersExistInAccordion(accordionName)` asserts multi-select options show record counters
+- `verifyOptionAvailableMultiselect(accordionName, optionName, isShown)` asserts a multi-select filter option is present/absent
+- `verifyMultiSelectFilterNumberOfOptions(accordionName, numberOfOptions)` asserts the number of options in a multi-select filter
+- `selectMultiSelectFilterOption(accordionName, optionName)` selects a multi-select filter option
+- `typeValueInMultiSelectFilterFieldAndCheck(accordionName, value, isFound, foundCount)` types into a multi-select filter field and asserts matching options
+- `typeNotFullValueInMultiSelectFilterFieldAndCheck(accordionName, notFullValue, fullValue, isFound)` types a partial value and asserts the full-value option appears/doesn't
+- `verifyMultiSelectFilterOptionCount(accordionName, optionName, expectedCount)` asserts the record count badge on a multi-select option
+- `checkModalIncludesText(text)` asserts the modal contains given text (string or RegExp)
+- `verifyUriCharLimitMessageAndCallout()` verifies the URI character limit warning and callout
+- `selectEcsLocationFilterOption(locationAccordionName, locationName, locationTenantName)` select an ECS location option (with tenant name) in a location filter multiselect

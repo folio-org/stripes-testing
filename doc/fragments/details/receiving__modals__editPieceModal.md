@@ -1,0 +1,45 @@
+# `cypress/support/fragments/receiving/modals/editPieceModal.js`
+
+Encapsulates the Edit piece modal/pane with all piece fields, holding selection, actions menu, and status log.
+Functions:
+- `waitLoading()` waits for the edit piece pane
+- `verifyModalView({isExpected})` asserts all piece fields and buttons are visible
+- `verifySelectedHolding(holdingName, {isEditable})` asserts the selected holding value (or the read-only "Select holdings" value when `isEditable` is false)
+- `selectHolding(holdingName)` selects a holding from the dropdown
+- `verifySelectedLocation(locationName, {...})` asserts the location field value
+- `checkFieldsConditions(fields)` asserts conditions on multiple piece fields
+- `verifyItemStatus(itemStatus)` asserts the item status key value
+- `fillPieceDetails(fields)` fills multiple piece fields from a map
+- `blurField(label)` blurs the named piece field
+- `selectPieceFormat(pieceFormat)` chooses a value in the piece format select
+- `checkCreateItemCheckbox()` checks the Create item checkbox
+- `checkDisplayOnHoldingCheckbox()` toggles Display on holding checkbox
+- `checkDisplayToPublicCheckbox()` toggles Display to public checkbox
+- `verifyCheckboxPresent(checkBoxName, shouldExist, disabled)` asserts a checkbox's existence/disabled state
+- `verifyCheckboxState(checkBoxName, checked, {...})` asserts a checkbox checked state
+- `clickCreateNewholdingsForLocation()` opens the location modal to create a new holding, returns `SelectLocationModal`
+- `clickCancelButton()` cancels the edit piece form
+- `clickDeleteButton({isLastPiece, hasItem})` opens the delete piece modal, returns `DeletePieceModal`
+- `clickQuickReceiveButton({peiceReceived})` quick-receives the piece (confirms Keep Holdings)
+- `clickExpectButton(isSuccess)` clicks Expect and asserts the saved callout
+- `clickMarkLateButton(isSuccess)` clicks Mark late and asserts the saved callout
+- `clickUnreceivableButton(isSuccess)` clicks Unreceivable and asserts the saved callout
+- `clickSendClaimButton()` clicks Send claim, returns `SendClaimModal`
+- `clickDelayClaimButton()` clicks Delay claim, returns `DelayClaimModal`
+- `clickUnreceiveButton(isSuccess)` clicks Unreceive and asserts the unreceived callout
+- `clickSaveAndCloseButton({pieceSaved})` clicks Save & close and asserts the saved callout
+- `verifySaveAndCloseButtonState({disabled})` asserts the Save & close button's disabled state
+- `verifyActionsMenuState({disabled})` asserts the actions dropdown trigger's disabled state
+- `openActionsMenu()` opens the actions dropdown
+- `verifyActionsMenuOptionsStates(options)` asserts disabled/absent state for a list of actions-menu options
+- `checkAccordionsConditions(accordions)` asserts conditions on named accordions
+- `verifyMetadataAccordionState(isOpen)` asserts the metadata section's open state
+- `expandAccordion(label)` opens the named accordion and asserts it's open
+- `checkStatusLogContent(records)` asserts piece status-change-log rows (status, date, interval, updated by)
+- `verifyUnreceiveOptionState({disabled})` opens the actions menu and asserts the Unreceive option's disabled state
+- `clearSelectedLocation()` clear the location field
+- `clickLocationLookUpButton()` click the location lookup and wait for the Select location modal
+- `clickSaveAndCreateAnotherButton(isSuccess = true)` click Save and create another; if success, assert the piece-saved callout
+- `selectLocation(locationName)` choose a location in the location selection
+- `setBoundCheckbox(checked)` toggle the Bound checkbox
+- `verifyHoldingOptions(holdingNames = [])` open the holding selection and assert the option count and names

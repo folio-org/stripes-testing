@@ -1,0 +1,112 @@
+# `cypress/support/fragments/bulk-edit/bulk-edit-search-pane.js`
+
+Encapsulates the Bulk Edit search/identifier panel (left side pane for upload/query entry).
+
+Functions (100+):
+- `waitLoading()` wait for pane to load
+- `scrollInAreYouSureForm(direction)` / `verifyAreYouSureFormScrollableHorizontally()` / `verifyAreYouSureFormScrollableVertically()` scroll assertions
+- `scrollInMatchedAccordion(direction)` / `verifyPreviewOfRecordMatchedScrollableHorizontally()` / `verifyPreviewOfRecordMatchedScrollableVertically()` matched accordion scroll
+- `scrollInChangedAccordion(direction)` / `verifyPreviewOfRecordChangedScrollableHorizontally()` / `verifyPreviewOfRecordChangedScrollableVertically()` changed accordion scroll
+- `checkForUploading(fileName)` / `verifyRetrievingRecordsStatus(fileName)` / `progresBarIsAbsent()` upload status
+- `verifyNoPermissionWarning()` / `actionsIsAbsent()` / `actionsIsShown()` actions availability
+- `verifyPopulatedPreviewPage()` / `verifyPanesBeforeImport()` / `verifyBulkEditImage()` / `verifyBulkEditPaneItems()` / `verifyBulkEditPaneAfterRecordTypeSelected()` pane structure
+- `verifySetCriteriaPaneItems(query, logs)` / `verifySetCriteriaPaneElements()` / `verifySetCriteriaPaneSpecificTabs(...tabs)` / `verifySetCriteriaPaneSpecificTabsHidden(...tabs)` / `verifySpecificTabHighlighted(tab)` criteria pane
+- `verifyRecordTypesAccordion()` record types accordion content
+- `clickResetAllButton()` / `verifyResetAllButtonDisabled(isDisabled)` reset button
+- `verifyRecordIdentifierEmpty()` / `verifyRecordTypesEmpty()` / `verifySelectRecordIdentifierRequired(isRequired)` / `verifyToolTip()` state assertions
+- `verifyRecordIdentifiers(identifiers)` / `verifyRecordTypeIdentifiers(recordType)` identifier options
+- `verifyAfterChoosingIdentifier(identifier)` / `verifyDragNDropRecordTypeIdentifierArea(recordType, identifier)` post-selection state
+- `openIdentifierSearch()` / `openQuerySearch()` / `verifyQueryPaneInitialState()` / `openLogsSearch()` tab navigation
+- `recordTypesAccordionExpanded(expanded)` / `verifyQueryPane(selectedRadio)` / `verifySetCriteriaPaneExists()` / `verifySetCriteriaPaneFocused()` pane state
+- `verifyCsvViewPermission()` / `verifyUsersUpdatePermission()` / `verifyInAppViewPermission()` permissions
+- `verifyRecordIdentifierDisabled(disabled)` / `selectRecordIdentifier(value)` / `clickToBulkEditMainButton()` / `verifyDefaultFilterState()` / `verifyInputLabel(name)` identifier selection
+- `verifyUsersRadioAbsent()` / `checkUsersRadio()` / `usersRadioIsDisabled(isDisabled)` / `isUsersRadioChecked(checked)` / `checkItemsRadio()` / `itemsRadioIsDisabled(isDisabled)` / `isItemsRadioChecked(checked)` / `checkHoldingsRadio()` / `holdingsRadioIsDisabled(isDisabled)` / `isHoldingsRadioChecked(checked)` / `checkInstanceRadio()` / `instancesRadioIsDisabled(isDisabled)` / `isInstancesRadioChecked(checked)` / `verifyRadioHidden(name)` record type radio buttons
+- `uploadFile(fileName)` / `uploadRecentlyDownloadedFile(downloadedFile)` / `waitFileUploading()` / `verifyCsvUploadModal(filename)` / `verifyModalName(name)` file upload
+- `verifyMatchedResults(...values)` / `verifySpecificItemsMatched(...values)` / `errorsAccordionIsAbsent()` / `matchedAccordionIsAbsent(isAbsent)` results display
+- `verifyUserBarcodesResultAccordion()` accordion header verification
+- `verifyChangedResults(...values)` / `verifyNoChangesPreview()` / `verifyLocationChanges(rows, locationValue)` / `verifyChangesUnderColumns(columnName, value)` / `verifyExactChangesUnderColumns(columnName, value)` change preview
+- `verifyExactChangesUnderColumnsByRow(columnName, value, row)` / `verifyExactChangesUnderColumnsByRowInPreviewRecordsChanged(columnName, value, row)` / `verifyExactChangesUnderColumnsByRowInPreview(columnName, value, row)` row-level change assertions
+- `verifyExactChangesUnderColumnsByIdentifier(identifier, columnName, value)` / `verifyExactChangesInMultipleColumnsByIdentifierInAreYouSureForm(identifier, columnValues)` / `verifyExactChangesUnderColumnsByIdentifierInResultsAccordion(identifier, columnName, value)` / `verifyExactChangesInMultipleColumnsByIdentifierInResultsAccordion(identifier, columnValues)` / `verifyExactChangesUnderColumnsByIdentifierInChangesAccordion(identifier, columnName, value)` / `verifyExactChangesInMultipleColumnsByIdentifierInChangesAccordion(identifier, columnValues)` identifier-based change assertions
+- `verifyError(identifier, reasonMessage, status)` / `verifyErrorByIdentifier(identifier, reasonMessage, status)` / `verifyNonMatchedResults(identifier, reasonMessage)` / `verifyErrorLabel(errorsCount, warningsCount)` / `verifyErrorsAccordionIncludesNumberOfIdentifiers(expectedErrorsCount, arrayOfIdentifiers)` / `verifyVisibleErrors(allowedIdentifiers, errorTemplate, expectedCount)` error/warning assertions
+- `verifyShowWarningsCheckbox(isDisabled, isChecked)` / `clickShowWarningsCheckbox()` / `verifyReasonForError(errorText)` warnings
+- `verifyActionsAfterConductedCSVUploading(errors)` / `verifyActionsAfterConductedInAppUploading(errors, instance)` post-upload actions
+- `verifySearchColumnNameTextFieldExists()` / `verifySearchColumnNameTextFieldAbsent()` search column name field
+- `verifyUsersActionShowColumns()` / `verifyHoldingActionShowColumns()` / `verifyItemActionShowColumns()` / `verifyInstanceActionShowColumns()` / `verifyAllCheckboxesInShowColumnMenuAreDisabled()` / `verifyCheckboxesAbsent(...checkboxes)` / `verifyCheckboxesAbsentInActionsDropdownMenu()` Show Columns dropdown menu assertions
+- `verifyCheckedCheckboxesPresentInTheTable()` / `verifyColumnsInTableInExactOrder(expectedHeadersOrder)` / `verifyColumnsInAreYouSureFormInExactOrder(expectedHeadersOrder)` / `verifyActionsDropdownScrollable()` table column structure assertions
+- `changeShowColumnCheckbox(...names)` click each Show columns checkbox in the Actions dropdown (500 ms wait after each)
+- `changeShowColumnCheckboxIfNotYet(...names)` click each Show columns checkbox only if it is not checked yet
+- `uncheckShowColumnCheckbox(...names)` click each Show columns checkbox only if it is currently checked
+- `checkboxWithTextAbsent(text)` assert no checkbox in the Actions menu has the text
+- `clearSearchColumnNameTextfield()` clear the Search column name text field
+- `searchColumnName(text, valid = true)` type into Search column name and assert the matching/non-matching checkboxes
+- `searchColumnNameTextfieldAbsent()` assert the Search column name field and checkboxes are absent
+- `verifySearchColumnNameTextFieldInFocus()` click Search column name and assert it is focused
+- `clickBuildQueryButton()` wait, assert Build query is enabled and click it
+- `isBuildQueryButtonDisabled(isDisabled = true)` assert Build query disabled state
+- `isDragAndDropAreaDisabled(isDisabled)` assert the file button disabled state
+- `isSaveAndCloseButtonDisabled(isDisabled)` assert Save and close disabled state
+- `dragAndDropAreaExists(exists)` assert the drag and drop area visibility and its file-selection hint
+- `clickNextInChangedAccordion()` click Next in the Changed records accordion, wait 1 s
+- `clickPreviousInChangedAccordion()` click Previous in the Changed records accordion, wait 1 s
+- `clickNextPaginationButton()` click Next pagination, wait 1 s
+- `clickPreviousPaginationButton()` click Previous pagination, wait 1 s
+- `clickRecordTypesAccordion()` toggle the Record types accordion header
+- `clickViewLatestVersionInErrorsAccordionByIdentifier(identifier)` click View latest version in the Errors accordion row of the identifier
+- `getMultiColumnListCellsValues(cell)` return the values of the cell column across all rows
+- `getNumberMatchedRecordsFromPaneHeader()` return the number from the "records match" pane subtitle
+- `verifyAreYouSureColumnTitlesDoNotInclude(title, isNeedToScroll = false)` assert the Are you sure form has no column header (optionally scrolling right)
+- `verifyAreYouSureColumnTitlesInclude(title, isNeedToScroll = false)` assert the Are you sure form has the column header (optionally scrolling right)
+- `verifyBulkEditQueryPaneExists()` assert the bulk edit query pane exists
+- `verifyCellWithContentAbsentsInAreYouSureForm(...cellContent)` assert no cell with each content in the Are you sure form
+- `verifyCellWithContentAbsentsInChangesAccordion(...cellContent)` assert no cell with each content in the Changed accordion
+- `verifyCellWithContentAbsentsInMatchedAccordion(...cellContent)` assert no cell with each content in the Matched accordion
+- `verifyChangedColumnTitlesDoNotInclude(title, isNeedToScroll = false)` assert the Changed accordion has no column header (optionally scrolling right)
+- `verifyChangedColumnTitlesInclude(title)` assert the Changed accordion has the column header
+- `verifyCheckboxInActionsDropdownMenuChecked(name, isChecked = true)` assert a checkbox in the Actions dropdown checked state
+- `verifyCheckboxesInActionsDropdownMenuChecked(isChecked, ...names)` assert checked state for several Actions dropdown checkboxes
+- `verifyEmbeddedTableColumnHeadersInForm(tableType, formType, instanceIdentifier)` assert the headers of an embedded table (subjects, classifications, publications, electronicAccess) in the form
+- `verifyEmbeddedTableInForm(tableType, formType, identifier, expectedValues)` assert embedded table headers and the values in the identifier row
+- `verifyClassificationColumnHeadersInForm(formType, instanceIdentifier)` assert classification embedded table headers
+- `verifyClassificationTableInForm(formType, instanceIdentifier, classificationIdentifierTypeValue, classificationValue)` assert classification embedded table values
+- `verifyElectronicAccessColumnHeadersInForm(formType, instanceIdentifier)` assert electronic access embedded table headers
+- `verifyElectronicAccessElementByIndex(elementIndex, expectedText, miniRowCount = 1)` assert the text of an element in the electronic access dynamic table row
+- `verifyElectronicAccessTableInForm(formType, identifier, relationship, uri, linkText, materialsSpecified, publicNote)` assert electronic access embedded table values
+- `verifyPublicationColumnHeadersInForm(formType, instanceIdentifier)` assert publication embedded table headers
+- `verifyPublicationTableInForm(formType, instanceIdentifier, publisher, publisherRole, placeOfPublication, publicationDate)` assert publication embedded table values
+- `verifySubjectColumnHeadersInForm(formType, instanceIdentifier)` assert subject embedded table headers
+- `verifySubjectTableInForm(formType, instanceIdentifier, subjectHeadingValue, subjectValue, subjectTypeValue)` assert subject embedded table values
+- `verifyFileNameHeadLine(fileName)` assert the "Filename: <name>" headline in the bulk edit pane
+- `verifyFirstOptionRecordIdentifierDropdown(value)` assert the checked option text of the Record identifier dropdown
+- `verifyInstanceNoteColumns(instanceNoteColumnNames)` assert the instance note column names in the Actions dropdown
+- `verifyPaginationButtonStatesInChangedAccordion(previousDisabled, nextDisabled)` assert Previous/Next disabled states in the Changed accordion
+- `verifyPaginationButtonStatesInMatchedAccordion(previousDisabled, nextDisabled)` assert Previous/Next disabled states in the Matched accordion
+- `verifyPaginationDisplay(startNumber, endNumber)` assert the displayed pagination range in the preview accordion
+- `verifyPaginatorInAreYouSureForm(recordsNumber, isNextButtonDisabled = true)` assert paginator state (Previous disabled) and record count in the Are you sure form
+- `verifyPaginatorInChangedRecords(recordsNumber, isNextButtonDisabled = true)` assert paginator state and record count in the Changed accordion
+- `verifyPaginatorInErrorsAccordion(recordsNumber, isNextButtonDisabled = true)` assert paginator state and record count in the Errors accordion
+- `verifyPaginatorInMatchedRecords(recordsNumber, isNextButtonDisabled = true)` assert paginator state and record count in the Matched accordion
+- `verifyPaneRecordsChangedCount(value)` assert the Changed records count (accordion absent when 0)
+- `verifyPaneRecordsCount(value)` assert the Matched records count (accordion absent when 0)
+- `verifyPaneTitleFileName(fileName)` assert the pane titled "Bulk edit <fileName>"
+- `verifyQueryHeadLine(query)` assert the "Query: <query>" headline in the query pane
+- `verifyRecordsCountInBulkEditQueryPane(value)` assert "<value> records matched" in the query pane
+- `verifyRecordTypesAccordionCollapsed()` assert the Record types accordion is collapsed with no radios
+- `verifyRecordTypesSortedAlphabetically()` assert the record type labels are in alphabetical order
+- `verifyResultColumnTitles(title, isNeedToScroll = false)` assert the Matched accordion has the column header (optionally scrolling right)
+- `verifyResultColumnTitlesDoNotInclude(title)` assert the Matched accordion has no column header
+- `verifyResultColumnTitlesDoNotIncludeTitles(...titles)` assert the Matched accordion has none of the column headers
+- `verifyResultsUnderColumns(columnName, value)` assert a Matched accordion cell with the column and content
+- `verifyRowHasEmptyElectronicAccessInAreYouSureForm(identifier)` assert the identifier row has no embedded table in the Are you sure form
+- `verifyRowHasEmptyElectronicAccessInChangedAccordion(identifier)` assert the identifier row has no embedded table in the Changed accordion
+- `verifyRowHasEmptyElectronicAccessInMatchAccordion(identifier)` assert the identifier row has no embedded table in the Matched accordion
+- `verifySpinnerAbsent()` assert no spinner in the bulk edit pane
+- `waitForInterceptedRespose(allias, targetProperty, targetValue, maxRetries = 20)` retry waiting on an intercepted alias until the response property equals the value
+- `waitingFileDownload()` wait 3 s for the file download
+
+Named exports (besides the default export):
+- `ERROR_MESSAGES` object of expected bulk edit error/info texts. String keys: `EDIT_MARC_INSTANCE_NOTES_NOT_SUPPORTED`, `NO_CHANGE_REQUIRED`, `NO_CHANGE_IN_ADMINISTRATIVE_DATA_REQUIRED`, `NO_CHANGE_IN_MARC_FIELDS_REQUIRED`, `NO_CHANGE_INSTANCE_SUPPRESSED_RECORDS_UPDATED`, `NO_CHANGE_HOLDINGS_SUPPRESSED_ITEMS_UPDATED`, `NO_MATCH_FOUND`, `INCORRECT_TOKEN_NUMBER`, `FOLIO_SOURCE_NOT_SUPPORTED_BY_MARC_BULK_EDIT`, `OPTIMISTIC_LOCKING`, `DUPLICATE_ENTRY`, `DUPLICATES_ACROSS_TENANTS`, `SHADOW_RECORDS_CANNOT_BE_BULK_EDITED`, `MULTIPLE_MATCHES_FOR_IDENTIFIER`, `INVALID_MARC_RECORD`, `MISSING_SRS_RECORD`, `MULTIPLE_SRS_RECORDS_ASSOCIATED`, `ADMINISTRATIVE_NOTES_NOT_SUPPORTED_FOR_MARC`, `LINKED_DATA_SOURCE_NOT_SUPPORTED`, `DCB_USERS_CANNOT_BE_BULK_EDITED`. Function keys: `getInvalidStatusValueMessage(statusValue)`, `noteTypeNotFoundById(noteTypeId)`, `getUserAffiliationError(username, recordType, recordIdentifier, tenantId)`, `getUserPermissionError(username, recordType, recordIdentifier, tenantId)`
+- `getReasonForTenantNotAssociatedError(entityIdentifier, tenantId, propertyName)` build the "tenant not associated" error text
+- `userIdentifiers`, `holdingsIdentifiers`, `itemIdentifiers`, `instanceIdentifiers` arrays of record identifier dropdown option labels (e.g. `['Instance UUIDs', 'Instance HRIDs']`)
+- `ITEM_IDENTIFIERS` object `{ ITEM_BARCODES: 'Item barcodes' }`
+- `instanceNotesColumnNames` array of instance note column names
+- `subjectsTableHeaders`, `classificationsTableHeaders`, `publicationTableHeaders` arrays of embedded table column headers

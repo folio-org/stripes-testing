@@ -38,6 +38,7 @@ import InventoryActions from './inventoryActions';
 import InventoryInstance from './inventoryInstance';
 import InventoryInstances, { searchInstancesOptions } from './inventoryInstances';
 import InteractorsTools from '../../utils/interactorsTools';
+import ClassificationBrowseCapture from './search/classificationBrowseCapture';
 
 const ONE_SECOND = 1000;
 const searchAndFilterSection = Pane({ id: 'browse-inventory-filters-pane' });
@@ -111,7 +112,13 @@ const filterApplyButton = Button('Apply');
 const invalidDateErrorText = 'Please enter a valid year';
 const dateOrderErrorText = 'Start date is greater than end date';
 const clearIcon = Button({ icon: 'times-circle-solid' });
-const getSearchErrorText = (query) => `Search could not be processed for ${query}. Please check your query and try again.`;
+const searchAndFilterPane = Pane('Search & filter');
+const collapseSearchPaneButton = Button({
+  ariaLabelledby: 'collapse-filter-pane-button-tooltip-text',
+});
+const expandSearchPaneButton = Button({ ariaLabelledby: 'expand-filter-pane-button-tooltip-text' });
+const getSearchErrorText = (query) =>
+  `Search could not be processed for ${query}. Please check your query and try again.`;
 const anyBrowseResultList = MultiColumnList({ id: including('browse-results-list-') });
 const URI_CHAR_LIMIT = 8192;
 const uriCharLimitErrorText = `Search URI request character limit has been exceeded. The character limit is ${URI_CHAR_LIMIT}. Please revise your search and/or facet selections.`;
@@ -213,7 +220,8 @@ export default {
   getInstanceHRID,
   checkInstanceDetails,
   getAllSearchResults: () => MultiColumnList(),
-  getSearchResult: (row = 0, col = 0) => paneResultsSection.find(MultiColumnListCell({ row, columnIndex: col })),
+  getSearchResult: (row = 0, col = 0) =>
+    paneResultsSection.find(MultiColumnListCell({ row, columnIndex: col })),
   waitLoading: () => cy.expect([Form().find(inventorySearchAndFilter).exists()]),
   browseCallNumberIsAbsent: () => cy.expect(HTML('Browse call numbers').absent()),
   browseSubjectIsAbsent: () => cy.expect(HTML('Browse subjects').absent()),
@@ -589,7 +597,8 @@ export default {
     cy.expect(MultiColumnListCell({ content: including(value) }).exists());
   },
 
-  verifyContentNotExistInSearchResult: (cellContent) => cy.expect(MultiColumnListCell({ content: cellContent }).absent()),
+  verifyContentNotExistInSearchResult: (cellContent) =>
+    cy.expect(MultiColumnListCell({ content: cellContent }).absent()),
 
   getInstancesByIdentifierViaApi(identifier, limit = 100) {
     return cy
@@ -689,6 +698,7 @@ export default {
 
   clickListInventoryNextPaginationButton() {
     cy.do(listInventoryNextPagingButton.click());
+    cy.wait(1000);
   },
 
   checkListInventoryNextPaginationButtonEnabled() {
@@ -702,6 +712,11 @@ export default {
   clickListInventoryPreviousPaginationButton() {
     cy.do(listInventoryPreviousPagingButton.click());
   },
+
+  verifyListInventoryPreviousButtonDisabled: (isDisabled = true) =>
+    cy.expect(listInventoryPreviousPagingButton.has({ disabled: isDisabled })),
+  verifyListInventoryNextButtonDisabled: (isDisabled = true) =>
+    cy.expect(listInventoryNextPagingButton.has({ disabled: isDisabled })),
 
   checkContributorsColumResult(cellContent) {
     cy.expect(
@@ -959,6 +974,9 @@ export default {
   },
 
   browseSearch(searchValue) {
+    // records classification browse responses (no-op for other browse types) so tests can
+    // read the backend id used by the browse -> search redirect
+    ClassificationBrowseCapture.register();
     cy.do([browseSearchInputField.fillIn(searchValue), searchButton.click()]);
   },
 
@@ -1009,10 +1027,14 @@ export default {
   },
 
   verifySearchToggleButtonSelected: () => cy.expect(searchToggleButton.has({ default: false })),
-  verifySearchButtonDisabled: (isDisabled = true) => cy.expect(searchButton.has({ disabled: isDisabled })),
-  verifyResetAllButtonDisabled: (isDisabled = true) => cy.expect(resetAllBtn.has({ disabled: isDisabled })),
-  verifyPreviouseButtonDisabled: (isDisabled = true) => cy.expect(previousButton.has({ disabled: isDisabled })),
-  verifyNextButtonDisabled: (isDisabled = true) => cy.expect(nextButton.has({ disabled: isDisabled })),
+  verifySearchButtonDisabled: (isDisabled = true) =>
+    cy.expect(searchButton.has({ disabled: isDisabled })),
+  verifyResetAllButtonDisabled: (isDisabled = true) =>
+    cy.expect(resetAllBtn.has({ disabled: isDisabled })),
+  verifyPreviouseButtonDisabled: (isDisabled = true) =>
+    cy.expect(previousButton.has({ disabled: isDisabled })),
+  verifyNextButtonDisabled: (isDisabled = true) =>
+    cy.expect(nextButton.has({ disabled: isDisabled })),
 
   verifyBrowseInventorySearchResults({ records = [] } = {}) {
     cy.expect(inventorySearchResultsPane.exists());
@@ -1058,6 +1080,16 @@ export default {
         .find(MultiSelectOption(including(status)))
         .click(),
     ]);
+  },
+
+  // Expands the Item status facet and verifies the given option labels are listed, without
+  // selecting any of them
+  verifyItemStatusFacetOptionsExist(statuses) {
+    cy.do([
+      Button({ id: 'accordion-toggle-button-itemStatus' }).click(),
+      MultiSelect({ id: 'itemStatus-multiselect' }).open(),
+    ]);
+    cy.expect(statuses.map((status) => MultiSelectOption(including(status)).exists()));
   },
 
   selectBrowseOption(option) {
@@ -1188,20 +1220,57 @@ export default {
     );
   },
 
+  // The "Effective location (item)" options in a consortium can be shown with the tenant name:
+  // "Location name (Tenant name)(counter)"
+  verifyEcsLocationFilterOptionCount(
+    accordionName,
+    locationName,
+    locationTenantName,
+    expectedCount,
+  ) {
+    const multiSelect = paneFilterSection.find(Accordion(accordionName)).find(MultiSelect());
+    const escapedLocation = locationName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedTenant = locationTenantName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
+    cy.do(multiSelect.open());
+    cy.expect(
+      multiSelect
+        .find(
+          MultiSelectOption(
+            matching(new RegExp(`^${escapedLocation}(?: \\(${escapedTenant}\\))?\\(\\d+\\)$`)),
+          ),
+        )
+        .has({ totalRecords: expectedCount }),
+    );
+  },
+
   verifyMultiSelectFilterOptionCountGreaterOrEqual(accordionName, optionName, minCount) {
     const multiSelect = paneFilterSection.find(Accordion(accordionName)).find(MultiSelect());
     const escapedValue = optionName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
     cy.do(multiSelect.open());
-    cy.then(() => multiSelect
-      .find(MultiSelectOption(matching(new RegExp(`^${escapedValue}\\(\\d+\\)$`))))
-      .totalRecords()).then((actualCount) => {
-      expect(actualCount).to.be.at.least(minCount);
-    });
+    // Counters can still come from the facets response for the previous query - retry until refreshed
+    cy.recurse(
+      () =>
+        cy.then(() =>
+          multiSelect
+            .find(MultiSelectOption(matching(new RegExp(`^${escapedValue}\\(\\d+\\)$`))))
+            .totalRecords(),
+        ),
+      (actualCount) => actualCount >= minCount,
+      {
+        limit: 15,
+        delay: 1000,
+        timeout: 20_000,
+        log: (actualCount) =>
+          cy.log(`"${optionName}" counter: ${actualCount} (expected >= ${minCount})`),
+        error: `"${optionName}" counter in "${accordionName}" stayed below ${minCount}`,
+      },
+    );
   },
 
   verifyCheckboxInAccordion(accordionName, checkboxValue, isChecked = null) {
     cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).exists());
-    if (isChecked !== null) cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).has({ checked: isChecked }));
+    if (isChecked !== null)
+      cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).has({ checked: isChecked }));
   },
 
   verifyTextFieldInAccordion(accordionName, textFieldValue) {
@@ -1224,6 +1293,27 @@ export default {
     // wait for facet options to reload in all facets
     cy.wait(ONE_SECOND);
     cy.expect(checkbox.has({ checked: selected }));
+  },
+
+  // The instances search (clicking Search, changing/selecting a filter, or coming back to
+  // Search from a create/edit form or the Browse pane) re-fires GET /search/instances -
+  // except when the change removes the last search param entirely (e.g. Reset all,
+  // deselecting the only active filter), which triggers no request at all. That makes this
+  // unsafe to bake into a shared method used in both contexts - callers must register this
+  // themselves right before an action they know will add/change a param, then pass the
+  // returned alias to waitForInstancesSearchToLoad. A fresh alias is generated each call so a
+  // late-resolving earlier request can't be mistaken by cy.wait() for the one just triggered.
+  instancesSearchInterceptCount: 0,
+
+  interceptInstancesSearch() {
+    this.instancesSearchInterceptCount += 1;
+    const alias = `instancesSearch${this.instancesSearchInterceptCount}`;
+    cy.intercept('GET', '/search/instances?*').as(alias);
+    return alias;
+  },
+
+  waitForInstancesSearchToLoad(alias) {
+    cy.wait(`@${alias}`);
   },
 
   selectMultiSelectFilterOption(accordionName, optionName) {
@@ -1505,7 +1595,8 @@ export default {
   },
 
   verifyErrorMessageInTextField(textFieldInteractor, isError = true, errorText) {
-    if (isError) cy.expect(textFieldInteractor.has({ error: errorText, errorBorder: true, errorIcon: true }));
+    if (isError)
+      cy.expect(textFieldInteractor.has({ error: errorText, errorBorder: true, errorIcon: true }));
     else {
       cy.expect(
         textFieldInteractor.has({ error: undefined, errorBorder: false, errorIcon: false }),
@@ -1857,6 +1948,25 @@ export default {
     ]);
   },
 
+  clickApplyInDateFilter(dateAccordionName) {
+    cy.do(Accordion(dateAccordionName).find(filterApplyButton).click());
+  },
+
+  // "Start date is greater than end date" is shown in the accordion, the boxes are not highlighted
+  checkDateOrderErrorInDateFilter(dateAccordionName) {
+    this.verifyErrorMessageInAccordion(Accordion(dateAccordionName), dateOrderErrorText);
+  },
+
+  verifyNoErrorsForDateFilterFields(dateAccordionName) {
+    this.verifyErrorMessageInTextField(Accordion(dateAccordionName).find(dateFromField), false);
+    this.verifyErrorMessageInTextField(Accordion(dateAccordionName).find(dateToField), false);
+    cy.expect(Accordion(dateAccordionName).find(HTML(dateOrderErrorText)).absent());
+  },
+
+  verifySearchResultsNotEmpty() {
+    cy.expect(paneResultsSection.find(MultiColumnListRow({ index: 0 })).exists());
+  },
+
   checkErrorsForDateFilterFields(dateAccordionName, errorFrom, errorTo) {
     const fromField = Accordion(dateAccordionName).find(dateFromField);
     const toField = Accordion(dateAccordionName).find(dateToField);
@@ -1875,5 +1985,30 @@ export default {
         ),
       }).absent(),
     );
+  },
+
+  // Real mouse clicks (cypress-real-events), so the browser moves focus the way it does for a user
+  clickCollapseSearchPaneButton() {
+    cy.get('button[data-test-collapse-filter-pane-button]').realClick();
+  },
+
+  clickExpandSearchPaneButton() {
+    cy.get('button[data-test-expand-filter-pane-button]').realClick();
+  },
+
+  verifySearchPaneCollapsed() {
+    cy.expect([searchAndFilterPane.absent(), expandSearchPaneButton.exists()]);
+  },
+
+  verifySearchPaneExpanded() {
+    cy.expect([searchAndFilterPane.exists(), collapseSearchPaneButton.exists()]);
+  },
+
+  verifyCollapseSearchPaneButtonFocused() {
+    cy.expect(collapseSearchPaneButton.has({ focused: true }));
+  },
+
+  verifyExpandSearchPaneButtonFocused() {
+    cy.expect(expandSearchPaneButton.has({ focused: true }));
   },
 };

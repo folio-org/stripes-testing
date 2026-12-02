@@ -55,7 +55,6 @@ describe('MARC', () => {
       let field981Id;
       let indicator1Id;
       let indicator2Id;
-      let createdInstanceId;
 
       before('Create user and configure validation rules', () => {
         cy.getAdminToken();
@@ -180,10 +179,6 @@ describe('MARC', () => {
       after('Delete user and restore validation rules', () => {
         cy.getAdminToken();
         Users.deleteViaApi(testData.userProperties.userId);
-
-        if (createdInstanceId) {
-          InventoryInstance.deleteInstanceViaApi(createdInstanceId);
-        }
 
         // Restore Field 245 subfields to non-required
         if (subfieldAId) {

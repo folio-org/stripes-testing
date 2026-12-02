@@ -281,7 +281,7 @@ export const NOTE_TYPES = {
 
 export const REMOTE_STORAGE_PROVIDER_NAMES = {
   Dematic_EMS: 'Dematic EMS (API)',
-  DDEMATIC_STAGING_DIRECTOR: 'Dematic StagingDirector (TCP/IP)',
+  DEMATIC_TCP_IP: 'Dematic (TCP/IP)',
   CAIA_SOFT: 'CaiaSoft',
 };
 
@@ -1099,9 +1099,8 @@ export const EHOLDINGS_TITLE_HEADERS = [
   'Coverage Statement',
   'Managed Embargo',
   'Custom Embargo',
-  'Title Show To Patrons',
+  // MODEXPW-645 removed 'Title Show To Patrons' and renamed 'Url' to 'Title Url' (UI side: UIEH-1530)
   'Title Proxy',
-  'Url',
   'Title Access Status Type',
   'Custom Value 1',
   'Custom Value 2',
@@ -1963,3 +1962,36 @@ export const HOLDING_TABLE_CONTENT = {
 
 export const UUID_V4_PATTERN =
   '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}';
+
+export const MATCH_PROFILE_QUALIFIER_TYPES = {
+  BEGINS_WITH: 'BEGINS_WITH',
+  ENDS_WITH: 'ENDS_WITH',
+  CONTAINS: 'CONTAINS',
+};
+
+export const MATCH_PROFILE_STATIC_VALUE_TYPES = {
+  TEXT: 'Text',
+  NUMBER: 'Number',
+  DATE: 'Date',
+  DATE_RANGE: 'Date range',
+};
+
+export const ARIA_LABELS = {
+  SELECT_ALL: 'Select all',
+};
+
+export const GENERIC_FIELDS_LABELS = {
+  ADDRESS: 'Address',
+  CODE: 'Code',
+  CURRENCY: 'Currency',
+  NAME: 'Name',
+  DESCRIPTION: 'Description',
+  NOTE: 'Note',
+  PREFIX: 'Prefix',
+  STATUS: 'Status',
+  SUFFIX: 'Suffix',
+  TAGS: 'Tags',
+  TITLE: 'Title',
+  TYPE: 'Type',
+  VALUE: 'Value',
+};

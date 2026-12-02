@@ -30,7 +30,6 @@ describe('MARC', () => {
       let field700;
       let field700Id;
       let field980Id;
-      let createdInstanceId;
 
       before('Create user and configure validation rules', () => {
         cy.getAdminToken();
@@ -83,10 +82,6 @@ describe('MARC', () => {
       after('Delete user and restore validation rules', () => {
         cy.getAdminToken();
         Users.deleteViaApi(testData.userProperties.userId);
-
-        if (createdInstanceId) {
-          InventoryInstance.deleteInstanceViaApi(createdInstanceId);
-        }
 
         if (field700Id) {
           cy.getSpecificationFields(specId).then((resp) => {

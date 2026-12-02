@@ -4,6 +4,7 @@ import {
   Checkbox,
   Form,
   Label,
+  MultiSelect,
   NavListItem,
   Pane,
   TextField,
@@ -39,6 +40,10 @@ export default {
     } else {
       cy.do(userCustomFieldsCheckbox.uncheckIfSelected());
     }
+  },
+
+  selectCustomFieldPatronIdentifier(fieldName) {
+    cy.do(MultiSelect({ placeholder: 'None' }).choose(fieldName));
   },
 
   verifyCheckboxIsChecked(checkBoxId, alias) {
@@ -148,6 +153,24 @@ export default {
       .then((response) => {
         return response;
       });
+  },
+
+  deleteOtherSettingsViaApi(id) {
+    return cy.okapiRequest({
+      method: 'DELETE',
+      path: `circulation/settings/${id}`,
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode: false,
+    });
+  },
+
+  restoreOtherSettingsViaApi(settings) {
+    return cy.okapiRequest({
+      method: 'POST',
+      path: 'circulation/settings',
+      isDefaultSearchParamsRequired: false,
+      body: settings,
+    });
   },
 
   setOtherSettingsViaApi(params) {

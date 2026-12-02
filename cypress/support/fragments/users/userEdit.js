@@ -26,6 +26,7 @@ import {
   Selection,
   SelectionOption,
   MultiSelectOption,
+  MultiSelectMenu,
   Spinner,
   TextArea,
   TextField,
@@ -38,7 +39,7 @@ import SelectUser from '../check-out-actions/selectUser';
 import MultiColumnListHelper from '../multiColumnList';
 import TopMenu from '../topMenu';
 import defaultUser from './userDefaultObjects/defaultUser';
-import { CUSTOM_FIELD_TYPES, SORT_DIRECTIONS } from '../../constants';
+import { CUSTOM_FIELD_TYPES, SORT_DIRECTIONS, THE_LIST_CONTAINS_NO_ITEMS } from '../../constants';
 
 const rootPane = Pane('Edit');
 const userDetailsPane = Pane({ id: 'pane-userdetails' });
@@ -90,7 +91,7 @@ const addRolesButton = Button({ dataTestID: 'add-roles-button' });
 const unassignAllRolesButton = Button({ dataTestID: 'unassign-all-roles-button' });
 const selectRolesModal = Modal('Select user roles');
 const roleAssignmentFilter = selectRolesModal.find(
-  Accordion({ id: including('Role assigment status') }),
+  Accordion({ id: including('Role assignment status') }),
 );
 const selectAllCheckbox = Checkbox({ name: 'selected-selectAll' });
 const rolesPane = selectRolesModal.find(Pane('User roles'));
@@ -148,13 +149,12 @@ const recalculateExpirationDateButton = Button({ id: 'expirationDate-modal-recal
 const userTypeChangeModal = Modal({ id: 'userType_confirmation_modal' });
 const userTypeChangeModalText =
   "Making this change will update the user's affiliations and the permissions they are granted for those affiliations when clicking Save & close. This action cannot easily be reversed, you would need to manually update the user's affiliations and permissions to reverse the resulting changes. Would you like to proceed?";
-
-let totalRows;
 const readingRoomAccessList = readingRoomAccessAccordion.find(MultiColumnList());
 const readingRoomAccessOptionValues = {
   allowed: 'ALLOWED',
   'not allowed': 'NOT_ALLOWED',
 };
+const roleSelectionFilter = selectRolesModal.find(Accordion({ id: including('Selection status') }));
 
 const getReadingRoomAccessOptionValue = (optionValue) => {
   return readingRoomAccessOptionValues[`${optionValue}`.trim().toLowerCase()] || optionValue;
@@ -282,22 +282,27 @@ Cypress.Commands.add('getUserServicePoints', (userId) => {
 });
 
 // servicePointIds is array of ids
-const addServicePointsViaApi = (servicePointIds, userId, defaultServicePointId) => cy.okapiRequest({
-  method: 'POST',
-  path: 'service-points-users',
-  body: {
-    id: uuidv4(),
-    userId,
-    servicePointsIds: servicePointIds,
-    defaultServicePointId: defaultServicePointId || servicePointIds[0],
-  },
-  isDefaultSearchParamsRequired: false,
-});
+const addServicePointsViaApi = (servicePointIds, userId, defaultServicePointId) =>
+  cy.okapiRequest({
+    method: 'POST',
+    path: 'service-points-users',
+    body: {
+      id: uuidv4(),
+      userId,
+      servicePointsIds: servicePointIds,
+      defaultServicePointId: defaultServicePointId || servicePointIds[0],
+    },
+    isDefaultSearchParamsRequired: false,
+  });
 
 export default {
   roleAssignmentFilterOptions: {
     ASSIGNED: 'Assigned',
     UNASSIGNED: 'Unassigned',
+  },
+  roleSelectionFilterOptions: {
+    ASSIGNED: 'Selected',
+    UNASSIGNED: 'Unselected',
   },
   addServicePointsViaApi,
 
@@ -457,7 +462,87 @@ export default {
   },
 
   changePreferredContact(contact = 'Email') {
+    this.clearPreferredContact();
+
     cy.do(preferredContactSelect.choose(contact));
+  },
+
+  verifyPreferredContactRequired() {
+    cy.expect(preferredContactSelect.has({ label: including('Preferred contact*') }));
+  },
+
+  verifyPreferredContactSelected(contacts) {
+    cy.expect(preferredContactSelect.has({ selected: contacts }));
+  },
+
+  verifyPreferredContactRemoveIcons(contacts) {
+    contacts.forEach((contact) => {
+      cy.expect(
+        preferredContactSelect
+          .find(ValueChipRoot(contact))
+          .find(Button({ icon: 'times' }))
+          .exists(),
+      );
+    });
+  },
+
+  openPreferredContactDropdown() {
+    cy.do(preferredContactSelect.open());
+    this.verifyPreferredContactDropdownOpen();
+  },
+
+  closePreferredContactDropdown() {
+    cy.do(preferredContactSelect.close());
+  },
+
+  verifyPreferredContactDropdownOpen() {
+    cy.expect(preferredContactSelect.has({ open: true }));
+  },
+
+  // The dropdown must be open; with exact = true no other options may be listed
+  verifyPreferredContactOptions(options, { exact = true } = {}) {
+    options.forEach((option) => {
+      cy.expect(MultiSelectMenu().find(MultiSelectOption(option)).exists());
+    });
+    if (exact) cy.expect(MultiSelectMenu().has({ optionCount: options.length }));
+  },
+
+  // Unlike changePreferredContact(), keeps the dropdown open after selecting. With synthetic
+  // events (bare click, or mousemove/mousedown/mouseup/click) the open MultiSelection can later
+  // re-add the selected option on its own (e.g. "Mail, Mail"), so a real mouse click is used
+  clickPreferredContactOption(contact) {
+    cy.expect(MultiSelectMenu().find(MultiSelectOption(contact)).exists());
+    cy.contains('[class^=multiSelectMenu] [class^=multiSelectOption-]', contact).realClick();
+  },
+
+  setPreferredContacts(contacts) {
+    cy.do(preferredContactSelect.set(contacts));
+  },
+
+  removePreferredContact(contact) {
+    cy.do(
+      preferredContactSelect
+        .find(ValueChipRoot(contact))
+        .find(Button({ icon: 'times' }))
+        .click(),
+    );
+    cy.expect(preferredContactSelect.find(ValueChipRoot(contact)).absent());
+  },
+
+  // Moves focus out of "Preferred contact" so the field is marked as touched. A synthetic click
+  // doesn't move focus, so focus is moved explicitly
+  leavePreferredContactField() {
+    cy.do(phoneField.focus());
+  },
+
+  // The MultiSelect "error" filter expects the class to start with "feedbackError", but here it
+  // starts with "multiSelectError", so the message element is located inside the field instead
+  verifyPreferredContactError(error) {
+    cy.expect(
+      preferredContactSelect
+        .find(HTML({ className: including('feedbackError'), text: error }))
+        .exists(),
+    );
   },
 
   changeBarcode(barcode) {
@@ -474,6 +559,10 @@ export default {
 
   clearUsername() {
     cy.do(usernameField.clear());
+  },
+
+  clearPreferredContact() {
+    cy.do(preferredContactSelect.clear());
   },
 
   verifyUsernameAlreadyExistsError() {
@@ -838,7 +927,8 @@ export default {
     return cy.wait('@createUser', { timeout: 80_000 }).then(({ response }) => response.body.id);
   },
 
-  addServicePointViaApi: (servicePointId, userId, defaultServicePointId) => addServicePointsViaApi([servicePointId], userId, defaultServicePointId),
+  addServicePointViaApi: (servicePointId, userId, defaultServicePointId) =>
+    addServicePointsViaApi([servicePointId], userId, defaultServicePointId),
 
   // we can remove the service point if it is not Preference
   changeServicePointPreference: (userName = defaultUser.defaultUiPatron.body.userName) => {
@@ -855,33 +945,34 @@ export default {
     ]);
   },
 
-  changeServicePointPreferenceViaApi: (userId, servicePointIds, defaultServicePointId = null) => cy
-    .okapiRequest({
-      method: 'GET',
-      path: `service-points-users?query="userId"="${userId}"`,
-      isDefaultSearchParamsRequired: false,
-      failOnStatusCode: false,
-    })
-    .then((servicePointsUsers) => {
-      if (servicePointsUsers.body.servicePointsUsers.length === 0) {
-        return;
-      }
-      cy.okapiRequest({
-        method: 'PUT',
-        path: `service-points-users/${servicePointsUsers.body.servicePointsUsers[0].id}`,
-        body: {
-          userId,
-          servicePointsIds: [
-            ...new Set([
-              ...servicePointsUsers.body.servicePointsUsers[0].servicePointsIds,
-              ...servicePointIds,
-            ]),
-          ],
-          defaultServicePointId,
-        },
+  changeServicePointPreferenceViaApi: (userId, servicePointIds, defaultServicePointId = null) =>
+    cy
+      .okapiRequest({
+        method: 'GET',
+        path: `service-points-users?query="userId"="${userId}"`,
         isDefaultSearchParamsRequired: false,
-      });
-    }),
+        failOnStatusCode: false,
+      })
+      .then((servicePointsUsers) => {
+        if (servicePointsUsers.body.servicePointsUsers.length === 0) {
+          return;
+        }
+        cy.okapiRequest({
+          method: 'PUT',
+          path: `service-points-users/${servicePointsUsers.body.servicePointsUsers[0].id}`,
+          body: {
+            userId,
+            servicePointsIds: [
+              ...new Set([
+                ...servicePointsUsers.body.servicePointsUsers[0].servicePointsIds,
+                ...servicePointIds,
+              ]),
+            ],
+            defaultServicePointId,
+          },
+          isDefaultSearchParamsRequired: false,
+        });
+      }),
 
   addProfilePictureViaApi(userId, url) {
     return cy
@@ -958,6 +1049,10 @@ export default {
         expect(rowCount).to.equal(totalRows);
       });
     });
+  },
+
+  verifyNoAddressesFound() {
+    cy.expect(HTML(including('No addresses found')).exists());
   },
 
   addAddress(type = 'Home') {
@@ -1086,7 +1181,9 @@ export default {
   },
 
   verifyUserInformation: (allContentToCheck) => {
-    return allContentToCheck.forEach((contentToCheck) => cy.expect(Section({ id: 'editUserInfo' }, including(contentToCheck)).exists()));
+    return allContentToCheck.forEach((contentToCheck) =>
+      cy.expect(Section({ id: 'editUserInfo' }, including(contentToCheck)).exists()),
+    );
   },
 
   verifyTextFieldPresented(fieldData) {
@@ -1393,6 +1490,18 @@ export default {
     ]);
   },
 
+  verifyResetPasswordEmailSentTo(email) {
+    cy.expect([
+      resetPasswordModal.has({ content: including('A reset password link was sent to:') }),
+      resetPasswordModal.has({ content: including(email) }),
+    ]);
+  },
+
+  closeResetPasswordModal() {
+    cy.do(resetPasswordModal.dismiss());
+    cy.expect(resetPasswordModal.absent());
+  },
+
   verifyResetLink(expectedLink) {
     cy.expect(resetPasswordInput.has({ value: expectedLink }));
   },
@@ -1560,6 +1669,67 @@ export default {
     const targetOption = roleAssignmentFilter.find(Checkbox(option));
     cy.do(targetOption.click());
     this.verifyRoleAssignmentFilterOptionInModal(option, { isChecked });
+  },
+
+  verifyRoleSelectionFilterOptionInModal(option, { isChecked = false } = {}) {
+    const targetOption = roleSelectionFilter.find(Checkbox(option));
+    cy.expect(targetOption.has({ checked: isChecked }));
+  },
+
+  selectRoleSelectionFilterOptionInModal(option, { isChecked = true } = {}) {
+    const targetOption = roleSelectionFilter.find(Checkbox(option));
+    if (isChecked) cy.do(targetOption.checkIfNotSelected());
+    else cy.do(targetOption.uncheckIfSelected());
+    this.verifyRoleSelectionFilterOptionInModal(option, { isChecked });
+  },
+
+  toggleRoleSelectionFilterAccordion(isOpen) {
+    cy.do(roleSelectionFilter.clickHeader());
+    cy.expect(roleSelectionFilter.has({ open: isOpen }));
+  },
+
+  resetRoleSelectionFilterInModal() {
+    cy.do(roleSelectionFilter.find(Button({ icon: 'times-circle-solid' })).click());
+    Object.values(this.roleSelectionFilterOptions).forEach((option) => {
+      this.verifyRoleSelectionFilterOptionInModal(option, { isChecked: false });
+    });
+  },
+
+  clickResetAllInRolesModal() {
+    cy.do(selectRolesModal.find(resetAllButton).click());
+  },
+
+  // With no count given, just checks the "N roles found" text is in sync with the actual number
+  // of rendered rows (useful when the exact total isn't known/controlled by the test). A short
+  // wait is needed first since this reads values directly instead of using a retryable .has()
+  // assertion.
+  verifyRolesFoundCountInModal(count) {
+    if (count === undefined) {
+      cy.wait(1500);
+      cy.then(() => rolesPane.subtitle()).then((subtitleText) => {
+        const foundCount = Number(subtitleText.match(/\d+/)[0]);
+        this.checkRolesCountInModal(foundCount);
+        if (count === 0)
+          cy.expect(selectRolesModal.find(HTML(THE_LIST_CONTAINS_NO_ITEMS)).exists());
+      });
+      return;
+    }
+
+    cy.expect(rolesPane.has({ subtitle: including(`${count} roles found`) }));
+    this.checkRolesCountInModal(count);
+    if (count === 0) cy.expect(selectRolesModal.find(HTML(THE_LIST_CONTAINS_NO_ITEMS)).exists());
+  },
+
+  verifyRoleStatusInModal(roleName, expectedStatus) {
+    const targetRow = selectRolesModal.find(
+      MultiColumnListRow({
+        innerText: matching(new RegExp(`^${roleName}\\n`)),
+        isContainer: false,
+      }),
+    );
+    cy.expect(
+      targetRow.find(MultiColumnListCell({ column: 'Status' })).has({ content: expectedStatus }),
+    );
   },
 
   selectRoleInModal(roleName, isSelected = true, { searchRole = true } = {}) {
@@ -1763,6 +1933,30 @@ export default {
     cy.wait(1000);
   },
 
+  searchAndSelectSponsorUser(username) {
+    cy.do(selectUserModal.find(TextField({ name: 'query' })).fillIn(username));
+    cy.do(selectUserModal.find(Button('Search')).click());
+    cy.wait(1000);
+    cy.do(MultiColumnListCell({ row: 0, content: username }).click());
+    cy.wait(2000);
+  },
+
+  verifyNewProxySponsorCardExists(username) {
+    cy.expect(ProxyUser(including(username)).exists());
+  },
+
+  setAndVerifyProxySponsorCardDropdownValues(username) {
+    const card = ProxyUser(including(username));
+    cy.do(card.find(Select('Proxy can request for sponsor')).choose('No'));
+    cy.do(card.find(Select('Notifications sent to')).choose('Proxy'));
+    cy.do(card.find(Select('Relationship Status')).choose('Inactive'));
+    cy.expect([
+      card.find(Select('Proxy can request for sponsor')).has({ checkedOptionText: 'No' }),
+      card.find(Select('Notifications sent to')).has({ checkedOptionText: 'Proxy' }),
+      card.find(Select('Relationship Status')).has({ checkedOptionText: 'Inactive' }),
+    ]);
+  },
+
   verifyInvalidModal(type) {
     const modalTitle = `Invalid ${type}`;
     const pluralType = type.toLowerCase() === 'proxy' ? 'proxies' : `${type.toLowerCase()}s`;
@@ -1794,7 +1988,11 @@ export default {
   },
 
   setExpirationDate() {
-    cy.do(setExpirationDateButton.click());
+    cy.get('body').then(($body) => {
+      if ($body.find('button:contains("Set")').length > 0) {
+        cy.do(setExpirationDateButton.click());
+      }
+    });
   },
 
   closeKeycloakModalIfExists() {
@@ -2089,5 +2287,43 @@ export default {
     // Fourth row
     const _usernameField = row(3).find(usernameField);
     cy.expect([username ? _usernameField.has({ value: username }) : _usernameField.exists()]);
+  },
+
+  expandAccordion(accordionLabel) {
+    const accordion = getAccordionByLabel(accordionLabel);
+    cy.do(accordion.clickHeader());
+    cy.expect(accordion.has({ open: true }));
+  },
+
+  chooseCustomFieldMultiSelectOption(accordionLabel, fieldLabel, optionValue) {
+    cy.do(
+      getAccordionByLabel(accordionLabel)
+        .find(MultiSelect({ label: including(fieldLabel) }))
+        .choose(optionValue),
+    );
+  },
+
+  clearCustomFieldMultiSelect(accordionLabel, fieldLabel, option) {
+    cy.do(
+      getAccordionByLabel(accordionLabel)
+        .find(MultiSelect({ label: including(fieldLabel) }))
+        .remove(option),
+    );
+  },
+
+  verifyMultiSelectCustomFieldError(accordionLabel, fieldLabel, errorMessage) {
+    cy.expect(
+      getAccordionByLabel(accordionLabel)
+        .find(MultiSelect({ label: including(fieldLabel) }))
+        .has({ error: errorMessage }),
+    );
+  },
+
+  verifyMultiSelectCustomFieldNoError(accordionLabel, fieldLabel) {
+    cy.expect(
+      getAccordionByLabel(accordionLabel)
+        .find(MultiSelect({ label: including(fieldLabel) }))
+        .has({ error: '' }),
+    );
   },
 };

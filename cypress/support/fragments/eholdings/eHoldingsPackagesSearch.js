@@ -1,20 +1,29 @@
 import {
   Accordion,
   RadioButton,
+  Selection,
+  SelectionList,
+  SelectionOption,
   TextField,
   Button,
   Checkbox,
+  List,
   ListItem,
   MultiSelect,
   MultiSelectOption,
   including,
   Section,
   Select,
+  HTML,
+  or,
 } from '../../../../interactors';
 import eHoldingsPackages from './eHoldingsPackages';
 
 const contentTypeAccordion = Accordion({ id: 'filter-packages-type' });
-const selectionStatusAccordion = Accordion({ id: 'filter-packages-selected' });
+// UIEH-1528: selection status + visibility, rendered as a Selection dropdown
+const selectionStatusAccordion = Accordion({ id: 'filter-packages-selectedVisibilityStatus' });
+const selectionStatusSelection = selectionStatusAccordion.find(Selection());
+const packageAccessAccordion = Accordion('Package access');
 const tagsAccordion = Accordion({ id: 'accordionTagFilter' });
 const byTagCheckbox = Checkbox('Search by tags only');
 const accessStatusTypesAccordion = Accordion('Access status types');
@@ -31,23 +40,80 @@ export default {
     cy.do(contentTypeAccordion.clickHeader());
     cy.expect(contentTypeAccordion.find(Select()).has({ optionsText: options }));
   },
-  selectContentType: (type) => {
+  selectContentType(type) {
     cy.do(contentTypeAccordion.find(Select()).choose(type));
+    this.verifyContentTypeSelected(type);
     eHoldingsPackages.waitLoading();
   },
+  verifyContentTypeSelected: (type) => {
+    cy.expect(contentTypeAccordion.find(Select()).has({ checkedOptionText: type }));
+  },
+  toggleContentTypeAccordion: () => {
+    cy.do(contentTypeAccordion.clickHeader());
+  },
+  verifyContentTypeAccordionOpen: (isOpen = true) => {
+    cy.expect(contentTypeAccordion.has({ open: isOpen }));
+  },
+  resetContentTypeFilter: () => {
+    cy.do(contentTypeAccordion.find(Button({ icon: 'times-circle-solid' })).click());
+    eHoldingsPackages.waitLoading();
+  },
+  // Waits for the filtered search request: the previous results stay rendered until it returns,
+  // so reading the list right after choose() can pick a package that is not in the filtered results
   bySelectionStatus: (selectionStatus) => {
+    cy.intercept('GET', /\/eholdings\/packages\?/).as('getFilteredPackages');
     cy.do(selectionStatusAccordion.clickHeader());
-    cy.do(selectionStatusAccordion.find(RadioButton(selectionStatus)).click());
+    cy.do(selectionStatusSelection.choose(selectionStatus));
+    cy.wait('@getFilteredPackages');
     eHoldingsPackages.waitLoading();
   },
   // Opens the accordion, checks the given options, then closes it again so a following
   // bySelectionStatus() call (which always toggles the header open) still works as expected
   verifySelectionStatusOptions: (options) => {
     cy.do(selectionStatusAccordion.clickHeader());
+    cy.do(selectionStatusSelection.open());
     options.forEach((option) => {
-      cy.expect(selectionStatusAccordion.find(RadioButton(option)).exists());
+      cy.expect(SelectionList().find(SelectionOption(option)).exists());
     });
+    cy.do(selectionStatusSelection.toggle());
     cy.do(selectionStatusAccordion.clickHeader());
+  },
+  resetSelectionStatusFilter: () => {
+    cy.do(selectionStatusAccordion.find(Button({ icon: 'times-circle-solid' })).click());
+    eHoldingsPackages.waitLoading();
+  },
+  verifySelectionStatusSelected: (status) => {
+    cy.expect(selectionStatusSelection.has({ singleValue: status }));
+  },
+  toggleSelectionStatusAccordion: () => {
+    cy.do(selectionStatusAccordion.clickHeader());
+  },
+  verifySelectionStatusAccordionOpen: (isOpen = true) => {
+    cy.expect(selectionStatusAccordion.has({ open: isOpen }));
+  },
+  byPackageAccess: (access) => {
+    cy.do(packageAccessAccordion.clickHeader());
+    cy.do(packageAccessAccordion.find(RadioButton(access)).click());
+    eHoldingsPackages.waitLoading();
+  },
+  verifyPackageAccessOptions: (options) => {
+    cy.do(packageAccessAccordion.clickHeader());
+    options.forEach((option) => {
+      cy.expect(packageAccessAccordion.find(RadioButton(option)).exists());
+    });
+  },
+  resetPackageAccessFilter: () => {
+    cy.do(packageAccessAccordion.find(Button({ icon: 'times-circle-solid' })).click());
+    eHoldingsPackages.waitLoading();
+  },
+  verifyPackageAccessSelected: (access) => {
+    cy.expect(packageAccessAccordion.find(RadioButton(access)).has({ checked: true }));
+  },
+  togglePackageAccessAccordion: () => {
+    cy.do(packageAccessAccordion.clickHeader());
+  },
+  verifyPackageAccessAccordionOpen: (isOpen = true) => {
+    cy.expect(packageAccessAccordion.has({ open: isOpen }));
   },
   byName(name = '*') {
     cy.do(TextField({ id: 'eholdings-search' }).fillIn(name));
@@ -56,18 +122,22 @@ export default {
   },
   byTag: (specialTag) => {
     cy.do(tagsAccordion.clickHeader());
-    cy.do(tagsAccordion.find(byTagCheckbox).click());
+    cy.do(tagsAccordion.find(byTagCheckbox).checkIfNotSelected());
+    cy.wait(100);
+    cy.do(tagsAccordion.find(byTagCheckbox).checkIfNotSelected());
     cy.do(tagsAccordion.find(MultiSelect()).filter(specialTag));
     cy.do(tagsAccordion.find(MultiSelectOption(specialTag)).click());
     eHoldingsPackages.waitLoading();
   },
-  verifyTagAbsent(specialTag) {
-    cy.do([
-      tagsAccordion.clickHeader(),
-      tagsAccordion.find(byTagCheckbox).click(),
-      tagsAccordion.find(byTagCheckbox).click(),
-      tagsAccordion.find(Button({ ariaLabel: 'open menu' })).click(),
-    ]);
+  // the Tags accordion state is shared by the Providers/Packages/Titles tabs,
+  // so pass openAccordion = false when it was already opened on another tab
+  verifyTagAbsent(specialTag, openAccordion = true) {
+    if (openAccordion) cy.do(tagsAccordion.clickHeader());
+    cy.expect(tagsAccordion.has({ open: true }));
+    cy.do(tagsAccordion.find(byTagCheckbox).checkIfNotSelected());
+    cy.wait(100);
+    cy.do(tagsAccordion.find(byTagCheckbox).checkIfNotSelected());
+    cy.do(tagsAccordion.find(Button({ ariaLabel: 'open menu' })).click());
     cy.expect(tagsAccordion.find(MultiSelectOption(including(specialTag))).absent());
   },
   resetTagFilter: () => {
@@ -89,11 +159,16 @@ export default {
   },
 
   checkResultsListShown: (isShown = true) => {
-    const result = resultSection.find(
-      ListItem({ className: including('list-item-'), index: 0 }).find(Button()),
-    );
-    if (isShown) cy.expect(result.exists());
-    else cy.expect(result.absent());
+    const result = resultSection.find(ListItem({ className: including('list-item-'), index: 0 }));
+    if (isShown) cy.expect(result.find(Button()).exists());
+    else {
+      cy.expect([
+        result.absent(),
+        resultSection
+          .find(HTML(or('No packages found.', 'Enter a query to show search results.')))
+          .exists(),
+      ]);
+    }
   },
 
   selectAccessStatusType(accessStatusType) {
@@ -101,10 +176,7 @@ export default {
   },
 
   verifyResultsCount(expectedCount) {
-    cy.expect([
-      ListItem({ className: including('list-item-'), index: expectedCount - 1 }).exists(),
-      ListItem({ className: including('list-item-'), index: expectedCount }).absent(),
-    ]);
+    cy.expect(resultSection.find(List()).has({ count: expectedCount }));
   },
 
   verifyTagPresentInFilter(tagValue, openDropdown = true) {

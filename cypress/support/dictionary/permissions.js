@@ -579,6 +579,10 @@ export default {
     internal: 'ui-circulation.settings.notice-policies',
     gui: 'Settings (Circulation): Can create, edit and remove notice policies',
   },
+  uiCirculationSettingsViewNoticePolicies: {
+    internal: 'ui-circulation.settings.view-notice-policies',
+    gui: 'Settings (Circulation): Can view notice policies',
+  },
   uiCirculationSettingsOtherSettings: {
     internal: 'ui-circulation.settings.other-settings',
     gui: 'Settings (Circulation): Can create, edit and remove other settings',
@@ -833,6 +837,10 @@ export default {
   dataExportUploadExportDownloadFileViewLogs: {
     internal: 'ui-data-export.edit',
     gui: 'Data export: Can upload files, export, download files and view logs',
+  },
+  dataExportEnableApp: {
+    internal: 'module.data-export.enabled',
+    gui: 'Module Data-Export Enabled',
   },
   // TODO: move to capability when it will be implemented
   consortiaCentralAll: {

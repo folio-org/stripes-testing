@@ -5,6 +5,7 @@ import {
   KeyValue,
   Link,
   MetaSection,
+  MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
   Pane,
@@ -12,9 +13,15 @@ import {
   Section,
   including,
 } from '../../../../interactors';
-import { DEFAULT_WAIT_TIME, RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS } from '../../constants';
+import {
+  DEFAULT_WAIT_TIME,
+  INVOICE_LEVEL_ADJUSTMENTS_COLUMNS,
+  RELATED_INVOICE_LINES_TABLE_COLUMN_HEADERS,
+  THE_LIST_CONTAINS_NO_ITEMS,
+} from '../../constants';
 import FundDetails from '../finance/funds/fundDetails';
 import TransactionDetails from '../finance/transactions/transactionDetails';
+import TagsPane from '../tagsPane';
 import InvoiceLineEditForm from './invoiceLineEditForm';
 import DeleteInvoiceLineModal from './modal/deleteInvoiceLineModal';
 
@@ -26,6 +33,10 @@ const invoiceLineDetailsPaneHeader = PaneHeader({ id: 'paneHeaderpane-invoiceLin
 const actionsButton = Button('Actions');
 const editButton = Button('Edit');
 const deleteButton = Button('Delete');
+const versionHistoryButton = Button({ icon: 'clock' });
+
+const versionViewPaneHeader = PaneHeader({ id: 'paneHeaderinvoice-line-version-view' });
+const versionHistoryPane = Section({ id: 'versions-history-pane-invoice-line-pane' });
 
 // invoice lines details information
 const informationSection = invoiceLineDetailsPane.find(Section({ id: 'invoiceLineInformation' }));
@@ -33,6 +44,7 @@ const fundDistributionsSection = invoiceLineDetailsPane.find(
   Section({ id: 'invoiceLineFundDistribution' }),
 );
 
+const adjustmentsSection = invoiceLineDetailsPane.find(Section({ id: 'invoiceLineAdjustments' }));
 const relatedInvoiceLinesSection = invoiceLineDetailsPane.find(
   Section({ id: 'otherRelatedInvoiceLines' }),
 );
@@ -45,6 +57,25 @@ export default {
   waitLoading(ms = DEFAULT_WAIT_TIME) {
     cy.wait(ms);
     cy.expect(invoiceLineDetailsPaneHeader.exists());
+  },
+  openTagsPane() {
+    TagsPane.openTagsPane(invoiceLineDetailsPane);
+  },
+  verifyTagsCount(count) {
+    TagsPane.verifyTagsCount(invoiceLineDetailsPane, count);
+  },
+  openVersionHistory() {
+    cy.do(invoiceLineDetailsPaneHeader.find(versionHistoryButton).click());
+    cy.wait(2000);
+    cy.expect(versionHistoryPane.exists());
+    cy.wait(1000);
+  },
+  checkVersionHistoryModeControls() {
+    cy.expect([
+      versionViewPaneHeader.find(actionsButton).absent(),
+      versionViewPaneHeader.find(versionHistoryButton).has({ disabled: true }),
+      versionViewPaneHeader.find(Button({ id: 'clickable-show-tags' })).has({ disabled: true }),
+    ]);
   },
   openInvoiceLineEditForm() {
     cy.do([invoiceLineDetailsPaneHeader.find(actionsButton).click(), editButton.click()]);
@@ -62,7 +93,13 @@ export default {
 
     cy.do([polNumberLink.perform((el) => el.removeAttribute('target')), polNumberLink.click()]);
   },
-  checkInvoiceLineDetails({ title, subtitle, invoiceLineInformation = [], checkboxes = [] } = {}) {
+  checkInvoiceLineDetails({
+    title,
+    subtitle,
+    invoiceLineInformation = [],
+    checkboxes = [],
+    adjustments,
+  } = {}) {
     if (title) {
       cy.expect(invoiceLineDetailsPane.has({ title: `View invoice line - ${title}` }));
     }
@@ -77,6 +114,58 @@ export default {
     checkboxes.forEach(({ locator, conditions }) => {
       cy.expect(informationSection.find(Checkbox(locator)).has(conditions));
     });
+    if (adjustments) {
+      this.checkAdjustmentsTableContent(adjustments);
+    }
+  },
+  checkAdjustmentColumnItem(rowIndex, columnName, value) {
+    cy.expect(
+      adjustmentsSection
+        .find(MultiColumnListCell({ row: rowIndex, column: columnName }))
+        .has({ content: including(value) }),
+    );
+  },
+  checkAdjustmentsTableContent(records = []) {
+    records.forEach((record, index) => {
+      if (record.description) {
+        this.checkAdjustmentColumnItem(
+          index,
+          INVOICE_LEVEL_ADJUSTMENTS_COLUMNS.DESCRIPTION,
+          record.description,
+        );
+      }
+
+      if (record.value) {
+        this.checkAdjustmentColumnItem(
+          index,
+          INVOICE_LEVEL_ADJUSTMENTS_COLUMNS.VALUE,
+          record.value,
+        );
+      }
+
+      if (record.prorate) {
+        this.checkAdjustmentColumnItem(
+          index,
+          INVOICE_LEVEL_ADJUSTMENTS_COLUMNS.PRORATE,
+          record.prorate,
+        );
+      }
+
+      if (record.relationToTotal) {
+        this.checkAdjustmentColumnItem(
+          index,
+          INVOICE_LEVEL_ADJUSTMENTS_COLUMNS.RELATION_TO_TOTAL,
+          record.relationToTotal,
+        );
+      }
+    });
+
+    if (!records.length) {
+      cy.expect(adjustmentsSection.has({ text: including(THE_LIST_CONTAINS_NO_ITEMS) }));
+    }
+  },
+  checkAdjustmentsCount(count) {
+    cy.expect(adjustmentsSection.find(MultiColumnList()).has({ rowCount: count }));
   },
   checkRelatedInvoiceLineColumnItem(rowIndex, columnName, value) {
     cy.expect(
@@ -265,13 +354,6 @@ export default {
   checkFundListIsEmpty: () => {
     cy.expect(
       Section({ id: 'invoiceLineFundDistribution' })
-        .find(HTML(including('The list contains no items')))
-        .exists(),
-    );
-  },
-  checkAdjustmentsListIsEmpty: () => {
-    cy.expect(
-      Section({ id: 'invoiceLineAdjustments' })
         .find(HTML(including('The list contains no items')))
         .exists(),
     );

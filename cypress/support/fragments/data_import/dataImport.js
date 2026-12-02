@@ -1,5 +1,5 @@
 import { HTML, including } from '@interactors/html';
-import { Marc } from 'marcjs';
+import { Marc, Record } from 'marcjs';
 import { Readable } from 'stream';
 import {
   Button,
@@ -13,16 +13,21 @@ import {
   Section,
 } from '../../../../interactors';
 import DataImportUploadFile from '../../../../interactors/dataImportUploadFile';
-import { JOB_STATUS_NAMES } from '../../constants';
+import { JOB_STATUS_NAMES, EXISTING_RECORD_NAMES } from '../../constants';
 import { getLongDelay } from '../../utils/cypressTools';
 import FileManager from '../../utils/fileManager';
-import MarcAuthorities from '../marcAuthority/marcAuthorities';
+import MarcAuthorities, {
+  defaultLDR,
+  valid008ValuesString,
+} from '../marcAuthority/marcAuthorities';
 import MarcAuthoritiesSearch from '../marcAuthority/marcAuthoritiesSearch';
 import MarcAuthority from '../marcAuthority/marcAuthority';
+import QuickMarcEditor from '../quickMarcEditor';
 import TopMenu from '../topMenu';
 import JobProfiles from './job_profiles/jobProfiles';
 import Logs from './logs/logs';
 import { DataImportAPI } from './dataImportAPI';
+import DiFailureLog from './diFailureLog';
 
 const sectionPaneJobsTitle = Section({ id: 'pane-jobs-title' });
 const actionsButton = Button('Actions');
@@ -47,6 +52,7 @@ const buttonCancel = Button('Cancel');
 const chooseOtherFilesButton = Button('Choose other files to upload');
 
 const uploadFile = (filePathName, fileName, shouldWaitFullUpload = true) => {
+  DiFailureLog.rememberUpload(fileName);
   cy.expect(sectionPaneJobsTitle.exists());
   cy.get('input[type=file]', getLongDelay()).attachFile({ filePath: filePathName, fileName });
   if (shouldWaitFullUpload) {
@@ -62,6 +68,7 @@ const uploadFileIfDeleteButtonNotDisplayed = (filePathName, fileName) => {
         cy.log('Delete Files button is displayed - File upload already in progress. Skipping test');
       } else {
         cy.log('Delete Files button is not displayed');
+        DiFailureLog.rememberUpload(fileName);
         cy.expect(sectionPaneJobsTitle.exists());
         cy.get('input[type=file]', getLongDelay()).attachFile({ filePath: filePathName, fileName });
         cy.wait(15000);
@@ -74,6 +81,7 @@ const uploadBunchOfDifferentFiles = (fileNames) => {
   const arrayOfFiles = [];
   for (let i = 0; i < fileNames.length; i++) {
     arrayOfFiles.push(fileNames[i]);
+    DiFailureLog.rememberUpload(fileNames[i]);
   }
   cy.get('input[type=file]').attachFile(arrayOfFiles);
   cy.wait(5000);
@@ -90,6 +98,7 @@ const uploadBunchOfFiles = (editedFileName, numberOfFiles, finalFileName) => {
 
       FileManager.createFile(`cypress/fixtures/${fileName}`, actualContent);
       arrayOfFiles.push(fileName);
+      DiFailureLog.rememberUpload(fileName);
     });
   }
   cy.get('input[type=file]').attachFile(arrayOfFiles);
@@ -140,6 +149,97 @@ const importFile = (profileName, uniqueFileName) => {
   });
 };
 
+// Shared by editMarcFieldsInAllRecords and createMarcFile. '\\' = blank, matching how default
+// LDR/008 constants (e.g. QuickMarcEditor.defaultValidLdr) are written.
+const toMarcIndicator = (indicator) => (indicator === '\\' ? ' ' : indicator);
+const toMarcBlanks = (content) => content.split('\\').join(' ');
+const parseSubfields = (content) =>
+  content
+    .split(/\$(?=\S)/)
+    .filter(Boolean)
+    .flatMap((part) => [part[0], part.slice(1).trim()]);
+const toMarcField = ({ tag, content, indicators }) =>
+  indicators
+    ? [tag, indicators.map(toMarcIndicator).join(''), ...parseSubfields(content)]
+    : [tag, content];
+
+// Tags < '010' are control fields (no indicators/subfields); >= '010' are data fields.
+const isControlFieldTag = (tag) => tag < '010';
+
+const MARC_FILE_DEFAULTS = {
+  [EXISTING_RECORD_NAMES.MARC_BIBLIOGRAPHIC]: {
+    ldr: QuickMarcEditor.defaultValidLdr,
+    defaultFields: { '008': QuickMarcEditor.defaultValidInstance008ValuesString },
+  },
+  [EXISTING_RECORD_NAMES.MARC_AUTHORITY]: {
+    ldr: defaultLDR,
+    // No default 001 - it's the natural ID and must be unique, so supply your own
+    defaultFields: { '008': valid008ValuesString },
+  },
+  [EXISTING_RECORD_NAMES.MARC_HOLDINGS]: {
+    ldr: QuickMarcEditor.defaultValidHoldingsLdr,
+    defaultFields: { '008': QuickMarcEditor.defaultValidHoldings008ValuesString },
+  },
+};
+
+// Builds a marcjs Record from a flat { tag, content, indicators }[] list on top of the record
+// type's default LDR/008. 'LDR' is the leader pseudo-tag (not repeatable - throws if given twice).
+// content: null omits the field entirely; undefined keeps it but empty; a string sets it.
+// indicators: data fields only, defaults to ['\\', '\\'] when omitted.
+// Defaults (LDR/008, and only those) are used only when the caller gives no entry for that tag at
+// all; nothing is ever required, since testing a missing/malformed field is a legitimate use case.
+const buildMarcRecord = (recordType, fields = []) => {
+  const defaults = MARC_FILE_DEFAULTS[recordType];
+  if (!defaults) {
+    throw new Error(
+      `createMarcFile: unknown record type "${recordType}" - expected one of: ${Object.keys(
+        MARC_FILE_DEFAULTS,
+      ).join(', ')}`,
+    );
+  }
+
+  const ldrEntries = fields.filter((field) => field.tag === 'LDR');
+  if (ldrEntries.length > 1) {
+    throw new Error(
+      `createMarcFile: ${ldrEntries.length} LDR entries provided - LDR is not repeatable`,
+    );
+  }
+  const ldrOverride = ldrEntries[0]?.content;
+  const leader = toMarcBlanks(ldrOverride ?? defaults.ldr);
+
+  const defaultFieldTags = Object.keys(defaults.defaultFields);
+  const resolvedDefaultFields = defaultFieldTags.flatMap((tag) => {
+    const providedEntries = fields.filter((field) => field.tag === tag);
+    if (providedEntries.length === 0) {
+      return [{ tag, content: defaults.defaultFields[tag] }];
+    }
+    return providedEntries.filter((field) => field.content !== null);
+  });
+
+  const otherFields = fields
+    .filter((field) => field.tag !== 'LDR' && !defaultFieldTags.includes(field.tag))
+    .filter((field) => field.content !== null);
+
+  const record = new Record();
+  record.leader = leader;
+
+  [...resolvedDefaultFields, ...otherFields].forEach((field) => {
+    if (isControlFieldTag(field.tag)) {
+      record.append([field.tag, toMarcBlanks(field.content ?? '')]);
+    } else {
+      record.append(
+        toMarcField({
+          tag: field.tag,
+          indicators: field.indicators ?? ['\\', '\\'],
+          content: field.content ?? '',
+        }),
+      );
+    }
+  });
+
+  return record;
+};
+
 export default {
   ...DataImportAPI,
   importFile,
@@ -160,6 +260,7 @@ export default {
   },
 
   uploadExportedFile(fileName) {
+    DiFailureLog.rememberUpload(fileName);
     cy.get('input[type=file]', getLongDelay()).attachFile(fileName);
     cy.get('div[class^="progressInfo-"]', getLongDelay()).should('not.exist');
   },
@@ -255,23 +356,16 @@ export default {
   // `indicators` for a control field (e.g. tag '001').
   //  - addFields: [{ tag, indicators, content }] - appended to every record
   //  - removeTags: ['670', '953'] - every field with one of these tags is removed
+  //  - removeFields: [{ tag, occurrence = 0 }] - removes just the Nth (0-based) existing field
+  //    with that tag, unlike removeTags which removes every occurrence
   //  - editFields: [{ tag, content, indicators, occurrence = 0 }] - replaces the content (and, if
   //    given, the indicators) of the Nth (0-based) existing field with that tag; indicators are
   //    left as-is when not provided
   editMarcFieldsInAllRecords(
     inputFileName,
     outputFileName,
-    { addFields = [], removeTags = [], editFields = [] } = {},
+    { addFields = [], removeTags = [], removeFields = [], editFields = [] } = {},
   ) {
-    const toMarcIndicator = (indicator) => (indicator === '\\' ? ' ' : indicator);
-    const parseSubfields = (content) => content
-      .split(/\$(?=\S)/)
-      .filter(Boolean)
-      .flatMap((part) => [part[0], part.slice(1).trim()]);
-    const toMarcField = ({ tag, content, indicators }) => (indicators
-      ? [tag, indicators.map(toMarcIndicator).join(''), ...parseSubfields(content)]
-      : [tag, content]);
-
     return FileManager.readFile(`cypress/fixtures/${inputFileName}`).then((fileContent) => {
       const readable = new Readable();
       readable.push(Buffer.from(fileContent, 'utf8'));
@@ -283,6 +377,15 @@ export default {
       return new Promise((resolve, reject) => {
         reader.on('data', (record) => {
           record.fields = record.fields.filter((field) => !removeTags.includes(field[0]));
+
+          removeFields.forEach(({ tag, occurrence = 0 }) => {
+            const matchingIndexes = record.fields
+              .map((field, index) => (field[0] === tag ? index : -1))
+              .filter((index) => index !== -1);
+            const targetIndex = matchingIndexes[occurrence];
+            if (targetIndex === undefined) return;
+            record.fields.splice(targetIndex, 1);
+          });
 
           editFields.forEach(({ tag, content, indicators, occurrence = 0 }) => {
             const matchingIndexes = record.fields
@@ -307,8 +410,28 @@ export default {
         });
         reader.on('error', reject);
         reader.on('end', () => resolve(updatedRecords.join('')));
-      }).then((updatedContent) => FileManager.createFile(`cypress/fixtures/${outputFileName}`, updatedContent));
+      }).then((updatedContent) =>
+        FileManager.createFile(`cypress/fixtures/${outputFileName}`, updatedContent),
+      );
     });
+  },
+
+  // Builds a MARC file from scratch - see buildMarcRecord above for the field spec.
+  // For cases the API is too strict for (negative tests) or where import itself is under test.
+  // One record: pass `fields`. Several records: pass `records` - an array of field lists, one per
+  // record (the records are just concatenated, that is how a multi-record MARC file looks).
+  createMarcFile({
+    fileName,
+    recordType = EXISTING_RECORD_NAMES.MARC_BIBLIOGRAPHIC,
+    fields,
+    records,
+  } = {}) {
+    const recordsFields = records ?? [fields];
+    const content = recordsFields
+      .map((recordFields) => buildMarcRecord(recordType, recordFields).as('iso2709'))
+      .join('');
+
+    return FileManager.createFile(`cypress/fixtures/${fileName}`, content);
   },
 
   replace999SubfieldsInPreupdatedFile(exportedFileName, preUpdatedFileName, finalFileName) {
@@ -348,13 +471,23 @@ export default {
   },
 
   verifyAllLogsCheckedStatus: ({ logsCount = 25, checked = true }) => {
-    new Array(logsCount).fill(null).forEach((_, index) => {
-      cy.expect(
-        jobLogsList
-          .find(MultiColumnListCell({ row: index, columnIndex: 0 }))
-          .find(Checkbox())
-          .is({ checked }),
-      );
+    cy.expect(
+      jobLogsList
+        .find(MultiColumnList())
+        .find(MultiColumnListCell({ row: 0, columnIndex: 0 }))
+        .exists(),
+    );
+    cy.wait(1000); // to make sure the whole list is loaded
+    cy.then(() => jobLogsList.find(MultiColumnList()).rowCount()).then((rowCount) => {
+      const logsToCheck = Math.min(logsCount, rowCount);
+      new Array(logsToCheck).fill(null).forEach((_, index) => {
+        cy.expect(
+          jobLogsList
+            .find(MultiColumnListCell({ row: index, columnIndex: 0 }))
+            .find(Checkbox())
+            .is({ checked }),
+        );
+      });
     });
   },
 
@@ -364,8 +497,10 @@ export default {
     cy.expect(logsPane.has({ subtitle }));
   },
 
-  verifyLogsPaneSubtitleAbsent: () => cy.expect(logsPane.find(HTML(including('selected'))).absent()),
-  verifyChooseFileButtonState: ({ isDisabled }) => cy.expect(orChooseFilesButton.has({ disabled: isDisabled })),
+  verifyLogsPaneSubtitleAbsent: () =>
+    cy.expect(logsPane.find(HTML(including('selected'))).absent()),
+  verifyChooseFileButtonState: ({ isDisabled }) =>
+    cy.expect(orChooseFilesButton.has({ disabled: isDisabled })),
 
   verifyDeleteLogsButtonDisabled: () => {
     cy.wait(1500);

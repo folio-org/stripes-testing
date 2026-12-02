@@ -71,6 +71,9 @@ const addHoldingButton = instanceDetailsSection.find(Button('Add holdings'));
 const viewHoldingsButton = Button('View holdings');
 const notesSection = Section({ id: 'instance-details-notes' });
 const moveItemsButton = Button({ id: 'move-instance-items' });
+const selectAllItemsForMovementCheckbox = Checkbox({
+  ariaLabel: 'Select/unselect all items for movement',
+});
 const identifiersAccordion = Accordion('Identifiers');
 const singleRecordImportModal = Modal('Re-import');
 const source = KeyValue('Source');
@@ -203,9 +206,7 @@ const pressAddHoldingsButton = () => {
 
 const waitLoading = () => {
   cy.wait(1000);
-  cy.get('#pane-instancedetails').within(() => {
-    cy.contains('button', 'Action').should('exist');
-  });
+  cy.get('#pane-instancedetails [data-test-pane-header-actions-button="true"]').should('exist');
 };
 
 const openHoldings = (...holdingToBeOpened) => {
@@ -437,7 +438,8 @@ export default {
   },
 
   openSubjectAccordion: () => cy.do(subjectAccordion.clickHeader()),
-  openInstanceNotesAccordion: () => cy.do(Button({ id: 'accordion-toggle-button-instance-details-notes' }).click()),
+  openInstanceNotesAccordion: () =>
+    cy.do(Button({ id: 'accordion-toggle-button-instance-details-notes' }).click()),
   checkAuthorityAppIconInSection: (sectionId, value, isPresent) => {
     if (isPresent) {
       cy.expect(
@@ -485,6 +487,10 @@ export default {
   verifyLinkIcon(tag) {
     // Waiter needed for the link to be loaded properly.
     cy.expect(QuickMarcEditorRow({ tagValue: tag }).find(linkIconButton).exists());
+  },
+
+  clickActionsButton() {
+    cy.do(actionsButton.click());
   },
 
   goToEditMARCBiblRecord: () => {
@@ -976,6 +982,22 @@ export default {
     cy.expect([row.find(MultiColumnListCell({ content: status })).exists()]);
   },
 
+  // Verifies several statuses are present in the Holdings accordion at once, without relying on
+  // row position - unlike checkHoldingsStatus, which toggles the accordion header on every call
+  // (unsafe to call twice in a row without re-collapsing)
+  checkHoldingsAccordionContainsStatuses: (
+    statuses,
+    languageAccordionValue = 'Holdings: Main Library >',
+  ) => {
+    const holdingsAccordion = Accordion({ label: including(languageAccordionValue) });
+    cy.do(holdingsAccordion.clickHeader());
+    cy.expect(
+      statuses.map((status) =>
+        holdingsAccordion.find(MultiColumnListCell({ content: status })).exists(),
+      ),
+    );
+  },
+
   moveItemToAnotherHolding({
     fromHolding,
     toHolding,
@@ -993,7 +1015,7 @@ export default {
         .find(Checkbox())
         .click(),
     );
-    cy.wait(500);
+    cy.wait(1000);
     cy.do(
       Accordion({ label: including(`Holdings: ${fromHolding}`) })
         .find(Button('Move to'))
@@ -1010,6 +1032,26 @@ export default {
       InteractorsTools.checkCalloutMessage(messages.itemMovedSuccessfully);
     }
 
+    cy.wait(1000);
+  },
+
+  moveAllItemsToAnotherHolding({ fromHolding, toHolding, itemsCount, shouldOpen = true }) {
+    const holdingAccordion = Accordion({ label: including(`Holdings: ${fromHolding}`) });
+
+    if (shouldOpen) {
+      openHoldings(fromHolding);
+    }
+
+    cy.do(holdingAccordion.find(selectAllItemsForMovementCheckbox).click());
+    cy.wait(1000);
+    cy.do(holdingAccordion.find(Button('Move to')).click());
+    cy.wait(500);
+    cy.do(
+      DropdownMenu()
+        .find(Button(including(toHolding)))
+        .click(),
+    );
+    InteractorsTools.checkCalloutMessage(`${itemsCount} items have been successfully moved.`);
     cy.wait(1000);
   },
 
@@ -1069,6 +1111,17 @@ export default {
     cy.wait(1000);
     cy.expect(moveItemsButton.exists());
     cy.do(moveItemsButton.click());
+  },
+
+  verifyItemCheckboxesInHolding(holdingName, itemsCount = 1) {
+    for (let index = 0; index < itemsCount; index++) {
+      cy.expect(
+        Accordion({ label: including(`Holdings: ${holdingName}`) })
+          .find(MultiColumnListRow({ index }))
+          .find(Checkbox())
+          .exists(),
+      );
+    }
   },
 
   moveHoldingsToAnotherInstance: (newInstanceHrId) => {
@@ -1294,10 +1347,12 @@ export default {
     });
   },
 
-  verifyResourceIdentifierAbsent: (value) => cy.expect(identifiersAccordion.find(MultiColumnListCell(including(value))).absent()),
-  verifyInstanceLanguage: (language) => cy.expect(
-    descriptiveDataAccordion.find(KeyValue('Language')).has({ value: including(language) }),
-  ),
+  verifyResourceIdentifierAbsent: (value) =>
+    cy.expect(identifiersAccordion.find(MultiColumnListCell(including(value))).absent()),
+  verifyInstanceLanguage: (language) =>
+    cy.expect(
+      descriptiveDataAccordion.find(KeyValue('Language')).has({ value: including(language) }),
+    ),
   verifyInstancePhysicalcyDescription: (description) => {
     cy.expect(
       descriptiveDataAccordion.find(KeyValue('Physical description')).has({ value: description }),
@@ -1408,15 +1463,20 @@ export default {
     cy.wait(6000);
   },
 
-  openAccordion: (name) => {
-    cy.do(Accordion(name).clickHeader());
+  openAccordion: (name, { pane = instanceDetailsSection } = {}) => {
+    const accordionInt = pane.find(Accordion(name));
+
+    cy.do([accordionInt.perform((el) => el.scrollIntoView()), accordionInt.expand()]);
   },
 
   verifyHoldingLocation(content) {
     cy.expect(MultiColumnListCell({ content: including(content) }).exists());
   },
-  openHoldingItem({ name = '', barcode = 'No barcode', shouldOpen = true }) {
-    const holdingsSection = Accordion({ label: including(`Holdings: ${name}`) });
+  // holdingId tells apart holdings with the same location name
+  openHoldingItem({ name = '', holdingId, barcode = 'No barcode', shouldOpen = true }) {
+    const holdingsSection = holdingId
+      ? Accordion({ id: including(holdingId) })
+      : Accordion({ label: including(`Holdings: ${name}`) });
 
     if (shouldOpen) {
       cy.do(holdingsSection.clickHeader());
@@ -1434,10 +1494,13 @@ export default {
 
     return ItemRecordView;
   },
-  checkHoldingsTableContent({ name, records = [], shouldOpen = true } = {}) {
-    const holdingsSection = Accordion({
-      label: including(`${HOLDING_TABLE_CONTENT.HOLDINGS} ${name}`),
-    });
+  // holdingId tells apart holdings with the same location name
+  checkHoldingsTableContent({ name, holdingId, records = [], shouldOpen = true } = {}) {
+    const holdingsSection = holdingId
+      ? Accordion({ id: including(holdingId) })
+      : Accordion({
+          label: including(`${HOLDING_TABLE_CONTENT.HOLDINGS} ${name}`),
+        });
 
     if (shouldOpen) {
       cy.do(holdingsSection.clickHeader());
@@ -1593,14 +1656,15 @@ export default {
       const sharingInstanceId = interception.response.body.instanceIdentifier;
       const consortiaId = interception.request.url.split('/consortia/')[1].split('/')[0];
       return cy.recurse(
-        () => cy.okapiRequest({
-          path: `consortia/${consortiaId}/sharing/instances`,
-          searchParams: {
-            instanceIdentifier: sharingInstanceId,
-          },
-          isDefaultSearchParamsRequired: false,
-          failOnStatusCode: false,
-        }),
+        () =>
+          cy.okapiRequest({
+            path: `consortia/${consortiaId}/sharing/instances`,
+            searchParams: {
+              instanceIdentifier: sharingInstanceId,
+            },
+            isDefaultSearchParamsRequired: false,
+            failOnStatusCode: false,
+          }),
         (response) => response.body.sharingInstances[0].status === 'COMPLETE',
         {
           limit: 30,
@@ -1915,11 +1979,12 @@ export default {
       }
     });
   },
-  checkInstanceHrId: (expectedInstanceHrId) => cy.expect(
-    instanceDetailsSection
-      .find(KeyValue('Instance HRID'))
-      .has({ value: including(expectedInstanceHrId) }),
-  ),
+  checkInstanceHrId: (expectedInstanceHrId) =>
+    cy.expect(
+      instanceDetailsSection
+        .find(KeyValue('Instance HRID'))
+        .has({ value: including(expectedInstanceHrId) }),
+    ),
 
   verifySharedIconByTitle(title) {
     cy.expect(
@@ -2096,11 +2161,11 @@ export default {
     const holdingSection = Accordion(including(holdingsLocation));
     const targetEl = whileMoving
       ? holdingSection
-        .find(MultiColumnListCell({ columnIndex: 1, row: itemIndex }))
-        .find(TextField({ value: `${orderValue}` }))
+          .find(MultiColumnListCell({ columnIndex: 1, row: itemIndex }))
+          .find(TextField({ value: `${orderValue}` }))
       : holdingSection.find(
-        MultiColumnListCell({ columnIndex: 0, row: itemIndex, content: `${orderValue}` }),
-      );
+          MultiColumnListCell({ columnIndex: 0, row: itemIndex, content: `${orderValue}` }),
+        );
     cy.expect(targetEl.exists());
   },
 
@@ -2144,5 +2209,56 @@ export default {
       body.succeedingTitles = [];
       cy.updateInstance(body);
     });
+  },
+
+  verifyAcquisitionAccordionOrderLineLink(
+    value,
+    { pane = instanceDetailsSection, shouldExist = true } = {},
+  ) {
+    const link = pane.find(acquisitionAccordion).find(Link(including(value)));
+
+    cy.expect(link[shouldExist ? 'exists' : 'absent']());
+  },
+
+  clickAcquisitionOrderLineLink(value, { pane = instanceDetailsSection } = {}) {
+    cy.do(
+      pane
+        .find(acquisitionAccordion)
+        .find(Link(including(value)))
+        .click(),
+    );
+  },
+
+  clickMoveHoldingsToAnotherInstanceButton() {
+    cy.do(moveHoldingsToAnotherInstanceButton.click());
+  },
+
+  clickVersionHistoryIcon() {
+    cy.do(
+      PaneHeader()
+        .find(Button({ icon: 'clock' }))
+        .click(),
+    );
+  },
+
+  closeVersionHistoryModal() {
+    cy.do(
+      Modal('Version history')
+        .find(Button({ icon: 'times' }))
+        .click(),
+    );
+  },
+
+  verifyOrderLineTitleInDetails(expectedTitle) {
+    cy.expect(KeyValue('Title').has({ value: expectedTitle }));
+  },
+
+  verifyVersionHistoryPaneExists() {
+    cy.expect(Modal('Version history').exists());
+    cy.expect(
+      Modal('Version history')
+        .find(HTML(including('Instance ID')))
+        .exists(),
+    );
   },
 };

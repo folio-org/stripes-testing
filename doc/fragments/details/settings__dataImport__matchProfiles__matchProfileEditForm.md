@@ -1,0 +1,6 @@
+# `cypress/support/fragments/settings/dataImport/matchProfiles/matchProfileEditForm.js`
+
+Match profile edit form: fill summary/details sections, pick match criteria, save or close.  
+Functions: `waitLoading()`, `verifyFormView()`, `checkButtonsConditions(buttons=[])`, `fillMatchProfileFields({summary, details})`, `fillSummaryProfileFields({name})`, `fillDetailsProfileFields({action, recordType})`, `verifyScreenName(profileName)`, `selectExistingRecordType(existingRecordType)`, `selectIncomingRecordType(incomingRecordType)`, `changeExistingInstanceRecordField()`, `changeExistingRecordSubfieldValue(value)`, `changesNotSaved()`, `verifyIncomingRecordsDropdown(...names)`, `verifyIncomingRecordsItemDoesNotExist(name)`, `clickOnExistingRecordByName(name)`, `clickCloseButton({action='closeWithoutSaving'})`, `clickSaveAndCloseButton({profileCreated=true, profileUpdated=false})`, `verifyDetailsSection(options)`, `verifyDetailsSectionAbsent(options)`, `verifyMatchCriteriaDoesNotContain(texts)`, `verifyMatchCriterionOnlyExactlyMatches()`.
+- `changeIncomingRecordSubfieldValue(value)` change the incoming record subfield value
+- `verifyIncomingRecordFieldValues({ field, in1, in2, subfield })` assert incoming-record field, indicator and subfield values

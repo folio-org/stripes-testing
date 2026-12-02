@@ -64,7 +64,7 @@ function linkMatchProfileForMatches(matchProfileName, forMatchesOrder = 0) {
   cy.get('[id*="type-selector-dropdown-ROOT"]').eq(forMatchesOrder).click();
   cy.do(matchButton.click());
   ModalSelectProfile.searchProfileByName(matchProfileName, 'match');
-  ModalSelectProfile.selectProfile(matchProfileName);
+  ModalSelectProfile.selectProfile(matchProfileName, 'match');
   cy.expect(overviewAccordion.find(HTML(including(matchProfileName))).exists());
 }
 
@@ -72,7 +72,7 @@ function linkMatchProfileForSubMatches(matchProfileName, forMatchesOrder = 0) {
   cy.get('[id*="type-selector-dropdown-ROOT-MATCH"]').eq(forMatchesOrder).click();
   cy.do(matchButton.click());
   ModalSelectProfile.searchProfileByName(matchProfileName, 'match');
-  ModalSelectProfile.selectProfile(matchProfileName);
+  ModalSelectProfile.selectProfile(matchProfileName, 'match');
   cy.expect(overviewAccordion.find(HTML(including(matchProfileName))).exists());
 }
 
@@ -308,6 +308,10 @@ export default {
     }
   },
 
+  verifySaveAndCloseButtonDisabled: (disabled = true) => {
+    cy.expect(saveAndCloseButton.has({ disabled }));
+  },
+
   verifyRootAddButtonDisplayed: (shouldDisplay = true) => {
     if (shouldDisplay) cy.expect(rootAddButton.exists());
     else cy.expect(rootAddButton.absent());
@@ -432,6 +436,141 @@ export default {
               detailWrapperId: null,
               detailProfileType: 'ACTION_PROFILE',
               order: 0,
+              reactTo: 'MATCH',
+            },
+          ],
+          deletedRelations: [],
+        },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then((responce) => {
+        return responce.body.id;
+      });
+  },
+
+  // Nested matches: matchProfileId1 -> for matches -> matchProfileId2 -> for matches -> action
+  createJobProfileWithLinkedNestedMatchAndActionProfilesViaApi: (
+    profileName,
+    matchProfileId1,
+    matchProfileId2,
+    actionProfileId,
+  ) => {
+    return cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'data-import-profiles/jobProfiles',
+        body: {
+          profile: {
+            name: profileName,
+            dataType: ACCEPTED_DATA_TYPE_NAMES.MARC,
+          },
+          addedRelations: [
+            {
+              masterProfileId: null,
+              masterWrapperId: null,
+              masterProfileType: 'JOB_PROFILE',
+              detailProfileId: matchProfileId1,
+              detailWrapperId: null,
+              detailProfileType: 'MATCH_PROFILE',
+              order: 0,
+            },
+            {
+              masterProfileId: matchProfileId1,
+              masterWrapperId: null,
+              masterProfileType: 'MATCH_PROFILE',
+              detailProfileId: matchProfileId2,
+              detailWrapperId: null,
+              detailProfileType: 'MATCH_PROFILE',
+              order: 0,
+              reactTo: 'MATCH',
+            },
+            {
+              masterProfileId: matchProfileId2,
+              masterWrapperId: null,
+              masterProfileType: 'MATCH_PROFILE',
+              detailProfileId: actionProfileId,
+              detailWrapperId: null,
+              detailProfileType: 'ACTION_PROFILE',
+              order: 0,
+              reactTo: 'MATCH',
+            },
+          ],
+          deletedRelations: [],
+        },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then((responce) => {
+        return responce.body.id;
+      });
+  },
+
+  // Nested matches: matchProfileId1 -> for matches -> matchProfileId2 -> for matches ->
+  // matchProfileId3 -> for matches -> actionProfileId1 and actionProfileId2 (parallel)
+  createJobProfileWithLinkedTripleNestedMatchAndTwoActionProfilesViaApi: (
+    profileName,
+    matchProfileId1,
+    matchProfileId2,
+    matchProfileId3,
+    actionProfileId1,
+    actionProfileId2,
+  ) => {
+    return cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'data-import-profiles/jobProfiles',
+        body: {
+          profile: {
+            name: profileName,
+            dataType: ACCEPTED_DATA_TYPE_NAMES.MARC,
+          },
+          addedRelations: [
+            {
+              masterProfileId: null,
+              masterWrapperId: null,
+              masterProfileType: 'JOB_PROFILE',
+              detailProfileId: matchProfileId1,
+              detailWrapperId: null,
+              detailProfileType: 'MATCH_PROFILE',
+              order: 0,
+            },
+            {
+              masterProfileId: matchProfileId1,
+              masterWrapperId: null,
+              masterProfileType: 'MATCH_PROFILE',
+              detailProfileId: matchProfileId2,
+              detailWrapperId: null,
+              detailProfileType: 'MATCH_PROFILE',
+              order: 0,
+              reactTo: 'MATCH',
+            },
+            {
+              masterProfileId: matchProfileId2,
+              masterWrapperId: null,
+              masterProfileType: 'MATCH_PROFILE',
+              detailProfileId: matchProfileId3,
+              detailWrapperId: null,
+              detailProfileType: 'MATCH_PROFILE',
+              order: 0,
+              reactTo: 'MATCH',
+            },
+            {
+              masterProfileId: matchProfileId3,
+              masterWrapperId: null,
+              masterProfileType: 'MATCH_PROFILE',
+              detailProfileId: actionProfileId1,
+              detailWrapperId: null,
+              detailProfileType: 'ACTION_PROFILE',
+              order: 0,
+              reactTo: 'MATCH',
+            },
+            {
+              masterProfileId: matchProfileId3,
+              masterWrapperId: null,
+              masterProfileType: 'MATCH_PROFILE',
+              detailProfileId: actionProfileId2,
+              detailWrapperId: null,
+              detailProfileType: 'ACTION_PROFILE',
+              order: 1,
               reactTo: 'MATCH',
             },
           ],

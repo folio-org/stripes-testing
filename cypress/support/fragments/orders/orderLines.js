@@ -104,6 +104,7 @@ const secondFundDistributionSelect = Button({ id: 'fundDistribution[1].fundId' }
 const secondFundDistributionExpenseClass = Button({ id: 'fundDistribution[1].expenseClassId' });
 const secondFundDistributionField = TextField({ name: 'fundDistribution[1].value' });
 const itemDetailsSection = Section({ id: 'ItemDetails' });
+const packageTitlesSection = Section({ id: 'linkedInstances' });
 const poLineInfoSection = Section({ id: 'poLine' });
 const fundDistributionSection = Section({ id: 'FundDistribution' });
 const locationSection = Section({ id: 'location' });
@@ -115,6 +116,13 @@ const physicalResourceDetailsAccordion = Accordion('Physical resource details');
 const eResourcesDetails = Accordion('E-resources details');
 const fundDistributionAccordion = Accordion({ id: 'FundDistribution' });
 const polListingAccordion = Section({ id: 'POListing' });
+const breakInstanceConnectionModal = Modal({ id: 'break-instance-connection-confirmation' });
+const breakInstanceConnectionCancelButton = breakInstanceConnectionModal.find(
+  Button({ id: 'clickable-break-instance-connection-confirmation-cancel' }),
+);
+const breakInstanceConnectionConfirmButton = breakInstanceConnectionModal.find(
+  Button({ id: 'clickable-break-instance-connection-confirmation-confirm' }),
+);
 const quantityElectronicField = TextField({ name: 'locations[0].quantityElectronic' });
 const noteTitle = `Autotest Title_${getRandomPostfix()}`;
 const orderHistorySection = Section({ id: 'versions-history-pane-order-line' });
@@ -369,11 +377,19 @@ export default {
     InteractorsTools.checkCalloutMessage(
       `The title ${instanceTitle} has been successfully added for PO line ${polNumber}-1`,
     );
-    cy.expect(Section({ id: 'linkedInstances' }).find(Link(instanceTitle)).exists());
+    cy.expect(packageTitlesSection.find(Link(instanceTitle)).exists());
   },
 
   verifyPackageTitleExists: (instanceTitle) => {
-    cy.expect(Section({ id: 'linkedInstances' }).find(Link(instanceTitle)).exists());
+    cy.expect(packageTitlesSection.find(Link(instanceTitle)).exists());
+  },
+
+  verifyPackageTitlesAccordionExists: () => {
+    cy.expect(Accordion({ id: 'linkedInstances' }).exists());
+  },
+
+  verifyPackageTitlesCount: (count) => {
+    cy.expect(packageTitlesSection.find(MultiColumnList()).has({ rowCount: count }));
   },
 
   backToEditingOrder: () => {
@@ -1241,7 +1257,7 @@ export default {
   },
 
   selectInstanceInPackageTitles: (instanceTitle) => {
-    cy.do(Section({ id: 'linkedInstances' }).find(Link(instanceTitle)).click());
+    cy.do(packageTitlesSection.find(Link(instanceTitle)).click());
   },
 
   addFundToPOL(fund, value) {
@@ -2082,21 +2098,27 @@ export default {
     cy.do(itemDetailsSection.find(Button({ icon: 'info' })).click());
   },
 
+  verifyRemoveInstanceConnectionModal: (instanceTitle) => {
+    cy.expect([
+      breakInstanceConnectionModal.has({ header: 'Remove instance connection' }),
+      breakInstanceConnectionModal.has({
+        message: including(
+          'Making this change will remove the link between the POL and selected inventory instance. Are you sure you would like to proceed with making this change and unlink this POL from the inventory instance',
+        ),
+      }),
+      breakInstanceConnectionModal.has({ message: including(instanceTitle) }),
+      breakInstanceConnectionCancelButton.has({ disabled: false }),
+      breakInstanceConnectionConfirmButton.has({ disabled: false }),
+    ]);
+  },
+
   removeInstanceConnectionModal: () => {
-    cy.do(
-      Modal({ id: 'break-instance-connection-confirmation' })
-        .find(Button({ id: 'clickable-break-instance-connection-confirmation-confirm' }))
-        .click(),
-    );
+    cy.do(breakInstanceConnectionConfirmButton.click());
     cy.wait(4000);
   },
 
   cancelRemoveInstanceConnectionModal: () => {
-    cy.do(
-      Modal({ id: 'break-instance-connection-confirmation' })
-        .find(Button({ id: 'clickable-break-instance-connection-confirmation-cancel' }))
-        .click(),
-    );
+    cy.do(breakInstanceConnectionCancelButton.click());
     cy.wait(6000);
   },
 
@@ -2709,7 +2731,12 @@ export default {
     });
   },
 
-  checkDonorInformation(donors) {
+  checkDonorInformation(donors, { visible = true, exactCount = false, editable = false } = {}) {
+    if (!visible) {
+      cy.expect(donorsInformationSection.absent());
+      return;
+    }
+
     donors.forEach((donor) => {
       cy.expect(
         donorsInformationSection
@@ -2717,6 +2744,28 @@ export default {
           .exists(),
       );
     });
+
+    if (exactCount) {
+      cy.expect(donorsInformationSection.find(MultiColumnList()).has({ rowCount: donors.length }));
+    }
+
+    // Edit mode: each row has "Name" (not a link), "Code" and a "Delete" (Unassign) icon
+    if (editable) {
+      donors.forEach((donor, index) => {
+        cy.expect([
+          donorsInformationSection
+            .find(MultiColumnListCell({ column: 'Name', content: donor }))
+            .has({ clickable: false }),
+          donorsInformationSection
+            .find(MultiColumnListCell({ row: index, column: 'Code' }))
+            .exists(),
+          donorsInformationSection
+            .find(MultiColumnListRow({ index }))
+            .find(Button({ ariaLabel: 'Unassign' }))
+            .exists(),
+        ]);
+      });
+    }
   },
 
   checkDonorIsAbsent(donor) {
@@ -2792,6 +2841,10 @@ export default {
     FiltersPaneHelper.expandFilterAccordion(filtersPane, filterLabel);
   },
 
+  assertFilterAccordions(labels = []) {
+    FiltersPaneHelper.assertFilterAccordions(filtersPane, labels);
+  },
+
   clearSearchField() {
     cy.get('#order-lines-filters-pane-content').find('#input-record-search').clear();
   },
@@ -2803,6 +2856,7 @@ export default {
 
   clearFilter(filterLabel) {
     FiltersPaneHelper.clearFilter(filtersPane, filterLabel);
+    FiltersPaneHelper.waitForSearchCompleted(filtersPane);
   },
 
   filterByDateRange(filterLabel, { from, to }) {
@@ -2815,6 +2869,7 @@ export default {
 
   filterByMultiSelectOptions(filterLabel, options = []) {
     FiltersPaneHelper.filterByMultiSelectOptions(filtersPane, filterLabel, options);
+    FiltersPaneHelper.waitForSearchCompleted(filtersPane);
   },
 
   filterByRush(options) {

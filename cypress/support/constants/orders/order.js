@@ -121,6 +121,12 @@ export const ORDER_VIEW_FIELD_LABELS = {
   ORDER_TYPE: 'Order type',
   FISCAL_YEAR: 'Fiscal year',
   TOTAL_ESTIMATED_PRICE: 'Total estimated price',
+  TOTAL_ESTIMATED_PRICE_EXCHANGED: 'Total estimated price (Exchanged)',
+  APPROVED: 'Approved',
+  APPROVAL_DATE: 'Approval date',
+  CREATED_BY: 'Created by',
+  CREATED_ON: 'Created on',
+  WORKFLOW_STATUS: 'Workflow status',
   TOTAL_ENCUMBERED: 'Total encumbered',
   TOTAL_EXPENDED: 'Total expended',
   TOTAL_CREDITED: 'Total credited',
@@ -137,6 +143,17 @@ export const ORDER_VIEW_FIELD_LABELS = {
   RENEWAL_DATE: 'Renewal date',
   MANUAL_RENEWAL: 'Manual renewal',
   NOTES: 'Notes',
+  NOTE: 'Note',
+};
+
+export const RELATED_INVOICES_TABLE_COLUMN_HEADERS = {
+  INVOICE_NUMBER: 'Invoice #',
+  FISCAL_YEAR: 'Fiscal year',
+  INVOICE_DATE: 'Invoice date',
+  VENDOR_CODE: 'Vendor code',
+  VENDOR_INVOICE_NUMBER: 'Vendor invoice #',
+  STATUS: 'Status',
+  INVOICE_AMOUNT: 'Invoice amount',
 };
 
 export const ORDER_AND_ORDER_LINE_BUTTONS = {

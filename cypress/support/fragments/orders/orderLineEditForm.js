@@ -6,15 +6,18 @@ import {
   Checkbox,
   HTML,
   KeyValue,
+  Label,
   Link,
   Popover,
   RepeatableField,
+  RepeatableFieldAddButton,
   RepeatableFieldItem,
   Section,
   Select,
   Selection,
   SelectionList,
   SelectionOption,
+  Spinner,
   TextArea,
   TextField,
   Warning,
@@ -28,6 +31,7 @@ import {
   ORDER_AND_ORDER_LINE_BUTTONS,
   ORDER_FORMAT_NAMES,
   POLINE_DETAILS_FIELDS,
+  SUPPRESS_INSTANCE_FROM_DISCOVERY_INFO,
 } from '../../constants';
 import InteractorsTools from '../../utils/interactorsTools';
 import AreYouSureModal from './modals/areYouSureModal';
@@ -62,10 +66,14 @@ const FORM_FIELD_NAMES = {
   CLAIMING_INTERVAL: 'claimingInterval',
   BINDERY_ACTIVE: 'details.isBinderyActive',
   CREATE_INVENTORY_PHYSICAL: 'physical.createInventory',
+  CREATE_INVENTORY_ERESOURCE: 'eresource.createInventory',
   TITLE_OR_PACKAGE: 'titleOrPackage',
   PRODUCT_ID: 'details.productIds[0].productId',
   PRODUCT_ID_TYPE: 'details.productIds[0].productIdType',
+  PRODUCT_ID_QUALIFIER: 'details.productIds[0].qualifier',
   RECEIVING_NOTE: 'details.receivingNote',
+  INTERNAL_NOTE: 'description',
+  IS_ACKNOWLEDGED: 'details.isAcknowledged',
   SUBSCRIPTION_FROM: 'details.subscriptionFrom',
   SUBSCRIPTION_TO: 'details.subscriptionTo',
   RENEWAL_NOTE: 'renewalNote',
@@ -98,6 +106,7 @@ const FORM_LABELS = {
   REMOVE_FISCAL_YEAR: 'Remove fiscal year',
   EDIT_IN_RECEIVING: 'Edit in receiving',
   SELECT_HOLDINGS: 'Select holdings',
+  CREATE_NEW_HOLDINGS: 'Create new holdings for location',
   SHOW_HIDDEN_FIELDS: 'Show hidden fields',
   ADD_PRODUCT_ID: 'Add product ID and product ID type',
   RECEIVING_RECORDS_MESSAGE:
@@ -148,6 +157,7 @@ const physicalResourceDetailsSection = orderLineEditFormRoot.find(
 const automaticExportCheckboxName = FIELD_SELECTORS.AUTOMATIC_EXPORT;
 const automaticExportInfoIconSelector = FIELD_SELECTORS.INFO_POPOVER_TRIGGER;
 const cancelButton = Button(COMMON_BUTTON_LABELS.CANCEL);
+const blankFormCloseButton = Button({ icon: 'times', ariaLabel: including('Close') });
 const saveButton = Button(COMMON_BUTTON_LABELS.SAVE_AND_CLOSE);
 const saveAndOpenOrderButton = Button(ORDER_AND_ORDER_LINE_BUTTONS.SAVE_AND_OPEN);
 const saveAndKeepEditingButton = Button(COMMON_BUTTON_LABELS.SAVE_AND_KEEP_EDITING);
@@ -159,13 +169,20 @@ const edition = TextField({ name: FORM_FIELD_NAMES.EDITION });
 const itemDetailsFields = {
   title: itemDetailsSection.find(TextField({ name: FORM_FIELD_NAMES.TITLE_OR_PACKAGE })),
   receivingNote: itemDetailsSection.find(TextArea({ name: FORM_FIELD_NAMES.RECEIVING_NOTE })),
+  internalNote: itemDetailsSection.find(TextArea({ name: FORM_FIELD_NAMES.INTERNAL_NOTE })),
+  mustAcknowledgeReceivingNote: itemDetailsSection.find(
+    Checkbox({ name: FORM_FIELD_NAMES.IS_ACKNOWLEDGED }),
+  ),
   subscriptionFrom: itemDetailsSection.find(
     TextField({ name: FORM_FIELD_NAMES.SUBSCRIPTION_FROM }),
   ),
   subscriptionTo: itemDetailsSection.find(TextField({ name: FORM_FIELD_NAMES.SUBSCRIPTION_TO })),
   publicationDate: itemDetailsSection.find(TextField({ name: FORM_FIELD_NAMES.PUBLICATION_DATE })),
+  publisher: itemDetailsSection.find(TextField({ name: FORM_FIELD_NAMES.PUBLISHER })),
+  edition: itemDetailsSection.find(TextField({ name: FORM_FIELD_NAMES.EDITION })),
   productId: itemDetailsSection.find(TextField({ name: FORM_FIELD_NAMES.PRODUCT_ID })),
   productIdType: itemDetailsSection.find(Select({ name: FORM_FIELD_NAMES.PRODUCT_ID_TYPE })),
+  qualifier: itemDetailsSection.find(TextField({ name: FORM_FIELD_NAMES.PRODUCT_ID_QUALIFIER })),
   suppressInstanceFromDiscovery: itemDetailsSection.find(
     Checkbox({ name: FORM_FIELD_NAMES.SUPPRESS_INSTANCE_FROM_DISCOVERY }),
   ),
@@ -192,10 +209,43 @@ export const physicalResourceDetailsFields = {
   createInventory: physicalResourceDetailsSection.find(
     Select({ name: FORM_FIELD_NAMES.CREATE_INVENTORY_PHYSICAL }),
   ),
+  materialSupplier: physicalResourceDetailsSection.find(
+    TextField({ name: 'physical.materialSupplier' }),
+  ),
+  receiptDue: physicalResourceDetailsSection.find(TextField({ name: 'physical.receiptDue' })),
+  expectedReceiptDate: physicalResourceDetailsSection.find(
+    TextField({ name: 'physical.expectedReceiptDate' }),
+  ),
+  materialType: physicalResourceDetailsSection.find(
+    Select({ name: FORM_FIELD_NAMES.MATERIAL_TYPE_PHYSICAL }),
+  ),
+};
+
+export const eResourcesDetailsFields = {
+  createInventory: Select({ name: FORM_FIELD_NAMES.CREATE_INVENTORY_ERESOURCE }),
+  accessProvider: TextField({ name: 'eresource.accessProvider' }),
+  materialType: Select({ name: FORM_FIELD_NAMES.MATERIAL_TYPE_ERESOURCE }),
+  activationDue: TextField({ name: 'eresource.activationDue' }),
+  expectedActivation: TextField({ name: 'eresource.expectedActivation' }),
+  userLimit: TextField({ name: FORM_FIELD_NAMES.USER_LIMIT }),
+  activated: Checkbox({ name: 'eresource.activated' }),
+  trial: Checkbox({ name: 'eresource.trial' }),
+  resourceUrl: TextField({ name: 'eresource.resourceUrl' }),
 };
 
 export const vendorDetailsFields = {
   accountNumber: vendorDetailsSection.find(Select({ name: FORM_FIELD_NAMES.VENDOR_ACCOUNT })),
+};
+
+const vendorReferenceNumberFields = {
+  refNumber: (index = 0) =>
+    vendorDetailsSection.find(
+      TextField({ name: `vendorDetail.referenceNumbers[${index}].refNumber` }),
+    ),
+  refNumberType: (index = 0) =>
+    vendorDetailsSection.find(
+      Select({ name: `vendorDetail.referenceNumbers[${index}].refNumberType` }),
+    ),
 };
 
 const ongoingInformationFields = {
@@ -225,17 +275,29 @@ const costDetailsFields = {
 };
 
 const locationFields = {
-  quantityPhysical: (index = 0) => locationSection.find(TextField({ name: `locations[${index}].quantityPhysical` })),
-  quantityElectronic: (index = 0) => locationSection.find(TextField({ name: `locations[${index}].quantityElectronic` })),
-  holding: (index = 0) => locationSection
-    .find(RepeatableFieldItem({ index }))
-    .find(Selection(including(FORM_LABELS.SELECT_HOLDINGS))),
+  newHoldingLocation: (index = 0) =>
+    locationSection.find(TextField({ name: `locations[${index}].locationId` })),
+  quantityPhysical: (index = 0) =>
+    locationSection.find(TextField({ name: `locations[${index}].quantityPhysical` })),
+  quantityElectronic: (index = 0) =>
+    locationSection.find(TextField({ name: `locations[${index}].quantityElectronic` })),
+  holding: (index = 0) =>
+    locationSection
+      .find(RepeatableFieldItem({ index }))
+      .find(Selection(including(FORM_LABELS.SELECT_HOLDINGS))),
 };
 
 const fundDistributionFields = {
-  expenseClass: (index = 0) => fundDistributionDetailsSection
-    .find(RepeatableFieldItem({ index }))
-    .find(Selection(including('Expense class'))),
+  fund: (index = 0) =>
+    fundDistributionDetailsSection
+      .find(RepeatableFieldItem({ index }))
+      .find(Selection(including(FUND_DISTRIBUTION_LABELS.FUND_ID))),
+  fundIdButton: (index = 0) =>
+    fundDistributionDetailsSection.find(Button({ id: `fundDistribution[${index}].fundId` })),
+  expenseClass: (index = 0) =>
+    fundDistributionDetailsSection
+      .find(RepeatableFieldItem({ index }))
+      .find(Selection(including('Expense class'))),
 };
 
 const buttons = {
@@ -271,9 +333,14 @@ export default {
     });
   },
   checkFieldsConditions({ fields, section }) {
-    fields.forEach(({ label, conditions }) => {
-      cy.expect(section[label].has(conditions));
+    fields.forEach(({ label, conditions, absent }) => {
+      cy.expect(absent ? section[label].absent() : section[label].has(conditions));
     });
+  },
+  checkTemplateName(templateName) {
+    cy.expect(
+      orderLineEditFormRoot.find(KeyValue('Template name')).has({ value: including(templateName) }),
+    );
   },
   checkItemDetailsSection(fields = []) {
     this.checkFieldsConditions({ fields, section: itemDetailsFields });
@@ -298,21 +365,30 @@ export default {
   checkPhysicalResourceDetailsSection(fields = []) {
     this.checkFieldsConditions({ fields, section: physicalResourceDetailsFields });
   },
+  checkEResourcesDetailsSection(fields = []) {
+    this.checkFieldsConditions({ fields, section: eResourcesDetailsFields });
+  },
   clickBinderyActiveCheckbox() {
     cy.do(orderLineFields.binderyActive.click());
   },
   clickSuppressInstanceFromDiscoveryCheckbox() {
     cy.do(itemDetailsFields.suppressInstanceFromDiscovery.click());
   },
+  clickMustAcknowledgeReceivingNoteCheckbox() {
+    cy.do(itemDetailsFields.mustAcknowledgeReceivingNote.click());
+  },
   verifySuppressInstanceFromDiscoveryInfoPopover() {
     cy.do(itemDetailsSection.find(Button({ icon: 'info' })).click());
-    cy.expect(
-      Popover().has({
-        content: including(
-          'When true this will suppress any instance record that is created when this order is Opened. If the order line is linked to an existing instance using the Title Lookup or it is matched to an existing instance by product identifier. This flag will not suppress the existing instance.',
-        ),
-      }),
+    cy.expect(Popover().has({ content: including(SUPPRESS_INSTANCE_FROM_DISCOVERY_INFO) }));
+  },
+  verifyReceivingWorkflowInfoPopover(message) {
+    cy.do(
+      orderLineDetailsSection
+        .find(Label(including(POLINE_DETAILS_FIELDS.RECEIVING_WORKFLOW)))
+        .find(Button({ icon: 'info' }))
+        .click(),
     );
+    cy.expect(Popover().has({ content: including(message) }));
   },
   setUserLimit(limit) {
     cy.get(FIELD_SELECTORS.USER_LIMIT).clear().type(limit);
@@ -402,23 +478,41 @@ export default {
     SelectInstanceModal.searchByName(instanceTitle);
     SelectInstanceModal.selectInstance(instanceTitle);
   },
-  addProductId({ productId, productIdType, index = 0 }) {
-    const productIdTypeName = `details.productIds[${index}].productIdType`;
-
+  clickAddProductIdButton() {
     cy.do(itemDetailsSection.find(Button(FORM_LABELS.ADD_PRODUCT_ID)).click());
-    cy.do(
-      itemDetailsSection
-        .find(TextField({ name: `details.productIds[${index}].productId` }))
-        .fillIn(productId),
-    );
-    cy.get(`#${FORM_SECTION_IDS.ITEM_DETAILS} select[name="${productIdTypeName}"]`)
-      .select(productIdType)
-      .blur();
-    cy.expect(
-      itemDetailsSection
-        .find(Select({ name: productIdTypeName }))
-        .has({ checkedOptionText: productIdType }),
-    );
+  },
+  fillProductId({
+    productId,
+    productIdType,
+    index = 0,
+    clickAddButton = false,
+    checkProductIdType = true,
+  }) {
+    if (clickAddButton) {
+      this.clickAddProductIdButton();
+    }
+    if (productId) {
+      cy.do(
+        itemDetailsSection
+          .find(TextField({ name: `details.productIds[${index}].productId` }))
+          .fillIn(productId),
+      );
+    }
+    if (productIdType) {
+      cy.get(
+        `#${FORM_SECTION_IDS.ITEM_DETAILS} select[name="details.productIds[${index}].productIdType"]`,
+      )
+        .select(productIdType)
+        .blur();
+
+      if (checkProductIdType) {
+        cy.expect(
+          itemDetailsSection
+            .find(Select({ name: `details.productIds[${index}].productIdType` }))
+            .has({ checkedOptionText: productIdType }),
+        );
+      }
+    }
   },
   fillItemDetails(itemDetails) {
     Object.entries(itemDetails).forEach(([key, value]) => {
@@ -438,32 +532,52 @@ export default {
       cy.do(orderLineFields.orderFormat.choose(poLineDetails.orderFormat));
       cy.wait(1000);
     }
+    if (poLineDetails.createInventory) {
+      const createInventoryFieldName =
+        poLineDetails.orderFormat === ORDER_FORMAT_NAMES.ELECTRONIC_RESOURCE
+          ? FORM_FIELD_NAMES.CREATE_INVENTORY_ERESOURCE
+          : FORM_FIELD_NAMES.CREATE_INVENTORY_PHYSICAL;
+
+      cy.do(Select({ name: createInventoryFieldName }).choose(poLineDetails.createInventory));
+      cy.wait(1000);
+    }
     if (poLineDetails.receivingWorkflow) {
       cy.do(
         Select({ name: FORM_FIELD_NAMES.CHECKIN_ITEMS }).choose(poLineDetails.receivingWorkflow),
       );
     }
     if (poLineDetails.materialType) {
-      if (poLineDetails.orderFormat === ORDER_FORMAT_NAMES.ELECTRONIC_RESOURCE) {
-        cy.do(
-          Select({ name: FORM_FIELD_NAMES.MATERIAL_TYPE_ERESOURCE }).choose(
-            poLineDetails.materialType,
-          ),
-        );
-      } else {
-        cy.do(
-          Select({ name: FORM_FIELD_NAMES.MATERIAL_TYPE_PHYSICAL }).choose(
-            poLineDetails.materialType,
-          ),
-        );
-      }
+      const materialTypeFieldName =
+        poLineDetails.orderFormat === ORDER_FORMAT_NAMES.ELECTRONIC_RESOURCE
+          ? FORM_FIELD_NAMES.MATERIAL_TYPE_ERESOURCE
+          : FORM_FIELD_NAMES.MATERIAL_TYPE_PHYSICAL;
+
+      cy.get(`select[name="${materialTypeFieldName}"]`).select(poLineDetails.materialType).blur();
+      cy.expect(
+        Select({ name: materialTypeFieldName }).has({
+          checkedOptionText: poLineDetails.materialType,
+        }),
+      );
+    }
+    if (poLineDetails.eresourceMaterialType) {
+      cy.do(
+        Select({ name: FORM_FIELD_NAMES.MATERIAL_TYPE_ERESOURCE }).choose(
+          poLineDetails.eresourceMaterialType,
+        ),
+      );
     }
     if (poLineDetails.claimingActive) {
-      cy.do(orderLineFields.claimingActive.click());
+      cy.get(`[name="${FORM_FIELD_NAMES.CLAIMING_ACTIVE}"]`).realClick();
     }
     if (poLineDetails.claimingInterval) {
-      cy.do(orderLineFields.claimingInterval.fillIn(poLineDetails.claimingInterval));
-      cy.do(orderLineFields.claimingInterval.has({ value: poLineDetails.claimingInterval }));
+      // Interactor fillIn can not pass negative values, so type into the field directly
+      cy.get(`[name="${FORM_FIELD_NAMES.CLAIMING_INTERVAL}"]`).type('{selectall}{backspace}', {
+        delay: 50,
+      });
+      cy.get(`[name="${FORM_FIELD_NAMES.CLAIMING_INTERVAL}"]`)
+        .type(poLineDetails.claimingInterval, { delay: 100 })
+        .blur();
+      cy.expect(orderLineFields.claimingInterval.has({ value: poLineDetails.claimingInterval }));
     }
   },
   fillOngoingOrderInformation({ renewalNote }) {
@@ -474,6 +588,15 @@ export default {
   fillVendorDetails(vendorDetails) {
     if (vendorDetails.accountNumber) {
       cy.do(vendorDetailsFields.accountNumber.choose(including(vendorDetails.accountNumber)));
+    }
+    if (vendorDetails.referenceNumbers) {
+      vendorDetails.referenceNumbers.forEach(({ refNumber, refNumberType }, index) => {
+        cy.do([
+          vendorDetailsSection.find(RepeatableFieldAddButton()).click(),
+          vendorReferenceNumberFields.refNumber(index).fillIn(refNumber),
+          vendorReferenceNumberFields.refNumberType(index).choose(refNumberType),
+        ]);
+      });
     }
   },
   fillCostDetails(costDetails) {
@@ -508,9 +631,26 @@ export default {
   clickAddLocationButton() {
     cy.do(Button(FORM_LABELS.ADD_LOCATION).click());
   },
+  clickCreateNewHoldingsButton({ index = 0 } = {}) {
+    cy.do(
+      locationSection
+        .find(RepeatableFieldItem({ index }))
+        .find(Button(FORM_LABELS.CREATE_NEW_HOLDINGS))
+        .click(),
+    );
+    SelectLocationModal.waitLoading();
+    SelectLocationModal.verifyModalView();
+  },
 
   clickAddFundDistributionButton() {
     cy.do([fundDistributionDetailsSection.find(Button(FORM_LABELS.ADD_FUND_DISTRIBUTION)).click()]);
+  },
+
+  scrollToItemDetailsSection() {
+    // real wheel event scrolls the page like a user, so open dropdowns react to it
+    cy.get(`#${FORM_SECTION_IDS.FORM}`).realMouseWheel({ deltaY: -5000, scrollBehavior: false });
+    cy.get(`[id="${FORM_SECTION_IDS.ITEM_DETAILS}"]`).should('be.visible');
+    cy.wait(1000);
   },
 
   scrollToFundDistributionSection() {
@@ -712,6 +852,12 @@ export default {
   assertFormClosed() {
     cy.expect(orderLineEditFormRoot.absent());
   },
+  verifyBlankFormDisplayed() {
+    cy.expect([orderLineEditFormRoot.absent(), Spinner().exists(), blankFormCloseButton.exists()]);
+  },
+  closeBlankForm() {
+    cy.do(blankFormCloseButton.click());
+  },
   clickSaveButton({ orderLineCreated = false, orderLineUpdated = true } = {}) {
     cy.expect(saveButton.has({ disabled: false }));
     cy.wait(3000);
@@ -729,6 +875,12 @@ export default {
     }
     // wait for changes to be applied
     cy.wait(2000);
+  },
+
+  clickSaveAndCloseButton() {
+    cy.expect(saveButton.has({ disabled: false }));
+    // Real click fires native mouse events which trigger re-validation of the previously focused field
+    cy.contains('button', COMMON_BUTTON_LABELS.SAVE_AND_CLOSE).realClick();
   },
 
   cancelWithUnsavedChanges({ keepEditing = false, waitMs } = {}) {
@@ -864,6 +1016,12 @@ export default {
     });
   },
 
+  checkFundDistributionSection(fields = []) {
+    fields.forEach(({ label, index = 0, conditions }) => {
+      cy.expect(fundDistributionFields[label](index).has(conditions));
+    });
+  },
+
   checkReceivingRecordsMessage(isPresent = true) {
     const message = locationSection.find(HTML(including(FORM_LABELS.RECEIVING_RECORDS_MESSAGE)));
 
@@ -884,15 +1042,6 @@ export default {
 
   clickEditInReceivingLink() {
     cy.do(locationSection.find(Link(including(FORM_LABELS.EDIT_IN_RECEIVING))).click());
-  },
-
-  checkFundDistributionFundSelected({ fund, index = 0 }) {
-    cy.expect(
-      fundDistributionDetailsSection
-        .find(RepeatableFieldItem({ index }))
-        .find(Selection(including(FUND_DISTRIBUTION_LABELS.FUND_ID)))
-        .has({ value: including(fund) }),
-    );
   },
 
   checkLocationSelected({ location, index = 0 }) {
