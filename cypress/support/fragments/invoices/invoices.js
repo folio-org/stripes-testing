@@ -1282,6 +1282,29 @@ export default {
     FiltersPane.assertFilterAccordions(invoiceFiltersSection, labels, options);
   },
 
+  assertResultsPage({ rowsCount, pagingText, isPreviousDisabled, isNextDisabled }) {
+    MCLHelper.assertRowCount(invoiceResultsList, rowsCount);
+    cy.get('#invoice-results-pane [class*="prevNextPaginationContainer"] > div').should(($text) => {
+      expect($text.text().replace(/\s/g, ' ')).to.equal(pagingText);
+    });
+    cy.expect([
+      invoiceResultsPane
+        .find(Button(COMMON_BUTTON_LABELS.PREVIOUS))
+        .has({ disabled: isPreviousDisabled }),
+      invoiceResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).has({ disabled: isNextDisabled }),
+    ]);
+  },
+
+  clickNextPage() {
+    cy.do(invoiceResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).click());
+    MCLHelper.waitLoadingComplete(invoiceResultsList);
+  },
+
+  clickPreviousPage() {
+    cy.do(invoiceResultsPane.find(Button(COMMON_BUTTON_LABELS.PREVIOUS)).click());
+    MCLHelper.waitLoadingComplete(invoiceResultsList);
+  },
+
   clearFilter(filterLabel) {
     FiltersPane.clearFilter(invoiceFiltersSection, filterLabel);
     FiltersPane.waitForSearchCompleted(invoiceFiltersSection);

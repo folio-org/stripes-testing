@@ -514,6 +514,11 @@ export default {
     resource: 'UI-Invoice Export CSV',
     action: CAPABILITY_ACTIONS.EXECUTE,
   },
+  uiInvoiceBatchVoucherExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice BatchVoucher',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
   uiTagsManage: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Tags',
