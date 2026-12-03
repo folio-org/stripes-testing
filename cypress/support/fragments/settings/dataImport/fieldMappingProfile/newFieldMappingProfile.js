@@ -6,6 +6,7 @@ import {
   Callout,
   Checkbox,
   Datepicker,
+  DecoratorWrapper,
   Dropdown,
   DropdownMenu,
   Form,
@@ -1730,19 +1731,24 @@ export default {
     cy.expect(Popover({ content: including(message) }).exists());
   },
 
-  verifyInfoIconClickable: (accordionName, fieldLabel) => {
-    cy.get('#accordion-toggle-button-location').scrollIntoView();
-    cy.do(
-      Accordion(accordionName)
-        .find(Label(fieldLabel))
-        .find(IconButton({ icon: 'info' }))
-        .click(),
-    );
-    cy.expect(Popover().exists());
+  verifyInfoIconClickable: (accordionName, fieldLabel, message) => {
+    const fieldLabelElement = Accordion(accordionName).find(Label(including(fieldLabel)));
+    const infoIcon = fieldLabelElement.find(IconButton({ icon: 'info' }));
+
+    cy.do(fieldLabelElement.perform((element) => element.scrollIntoView({ block: 'center' })));
+    // No popover may be left open, otherwise the check below could match it instead of this one
+    cy.expect(Popover().absent());
+    cy.do(infoIcon.click());
+    cy.expect(Popover(message ? { content: including(message) } : {}).exists());
+    // Close the popover so it does not affect the next info icon check
+    cy.do(infoIcon.click());
+    cy.expect(Popover().absent());
   },
 
-  verifyFieldValue: (accordionName, fieldName, value) => {
-    cy.expect(Accordion(accordionName).find(TextField(fieldName)).has({ value }));
+  verifyFieldValue: (accordionName, fieldName, value, { isDisabled } = {}) => {
+    const conditions = isDisabled === undefined ? { value } : { value, disabled: isDisabled };
+
+    cy.expect(Accordion(accordionName).find(TextField(fieldName)).has(conditions));
   },
 
   verifyFieldEnabled: (accordionName, fieldName) => {
@@ -1773,6 +1779,38 @@ export default {
     );
   },
 
+  verifyFieldsInAccordion: (accordionName, labels = []) => {
+    labels.forEach((label) => {
+      cy.expect(Accordion(accordionName).has({ content: including(label) }));
+    });
+  },
+
+  verifyCheckboxUnchecked: (accordionName, fieldName) => {
+    cy.expect(Accordion(accordionName).find(Checkbox(fieldName)).has({ checked: false }));
+  },
+
+  verifyAddButtonRevealsFields: (
+    accordionName,
+    buttonName,
+    labels = [],
+    { isRepeatable = true } = {},
+  ) => {
+    const accordion = Accordion(accordionName);
+
+    cy.do(accordion.find(Button(buttonName)).click());
+
+    labels.forEach((label) => {
+      cy.expect(accordion.has({ content: including(label) }));
+    });
+
+    if (isRepeatable) {
+      cy.expect([
+        accordion.find(Button({ icon: 'trash' })).exists(),
+        accordion.find(Button(buttonName)).has({ disabled: false }),
+      ]);
+    }
+  },
+
   verifyCheckboxEnabled: (accordionName, fieldName) => {
     cy.expect(Accordion(accordionName).find(Checkbox(fieldName)).has({ disabled: false }));
   },
@@ -1781,12 +1819,41 @@ export default {
     cy.expect(Accordion(accordionName).find(Checkbox(fieldName)).has({ disabled: true }));
   },
 
-  verifyOrganizationLookUpButtonEnabled: (accordionName) => {
-    cy.expect(Accordion(accordionName).find(organizationLookUpButton).has({ disabled: false }));
+  verifyOrganizationLookUpButtonEnabled: (accordionName, buttonName) => {
+    const lookUpButton = buttonName ? Button(buttonName) : organizationLookUpButton;
+
+    cy.expect(Accordion(accordionName).find(lookUpButton).has({ disabled: false }));
+  },
+
+  verifyOrganizationLookUpModalOpens: (accordionName) => {
+    cy.do(Accordion(accordionName).find(organizationLookUpButton).click());
+    cy.expect(organizationModal.exists());
+    cy.do(organizationModal.dismiss());
+    cy.expect(organizationModal.absent());
+  },
+
+  verifyDonorLookUpModalOpens: () => {
+    cy.do(Button('Donor look-up').click());
+    cy.expect(addDonorsModal.exists());
+    cy.do(addDonorsModal.dismiss());
+    cy.expect(addDonorsModal.absent());
   },
 
   verifyOrganizationLookUpButtonDisabled: (accordionName) => {
     cy.expect(Accordion(accordionName).find(organizationLookUpButton).has({ disabled: true }));
+  },
+
+  verifyAssignedToUserLookUp: () => {
+    const findUserButton = orderInformationAccordion.find(
+      Button({ id: 'clickable-plugin-find-user' }),
+    );
+    const selectUserModal = Modal('Select User');
+
+    cy.expect(findUserButton.has({ disabled: false }));
+    cy.do(findUserButton.click());
+    cy.expect(selectUserModal.exists());
+    cy.do(selectUserModal.dismiss());
+    cy.expect(selectUserModal.absent());
   },
 
   verifyAddLocationButtonEnabled: () => {
@@ -1821,7 +1888,7 @@ export default {
   },
 
   verifyDefaultPurchaseOrderLinesLimit(value) {
-    cy.expect(purchaseOrderLinesLimit.has({ value }));
+    cy.expect(purchaseOrderLinesLimit.has({ value, disabled: true }));
   },
 
   verifyPermanentFieldInfoMessage: (message) => {
@@ -1889,6 +1956,21 @@ export default {
       .click();
   },
 
+  verifyAcceptedValuesOptions: (accordionName, fieldLabel, options = []) => {
+    const acceptedValuesButton = Accordion(accordionName)
+      .find(DecoratorWrapper({ label: including(fieldLabel) }))
+      .find(Button(including('Accepted values')));
+
+    cy.do(acceptedValuesButton.click());
+
+    options.forEach((option) => {
+      cy.expect(DropdownMenu({ visible: true }).find(HTML(option)).exists());
+    });
+
+    cy.do(acceptedValuesButton.click());
+    cy.expect(DropdownMenu({ visible: true }).absent());
+  },
+
   verifyFolioRecordTypeOptions: (options) => {
     options.forEach((option) => {
       cy.expect(recordTypeselect.has({ allOptionsText: including(option) }));
@@ -1915,6 +1997,14 @@ export default {
       Accordion('Cost details')
         .find(Button(`${type}`))
         .click(),
+    );
+  },
+
+  verifyTypeToggleSelected: (accordionName, type) => {
+    cy.expect(
+      Accordion(accordionName)
+        .find(Button({ text: type }))
+        .has({ className: including('primary') }),
     );
   },
 
