@@ -16,10 +16,36 @@ import {
 import EHoldingsTitles from './eHoldingsTitles';
 
 const publicationTypeAccordion = Accordion({ id: 'filter-titles-type' });
+const publicationTypeSelect = publicationTypeAccordion.find(Select());
+const publicationTypeClearButton = publicationTypeAccordion.find(Button({ icon: 'times-circle-solid' }));
 const selectionStatusAccordion = Accordion({ id: 'filter-titles-selected' });
 const searchResults = PaneContent({ id: 'search-results-content' });
 const titleInfoPane = Section({ id: 'titleShowTitleInformation' });
 const packagesAccordion = Accordion({ id: 'packagesFilter' });
+
+const publicationTypeOptions = [
+  'All',
+  'Audiobook',
+  'Book',
+  'Book Series',
+  'Database',
+  'Journal',
+  'Newsletter',
+  'Newspaper',
+  'Proceedings',
+  'Report',
+  'Streaming Audio',
+  'Streaming Video',
+  'Thesis & Dissertation',
+  'Website',
+  'Unspecified',
+];
+const titleFilterLabelsInOrder = [
+  'Sort options',
+  'Selection status',
+  'Publication type',
+  'Package access',
+];
 const mainSearchOptions = {
   bySubject: 'Subject',
   byTitle: 'Title',
@@ -47,8 +73,8 @@ export default {
     mainSearchBy(mainSearchOptions.byTitle, titleValue);
   },
   byPublicationType: (type) => {
-    cy.do(publicationTypeAccordion.clickHeader());
-    cy.do(publicationTypeAccordion.find(RadioButton(type)).click());
+    cy.do(publicationTypeAccordion.expand());
+    cy.do(publicationTypeSelect.choose(type));
     EHoldingsTitles.waitLoading();
   },
   bySelectionStatus: (selectionStatus) => {
@@ -101,5 +127,58 @@ export default {
   fillInPackagesDropdownInput(packageName) {
     cy.do(packagesAccordion.find(Selection()).filter(packageName));
     this.verifyValueInPackagesDropdownInput(packageName);
+  },
+
+  verifySearchedTitles() {
+    EHoldingsTitles.waitLoading();
+  },
+
+  verifyPublicationTypeAccordionContents() {
+    cy.do(publicationTypeAccordion.expand());
+    cy.expect([
+      publicationTypeSelect.exists(),
+      publicationTypeAccordion.find(RadioButton()).absent(),
+      publicationTypeClearButton.absent(),
+      publicationTypeSelect.has({ checkedOptionText: 'All' }),
+      publicationTypeSelect.has({ optionsText: publicationTypeOptions }),
+    ]);
+  },
+
+  verifyFiltersOrder() {
+    cy.expect(
+      titleFilterLabelsInOrder.map((label, index) => Accordion({ label: including(label), index }).exists()),
+    );
+  },
+
+  verifyPublicationTypeAccordionCollapsed() {
+    cy.expect(publicationTypeAccordion.has({ open: false }));
+  },
+
+  verifyPublicationTypeFilter(optionText) {
+    cy.expect(publicationTypeSelect.has({ checkedOptionText: optionText }));
+  },
+
+  verifyPublicationTypeClearButton(isShown = true) {
+    if (isShown) cy.expect(publicationTypeClearButton.exists());
+    else cy.expect(publicationTypeClearButton.absent());
+  },
+
+  clearPublicationTypeFilter() {
+    cy.do(publicationTypeClearButton.click());
+    EHoldingsTitles.waitLoading();
+  },
+
+  verifySubjectSearch(subject) {
+    cy.expect([
+      Select('Select a field to search').has({ value: 'subject' }),
+      TextField('Enter your search').has({ value: subject }),
+    ]);
+  },
+
+  // Resolves with the numeric record count from the results header subtitle
+  getRecordCount() {
+    return cy
+      .then(() => PaneHeader({ subtitle: matching(/\d+ search results?/) }).subtitle())
+      .then((text) => Number(text.match(/([\d,]+) search result/)[1].replace(/,/g, '')));
   },
 };

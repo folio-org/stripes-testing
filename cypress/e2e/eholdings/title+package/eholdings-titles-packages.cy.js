@@ -14,16 +14,14 @@ describe('eHoldings', () => {
     const testData = {
       subject: 'Chemical Engineering',
       publicationType: 'Journal',
+      defaultPublicationType: 'All',
       titleC9240: 'Wiley Rutledge',
       label1Value: `Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. ${getRandomPostfix()}`,
     };
 
     before('Creating users and getting info about title', () => {
       cy.getAdminToken();
-      cy.createTempUser([
-        Permissions.uieHoldingsRecordsEdit.gui,
-        Permissions.uieHoldingsPackageTitleSelectUnselect.gui,
-      ]).then((userProperties) => {
+      cy.createTempUser().then((userProperties) => {
         testData.C684UserProperties = userProperties;
       });
       cy.createTempUser([Permissions.uieHoldingsRecordsEdit.gui]).then((userProperties) => {
@@ -47,11 +45,57 @@ describe('eHoldings', () => {
             waiter: EHoldingsTitlesSearch.waitLoading,
           });
         });
+
+        // step 1
         EHoldingSearch.switchToTitles();
+        EHoldingSearch.verifySearchPaneFields();
+
+        // step 2
         EHoldingsTitlesSearch.bySubject(testData.subject);
+        EHoldingsTitlesSearch.verifyFiltersOrder();
+
+        // step 3 and 4
+        EHoldingsTitlesSearch.verifyPublicationTypeAccordionCollapsed();
+        EHoldingsTitlesSearch.verifySearchedTitles();
+        EHoldingsTitlesSearch.checkRecordCounter();
+        EHoldingsTitlesSearch.getRecordCount().then((count) => {
+          testData.initialCount = count;
+        });
+        EHoldingsTitlesSearch.verifyPublicationTypeAccordionContents();
+
+        // step 5
         EHoldingsTitlesSearch.byPublicationType(testData.publicationType);
+        EHoldingsTitlesSearch.verifySearchedTitles();
+        EHoldingsTitlesSearch.getRecordCount().then((count) => {
+          expect(count).to.be.at.most(testData.initialCount);
+        });
+        EHoldingsTitlesSearch.verifyPublicationTypeClearButton(true);
+        EHoldingsTitlesSearch.verifySubjectSearch(testData.subject);
+
+        // step 6
         EHoldingsTitles.openTitle(0);
         EHoldingsTitlesSearch.checkTitleInfo(testData.publicationType, testData.subject);
+        EHoldingsTitlesSearch.verifyPublicationTypeFilter(testData.publicationType);
+        EHoldingsTitlesSearch.verifySubjectSearch(testData.subject);
+
+        // step 7
+        EHoldingsTitle.closeHoldingsTitleView();
+        EHoldingsTitlesSearch.verifySearchedTitles();
+        EHoldingsTitlesSearch.verifyPublicationTypeFilter(testData.publicationType);
+
+        // step 8
+        EHoldingsTitlesSearch.byPublicationType(testData.defaultPublicationType);
+        EHoldingsTitlesSearch.verifySearchedTitles();
+        cy.then(() => EHoldingsTitlesSearch.checkRecordCounter(testData.initialCount));
+        EHoldingsTitlesSearch.verifyPublicationTypeClearButton(false);
+
+        // step 9
+        EHoldingsTitlesSearch.byPublicationType(testData.publicationType);
+        EHoldingsTitlesSearch.clearPublicationTypeFilter();
+        EHoldingsTitlesSearch.verifyPublicationTypeFilter(testData.defaultPublicationType);
+        EHoldingsTitlesSearch.verifyPublicationTypeClearButton(false);
+        EHoldingsTitlesSearch.verifySearchedTitles();
+        cy.then(() => EHoldingsTitlesSearch.checkRecordCounter(testData.initialCount));
       },
     );
 
