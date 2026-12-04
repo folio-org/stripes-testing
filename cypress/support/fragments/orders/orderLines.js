@@ -2629,6 +2629,13 @@ export default {
     }
   },
 
+  verifyProductIdentifierAbsent() {
+    cy.expect([
+      MultiColumnList({ id: 'list-product-ids' }).absent(),
+      itemDetailsSection.find(HTML('The list contains no items')).exists(),
+    ]);
+  },
+
   verifyTextAbsentInItemDetails(text) {
     cy.expect(itemDetailsSection.find(HTML(including(text))).absent());
   },

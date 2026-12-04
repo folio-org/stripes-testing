@@ -722,7 +722,7 @@ export default {
   },
 
   fillOrderMappingProfile: (profile, options = {}) => {
-    const { useFirstVendorResult = false, skipLocation = false } = options;
+    const { useFirstVendorResult = false, typeVendorValue = false, skipLocation = false } = options;
 
     // Summary section
     fillSummaryInMappingProfile(profile);
@@ -731,7 +731,9 @@ export default {
       purchaseOrderStatus.fillIn(`"${profile.orderStatus}"`),
       orderInformationAccordion.find(approvedCheckbox).click(),
     ]);
-    if (useFirstVendorResult) {
+    if (typeVendorValue) {
+      cy.do(vendor.fillIn(`"${profile.vendor}"`));
+    } else if (useFirstVendorResult) {
       fillVendorByFirstResult(profile.vendor);
     } else {
       addVendor(profile);
