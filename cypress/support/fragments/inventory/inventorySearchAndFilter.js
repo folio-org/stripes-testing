@@ -1209,6 +1209,29 @@ export default {
     );
   },
 
+  // Expands the accordion only when it is collapsed (the click toggles it)
+  expandAccordionIfCollapsed(accordionName) {
+    const accordion = paneFilterSection.find(Accordion(accordionName));
+
+    cy.then(() => accordion.open()).then((isOpen) => {
+      if (!isOpen) cy.do(accordion.clickHeader());
+    });
+    cy.expect(accordion.has({ open: true }));
+  },
+
+  verifyMultiSelectFilterExists(accordionName) {
+    cy.expect(paneFilterSection.find(Accordion(accordionName)).find(MultiSelect()).exists());
+  },
+
+  // The options of a multi-select facet in the order of the dropdown: "<option name>(<counter>)".
+  // The accordion has to be expanded
+  getMultiSelectFilterOptions(accordionName) {
+    const multiSelect = paneFilterSection.find(Accordion(accordionName)).find(MultiSelect());
+
+    cy.do(multiSelect.open());
+    return cy.then(() => multiSelect.find(MultiSelectMenu()).optionList());
+  },
+
   verifyMultiSelectFilterOptionCount(accordionName, optionName, expectedCount) {
     const multiSelect = paneFilterSection.find(Accordion(accordionName)).find(MultiSelect());
     const escapedValue = optionName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
