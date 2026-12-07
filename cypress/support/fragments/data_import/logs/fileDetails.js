@@ -737,6 +737,26 @@ export default {
     });
   },
 
+  // The second row of the header: "Job <ID> • <N> records found" ("1 record found" for one record)
+  verifyJobIdAndRecordsNumberInHeader: (jobId, recordsNumber) => {
+    const records = recordsNumber === 1 ? '1 record' : `${recordsNumber} records`;
+
+    cy.expect(paneHeader.find(HTML(including(`Job ${jobId} • ${records} found`))).exists());
+  },
+
+  // The row below the header: "Job profile: <name>", the name is a link to the job profile view
+  verifyJobProfileHotlink: (jobProfileName) => {
+    cy.expect(
+      Pane({ id: 'pane-results' })
+        .find(Link(jobProfileName))
+        .has({ href: including('/settings/data-import/job-profiles/view/') }),
+    );
+  },
+
+  clickJobProfileHotlink: (jobProfileName) => {
+    cy.do(Pane({ id: 'pane-results' }).find(Link(jobProfileName)).click());
+  },
+
   verifyHeader: (fileName, recordsNumber) => {
     const newFileName = fileName.replace(/\.mrc$/i, '');
 

@@ -2076,7 +2076,47 @@ export default {
 
   // Updates ONLY the Instance's administrative notes (Add these to existing) - see note on
   // createInstanceStatisticalCodeMappingProfileViaApi above
-  createInstanceAdministrativeNoteMappingProfileViaApi: ({ name, administrativeNote }) => {
+  // administrativeNote - a literal text (one note); administrativeNotes - mapping expressions
+  // (e.g. ['980$c', '980$u']), one note each; catalogedDate is optional, e.g. '###TODAY###'
+  createInstanceAdministrativeNoteMappingProfileViaApi: ({
+    name,
+    administrativeNote,
+    administrativeNotes,
+    catalogedDate,
+  }) => {
+    const noteValues = administrativeNotes ?? [`"${administrativeNote}"`];
+    const mappingFields = [
+      {
+        name: 'administrativeNotes',
+        enabled: true,
+        path: 'instance.administrativeNotes[]',
+        value: '',
+        subfields: noteValues.map((value, order) => ({
+          order,
+          path: 'instance.administrativeNotes[]',
+          fields: [
+            {
+              name: 'administrativeNote',
+              enabled: true,
+              path: 'instance.administrativeNotes[]',
+              value,
+            },
+          ],
+        })),
+        repeatableFieldAction: 'EXTEND_EXISTING',
+      },
+    ];
+
+    if (catalogedDate) {
+      mappingFields.unshift({
+        name: 'catalogedDate',
+        enabled: true,
+        path: 'instance.catalogedDate',
+        value: catalogedDate,
+        subfields: [],
+      });
+    }
+
     return cy
       .okapiRequest({
         method: 'POST',
@@ -2090,29 +2130,7 @@ export default {
             mappingDetails: {
               name: 'instance',
               recordType: 'INSTANCE',
-              mappingFields: [
-                {
-                  name: 'administrativeNotes',
-                  enabled: true,
-                  path: 'instance.administrativeNotes[]',
-                  value: '',
-                  subfields: [
-                    {
-                      order: 0,
-                      path: 'instance.administrativeNotes[]',
-                      fields: [
-                        {
-                          name: 'administrativeNote',
-                          enabled: true,
-                          path: 'instance.administrativeNotes[]',
-                          value: `"${administrativeNote}"`,
-                        },
-                      ],
-                    },
-                  ],
-                  repeatableFieldAction: 'EXTEND_EXISTING',
-                },
-              ],
+              mappingFields,
             },
           },
         },
