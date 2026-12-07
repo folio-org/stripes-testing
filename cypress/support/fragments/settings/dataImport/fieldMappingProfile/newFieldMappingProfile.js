@@ -422,6 +422,35 @@ const addStatisticalCode = (name, number, action) => {
   cy.wait(1500);
   cy.do(TextField('Statistical code').fillIn(`"${name}"`));
 };
+// The index of the repeatable field of the notes in the mapping fields of the profile
+const noteMappingFieldIndexes = { holdingsNotes: 22, itemNotes: 25, checkInCheckOutNotes: 29 };
+const getStaffOnlySelectName = (noteSection) => {
+  const fieldIndex = noteMappingFieldIndexes[noteSection];
+
+  return `profile.mappingDetails.mappingFields[${fieldIndex}].subfields[0].fields[2].booleanFieldAction`;
+};
+const getNoteActionSelectName = (noteSection) => {
+  const fieldIndex = noteMappingFieldIndexes[noteSection];
+
+  return `profile.mappingDetails.mappingFields[${fieldIndex}].repeatableFieldAction`;
+};
+// The form is a redux-form: in the latest Chrome it ignores the value which is set by the
+// events dispatched from the code (even "choose" of the interactors), so the option is selected
+// with the real key presses (cypress-real-events) of the focused select, like a user does it
+const chooseOptionWithRealKeys = (selectName, optionText) => {
+  const select = Select({ name: selectName });
+
+  cy.do(select.focus());
+  cy.get(`select[name="${selectName}"]`).then(($select) => {
+    const selectElement = $select[0];
+    const steps =
+      [...selectElement.options].findIndex((option) => option.label === optionText) -
+      selectElement.selectedIndex;
+
+    Cypress._.times(Math.abs(steps), () => cy.realPress(steps > 0 ? 'ArrowDown' : 'ArrowUp'));
+  });
+  cy.expect(select.has({ checkedOptionText: optionText }));
+};
 const addItemNotes = (noteType, note, staffOnly) => {
   const noteFieldName = 'profile.mappingDetails.mappingFields[25].repeatableFieldAction';
   const selectName =
@@ -433,9 +462,11 @@ const addItemNotes = (noteType, note, staffOnly) => {
     Button('Add item note').click(),
   ]);
   cy.wait(1000);
+  // staffOnly is optional: the field is required, so a profile without it can't be saved
+  if (staffOnly) {
+    cy.do([Select({ name: selectName }).focus(), Select({ name: selectName }).choose(staffOnly)]);
+  }
   cy.do([
-    Select({ name: selectName }).focus(),
-    Select({ name: selectName }).choose(staffOnly),
     noteTypeField.focus(),
     noteTypeField.fillIn(noteType),
     noteField.focus(),
@@ -1078,9 +1109,11 @@ export default {
       Button('Add holdings note').click(),
     ]);
     cy.wait(1000);
+    // staffOnly is optional: the field is required, so a profile without it can't be saved
+    if (staffOnly) {
+      cy.do([Select({ name: selectName }).focus(), Select({ name: selectName }).choose(staffOnly)]);
+    }
     cy.do([
-      Select({ name: selectName }).focus(),
-      Select({ name: selectName }).choose(staffOnly),
       noteField.focus(),
       noteField.fillIn(`"${note}"`),
       noteTypeField.focus(),
@@ -1099,9 +1132,34 @@ export default {
       Button('Add check in / check out note').click(),
       loanAndAvailabilityAccordion.find(noteTypeField).fillIn(noteType),
       loanAndAvailabilityAccordion.find(noteField).fillIn(note),
-      Select({ name: selectName }).focus(),
-      Select({ name: selectName }).choose(staffOnly),
     ]);
+    // staffOnly is optional: the field is required, so a profile without it can't be saved
+    if (staffOnly) {
+      cy.do([Select({ name: selectName }).focus(), Select({ name: selectName }).choose(staffOnly)]);
+    }
+  },
+
+  // The "Staff only" field of a note is required (the browser validates it on saving): the
+  // profile is not saved, the field is invalid and focused, the browser asks to select an item.
+  // noteSection: 'holdingsNotes' | 'itemNotes' | 'checkInCheckOutNotes'
+  verifyStaffOnlyRequired: (noteSection) => {
+    const selectName = getStaffOnlySelectName(noteSection);
+
+    cy.expect(Select({ name: selectName }).has({ required: true, hasValue: false, focused: true }));
+    cy.get(`select[name="${selectName}"]`).should(($select) => {
+      expect($select[0].validationMessage).to.contain('Please select an item in the list');
+    });
+  },
+
+  selectStaffOnly: (noteSection, option) => {
+    chooseOptionWithRealKeys(getStaffOnlySelectName(noteSection), option);
+  },
+
+  // The "Select action" of the notes ("Add these to existing" by default); the methods which add
+  // the notes choose it too, but the latest Chrome doesn't keep that value - see
+  // chooseOptionWithRealKeys. Nothing is pressed when the option is selected already
+  selectNoteAction: (noteSection, action = actions.addTheseToExisting) => {
+    chooseOptionWithRealKeys(getNoteActionSelectName(noteSection), action);
   },
 
   addNextCheckInCheckOutNote: (noteType, note, staffOnly, rowIndex) => {
