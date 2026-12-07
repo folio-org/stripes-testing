@@ -725,10 +725,6 @@ export default {
         .find(plusBtn)
         .has({ disabled: false }),
       bulkEditsMarcInstancesAccordion
-        .find(RepeatableFieldItem({ index: rowIndex - 1 }))
-        .find(deleteBtn)
-        .has({ disabled: false }),
-      bulkEditsMarcInstancesAccordion
         .find(RepeatableFieldItem({ index: rowIndex }))
         .find(plusBtn)
         .exists(),
@@ -738,6 +734,15 @@ export default {
         .exists(),
       confirmChangesButton.has({ disabled: true }),
     ]);
+    cy.do(
+      bulkEditsMarcInstancesAccordion
+        .find(RepeatableFieldItem({ index: rowIndex - 1 }))
+        .perform((rowEl) => {
+          cy.wrap(rowEl)
+            .find('button[icon="trash"]:not([data-subfield-index])')
+            .should('not.be.disabled');
+        }),
+    );
   },
 
   verifyNewBulkEditRow(rowIndex = 1) {
@@ -2628,6 +2633,16 @@ export default {
         .find(Button({ icon: 'trash', disabled: false }))
         .exists(),
     ]);
+  },
+
+  verifySubfieldInSubRowRequired(rowIndex = 0) {
+    cy.expect(
+      bulkEditsMarcInstancesAccordion
+        .find(RepeatableFieldItem({ index: rowIndex }))
+        .find(HTML({ className: including('subRow-') }))
+        .find(subField)
+        .has({ disabled: false, required: true }),
+    );
   },
 
   fillInSubfieldInSubRow(value, rowIndex = 0, subRowIndex = 0) {
