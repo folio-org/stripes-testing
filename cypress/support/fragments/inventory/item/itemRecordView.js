@@ -456,6 +456,17 @@ export default {
       .exists(),
   ),
 
+  // The type and the name are in their own columns of the statistical codes table
+  verifyStatisticalCodeTypeAndName: (type, name) =>
+    cy.expect([
+      MultiColumnList({ id: 'item-list-statistical-codes' })
+        .find(MultiColumnListCell({ column: 'Statistical code type', content: type }))
+        .exists(),
+      MultiColumnList({ id: 'item-list-statistical-codes' })
+        .find(MultiColumnListCell({ column: 'Statistical code name', content: name }))
+        .exists(),
+    ]),
+
   verifyLoanAndAvailabilitySection(data) {
     this.expandAll();
     verifyPermanentLoanType(

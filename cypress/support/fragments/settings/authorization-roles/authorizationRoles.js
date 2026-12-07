@@ -132,9 +132,15 @@ const unselectModalContentRegExp = (appNames, capabilitiesCount, setsCount) => {
     `By unselecting ${lookaheads}${appEntry}(?:, ${appEntry})*, ${capabCountText} capabilit(ies|y) and ${setCountText} capability sets* will also be unselected\\. Are you sure you'd like to proceed\\?`,
   );
 };
-const confirmShareModalText = (roleName) => `Are you sure you want to share ${roleName} with ALL members?  Please note: Sharing a role with many capabilities or capability sets can take several minutes to complete, especially in systems with a large number of members. Avoid refreshing or closing this page during the process.`;
-const shareNameErrorText = (tenantNames) => `Role could not be shared: Name is already in use at one or more member libraries - ${tenantNames.join(', ')}.`;
-const saveNameErrorText = (tenantNames) => `Role could not be updated: Name is already in use at one or more member libraries - ${tenantNames.join(', ')}.`;
+const confirmShareModalText = (roleName) =>
+  `Are you sure you want to share ${roleName} with ALL members?  Please note: Sharing a role with many capabilities or capability sets can take several minutes to complete, especially in systems with a large number of members. Avoid refreshing or closing this page during the process.`;
+const shareNameErrorText = (tenantNames) =>
+  `Role could not be shared: Name is already in use at one or more member libraries - ${tenantNames.join(', ')}.`;
+const saveNameErrorText = (tenantNames) =>
+  `Role could not be updated: Name is already in use at one or more member libraries - ${tenantNames.join(', ')}.`;
+const descriptionTooLongErrorText = (isCreate) =>
+  `Role could not be ${isCreate ? 'created' : 'updated'}: Description cannot be longer than 255 characters`;
+
 const expectedCapabilityTableActions = {
   [CAPABILITY_TYPES.DATA]: [
     CAPABILITY_ACTIONS.VIEW,
@@ -1167,6 +1173,28 @@ export default {
     cy.expect([Callout(createNameErrorText(name)).exists(), createRolePane.exists()]);
     InteractorsTools.dismissCallout(createNameErrorText(name));
     cy.expect(Callout(createNameErrorText(name)).absent());
+  },
+
+  // The error toast of a save with a too long description: "Role could not be created|saved.
+  // Description cannot be longer than 255 characters." The form stays open
+  verifyDescriptionTooLongError: ({ isCreate = true } = {}) => {
+    const errorText = descriptionTooLongErrorText(isCreate);
+    cy.expect([
+      Callout(including(errorText)).exists(),
+      (isCreate ? createRolePane : editRolePane).exists(),
+    ]);
+    cy.do(Callout(including(errorText)).dismiss());
+    cy.expect(Callout(including(errorText)).absent());
+  },
+
+  // "Cancel" of the "Create role" / "Edit role" form: the form is closed without saving
+  clickCancelButton: () => {
+    cy.do(cancelButton.click());
+    cy.expect([createRolePane.absent(), editRolePane.absent()]);
+  },
+
+  verifyDescriptionInView: (roleDescription) => {
+    cy.expect(roleDescriptionInView.has({ value: roleDescription }));
   },
 
   verifyResourceOrAppPresent: (expectedText, columnIndex = 0, isPresent = true) => {

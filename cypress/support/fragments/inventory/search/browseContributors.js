@@ -21,6 +21,7 @@ import {
   MultiSelectOption,
   ValueChipRoot,
   Image,
+  Spinner,
 } from '../../../../../interactors';
 import getRandomPostfix from '../../../utils/stringTools';
 import InventorySearchAndFilter from '../inventorySearchAndFilter';
@@ -207,6 +208,7 @@ export default {
   },
 
   checkSearchResultsTable() {
+    cy.wait(1000);
     cy.expect([
       paneIntanceDetails.find(MultiColumnListHeader('Contributor')).exists(),
       paneIntanceDetails.find(MultiColumnListHeader('Type')).exists(),
@@ -215,6 +217,16 @@ export default {
       paneIntanceDetails.find(Button('Previous')).has({ disabled: or(true, false) }),
       paneIntanceDetails.find(Button('Next')).has({ disabled: or(true, false) }),
     ]);
+    cy.expect(paneIntanceDetails.find(Spinner()).absent());
+    cy.expect(paneIntanceDetails.find(MultiColumnListCell()).exists());
+  },
+
+  verifyPreviousButtonDisabled(isDisabled = true) {
+    cy.expect(paneIntanceDetails.find(Button('Previous')).has({ disabled: isDisabled }));
+  },
+
+  verifyNextButtonDisabled(isDisabled = true) {
+    cy.expect(paneIntanceDetails.find(Button('Next')).has({ disabled: isDisabled }));
   },
 
   checkExactSearchResult(contributorA, contributorZ) {
