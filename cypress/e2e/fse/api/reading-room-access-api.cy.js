@@ -1,4 +1,4 @@
-describe('fse-reading-room-access', { retries: { runMode: 1 } }, () => {
+describe('fse-reading-room-access - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);

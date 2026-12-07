@@ -8,7 +8,7 @@ import EditAgreement from '../../../support/fragments/agreements/editAgreement';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
 import AgreementViewDetails from '../../../support/fragments/agreements/agreementViewDetails';
 
-describe('fse-organizations - UI (no data manipulation)', () => {
+describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);
@@ -104,10 +104,8 @@ describe('fse-organizations - UI (data manipulation)', () => {
       Agreements.waitLoading();
       SearchAgreements.search(defaultAgreement.name);
       Agreements.selectRecord(defaultAgreement.name);
-      cy.wait(1000);
       Agreements.editAgreement();
       EditAgreement.waitLoading();
-      cy.wait(1000);
       EditAgreement.addOrganization(organization.name, 'Content Provider');
       EditAgreement.waitLoading();
       EditAgreement.saveAndClose();

@@ -1,4 +1,4 @@
-describe('fse-data-import', { retries: { runMode: 1 } }, () => {
+describe('fse-data-import - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);
@@ -12,6 +12,8 @@ describe('fse-data-import', { retries: { runMode: 1 } }, () => {
     () => {
       cy.dataImportGetJobByStatus('COMMITTED').then((response) => {
         cy.expect(response.status).to.eq(200);
+        cy.expect(response.body).to.have.property('jobExecutions').that.is.an('array');
+        cy.expect(response.body.totalRecords).to.be.a('number');
       });
     },
   );

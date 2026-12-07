@@ -1,10 +1,13 @@
 Cypress.Commands.add('getItemRequestsApi', (searchParams) => {
-  cy.okapiRequest({
-    path: 'circulation/requests',
-    searchParams,
-  }).then(({ body }) => {
-    Cypress.env('requests', body.requests);
-  });
+  return cy
+    .okapiRequest({
+      path: 'circulation/requests',
+      searchParams,
+    })
+    .then((response) => {
+      Cypress.env('requests', response.body.requests);
+      return response;
+    });
 });
 
 Cypress.Commands.add('createItemRequestApi', (data) => {

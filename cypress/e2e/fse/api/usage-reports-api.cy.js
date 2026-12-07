@@ -1,6 +1,6 @@
 import Agreements from '../../../support/fragments/agreements/agreements';
 
-describe('fse-usage-reports - API for production tenants', () => {
+describe('fse-usage-reports - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the allure report
     cy.allure().logCommandSteps(false);
@@ -14,22 +14,26 @@ describe('fse-usage-reports - API for production tenants', () => {
     () => {
       cy.getUsageReportTitles().then((response) => {
         cy.expect(response.status).to.eq(200);
-        cy.log(response.body);
+        cy.expect(response.body).to.be.an('object');
+        cy.expect(Object.keys(response.body).length).to.be.greaterThan(0);
       });
 
       cy.getUsageReportPackages().then((response) => {
         cy.expect(response.status).to.eq(200);
-        cy.log(response.body);
+        cy.expect(response.body).to.be.an('object');
+        cy.expect(Object.keys(response.body).length).to.be.greaterThan(0);
       });
 
       cy.getUsageReportTitleData().then((response) => {
         cy.expect(response.status).to.eq(200);
-        cy.log(response.body);
+        cy.expect(response.body).to.be.an('object');
+        cy.expect(Object.keys(response.body).length).to.be.greaterThan(0);
       });
 
       cy.getUsageReportData().then((response) => {
         cy.expect(response.status).to.eq(200);
-        cy.log(response.body);
+        cy.expect(response.body).to.be.an('object');
+        cy.expect(Object.keys(response.body).length).to.be.greaterThan(0);
       });
     },
   );

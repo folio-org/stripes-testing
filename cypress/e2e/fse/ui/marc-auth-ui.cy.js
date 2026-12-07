@@ -5,26 +5,12 @@ import DataImport from '../../../support/fragments/data_import/dataImport';
 import MarcAuthority from '../../../support/fragments/marcAuthority/marcAuthority';
 import getRandomPostfix from '../../../support/utils/stringTools';
 import Logs from '../../../support/fragments/data_import/logs/logs';
-import SettingsMenu from '../../../support/fragments/settingsMenu';
-import { Localization } from '../../../support/fragments/settings/tenant/general';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
-import Modals from '../../../support/fragments/modals';
+import { loginAsAdminWithEnglishLocale } from '../../../support/fse/loginHelpers';
 
 describe('fse-marc-authority - UI (no data manipulation)', () => {
   beforeEach(() => {
-    // hide sensitive data from the report
-    cy.allure().logCommandSteps(false);
-    cy.loginAsAdmin({
-      path: SettingsMenu.sessionLocalePath,
-      waiter: Localization.americanEnglishButtonWaitLoading,
-    });
-    cy.allure().logCommandSteps();
-    // close service point modal if it appears after login
-    Modals.closeModalWithEscapeIfAny();
-    // change session locale to English (temporary action, won't affect tenant settings)
-    Localization.selectAmericanEnglish();
-    // close service point modal if it appears switching locale
-    Modals.closeModalWithEscapeIfAny();
+    loginAsAdminWithEnglishLocale();
   });
 
   it(
@@ -33,11 +19,14 @@ describe('fse-marc-authority - UI (no data manipulation)', () => {
     () => {
       TopMenuNavigation.openApp(APPLICATION_NAMES.MARC_AUTHORITY);
       MarcAuthorities.waitLoading();
+      // get total number of records from API
+      // filter records on UI
+      // compare results
     },
   );
 });
 
-describe('fse-marc-authority - UI (data manipulation)', () => {
+describe('fse-marc-authority - UI (data manipulation)', { retries: { runMode: 0 } }, () => {
   const jobProfileToRun = DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY;
   const propertyName = 'authority';
   let fileName;
@@ -81,7 +70,6 @@ describe('fse-marc-authority - UI (data manipulation)', () => {
       Logs.checkJobStatus(fileName, 'Completed');
       Logs.openFileDetails(fileName);
       Logs.goToTitleLink('Apple Academic Press');
-      cy.wait(1000);
       Logs.checkAuthorityLogJSON([
         '"sourceFileId":',
         '"af045f2f-e851-4613-984c-4bc13430454a"',

@@ -43,7 +43,7 @@ describe('fse-inventory - UI (no data manipulation)', () => {
 
   it(
     `TC195766 - check inventory classifications ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['ramsons', 'fse', 'ui', 'inventory', 'TC195766'] },
+    { tags: ['fse', 'ui', 'inventory', 'TC195766'] },
     () => {
       InventorySearchAndFilter.switchToBrowseTab();
       // check classification
