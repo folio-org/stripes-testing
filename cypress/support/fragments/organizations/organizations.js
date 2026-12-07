@@ -79,6 +79,13 @@ const openInterfaceSectionButton = Button({
   id: 'accordion-toggle-button-interfacesSection',
 });
 const interfaceSection = Section({ id: 'interfacesSection' });
+const interfaceViewSection = Section({ id: 'view-interface' });
+const showCredentialsButton = Button('Show credentials');
+const hideCredentialsButton = Button('Hide credentials');
+const interfaceUsername = KeyValue('Username');
+const interfacePassword = KeyValue('Password');
+const interfaceUsernameField = TextField('Username');
+const interfacePasswordField = TextField('Password');
 const addInterfacesModal = Modal('Add interfaces');
 const listIntegrationConfigs = MultiColumnList({
   id: 'list-integration-configs',
@@ -170,7 +177,8 @@ export default {
     cy.wait(3000);
   },
 
-  verifyNoResultMessage: (noResultMessage) => cy.expect(rootSection.find(HTML(including(noResultMessage))).exists()),
+  verifyNoResultMessage: (noResultMessage) =>
+    cy.expect(rootSection.find(HTML(including(noResultMessage))).exists()),
 
   getLastUpdateTime() {
     return cy
@@ -977,19 +985,21 @@ export default {
     cy.do(PaneHeader({ id: 'paneHeaderintegration-view' }).find(timesButton).click());
   },
 
-  deleteOrganizationViaApi: (organizationId, { failOnStatusCode = false } = {}) => cy.okapiRequest({
-    method: 'DELETE',
-    path: `organizations/organizations/${organizationId}`,
-    isDefaultSearchParamsRequired: false,
-    failOnStatusCode,
-  }),
+  deleteOrganizationViaApi: (organizationId, { failOnStatusCode = false } = {}) =>
+    cy.okapiRequest({
+      method: 'DELETE',
+      path: `organizations/organizations/${organizationId}`,
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode,
+    }),
 
-  addDonorInfoViaApi: (organizationId, requestData) => cy.okapiRequest({
-    method: 'PUT',
-    path: `organizations/organizations/${organizationId}`,
-    isDefaultSearchParamsRequired: false,
-    body: requestData,
-  }),
+  addDonorInfoViaApi: (organizationId, requestData) =>
+    cy.okapiRequest({
+      method: 'PUT',
+      path: `organizations/organizations/${organizationId}`,
+      isDefaultSearchParamsRequired: false,
+      body: requestData,
+    }),
 
   searchByParameters: (parameter, value) => {
     cy.wait(4000);
@@ -1000,23 +1010,25 @@ export default {
     ]);
   },
 
-  getOrganizationViaApi: (searchParams) => cy
-    .okapiRequest({
-      path: 'organizations/organizations',
-      searchParams,
-    })
-    .then((response) => {
-      return response.body.organizations[0];
-    }),
+  getOrganizationViaApi: (searchParams) =>
+    cy
+      .okapiRequest({
+        path: 'organizations/organizations',
+        searchParams,
+      })
+      .then((response) => {
+        return response.body.organizations[0];
+      }),
 
-  createOrganizationViaApi: (organization, { returnBody = false } = {}) => cy
-    .okapiRequest({
-      method: 'POST',
-      path: 'organizations/organizations',
-      body: organization,
-      isDefaultSearchParamsRequired: false,
-    })
-    .then((response) => (returnBody ? response.body : response.body.id)),
+  createOrganizationViaApi: (organization, { returnBody = false } = {}) =>
+    cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'organizations/organizations',
+        body: organization,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then((response) => (returnBody ? response.body : response.body.id)),
 
   /**
    * Finds the existing reusable "AT_Org_<index>_<tenantId>" vendor Organization (name and code are the
@@ -1055,30 +1067,33 @@ export default {
     );
   },
 
-  createBankingInformationViaApi: (bankingInformation) => cy
-    .okapiRequest({
-      method: 'POST',
-      path: 'organizations-storage/banking-information',
-      body: bankingInformation,
-      isDefaultSearchParamsRequired: false,
-    })
-    .then((resp) => resp.body.id),
+  createBankingInformationViaApi: (bankingInformation) =>
+    cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'organizations-storage/banking-information',
+        body: bankingInformation,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then((resp) => resp.body.id),
 
-  getOrganizationByIdViaApi: (organizationId) => cy
-    .okapiRequest({
-      method: 'GET',
-      path: `organizations-storage/organizations/${organizationId}`,
-    })
-    .then((resp) => resp.body),
+  getOrganizationByIdViaApi: (organizationId) =>
+    cy
+      .okapiRequest({
+        method: 'GET',
+        path: `organizations-storage/organizations/${organizationId}`,
+      })
+      .then((resp) => resp.body),
 
-  createContactViaApi: (contact) => cy
-    .okapiRequest({
-      method: 'POST',
-      path: 'organizations-storage/contacts',
-      body: contact,
-      isDefaultSearchParamsRequired: false,
-    })
-    .then((resp) => resp.body.id),
+  createContactViaApi: (contact) =>
+    cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'organizations-storage/contacts',
+        body: contact,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then((resp) => resp.body.id),
 
   deleteContactViaApi: (id, { failOnStatusCode = true } = {}) => {
     return cy.okapiRequest({
@@ -1089,41 +1104,53 @@ export default {
     });
   },
 
-  createInterfaceViaApi: (iface) => cy
-    .okapiRequest({
-      method: 'POST',
-      path: 'organizations-storage/interfaces',
-      body: iface,
-      isDefaultSearchParamsRequired: false,
-    })
-    .then((resp) => resp.body.id),
+  createInterfaceViaApi: (iface) =>
+    cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'organizations-storage/interfaces',
+        body: iface,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then((resp) => resp.body.id),
 
-  createInterfaceCredentialsViaApi: (interfaceId, credentials) => cy
-    .okapiRequest({
-      method: 'POST',
-      path: `organizations-storage/interfaces/${interfaceId}/credentials`,
-      body: credentials,
-      isDefaultSearchParamsRequired: false,
-    })
-    .then((resp) => resp.status),
+  createInterfaceCredentialsViaApi: (interfaceId, credentials) =>
+    cy
+      .okapiRequest({
+        method: 'POST',
+        path: `organizations-storage/interfaces/${interfaceId}/credentials`,
+        body: credentials,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then((resp) => resp.status),
 
-  createTagViaApi: (tag) => cy
-    .okapiRequest({
-      method: 'POST',
-      path: 'tags',
-      body: typeof tag === 'string' ? { label: tag } : tag,
+  deleteInterfaceViaApi: (interfaceId, { failOnStatusCode = false } = {}) =>
+    cy.okapiRequest({
+      method: 'DELETE',
+      path: `organizations-storage/interfaces/${interfaceId}`,
       isDefaultSearchParamsRequired: false,
-    })
-    .then((resp) => resp.body.id),
+      failOnStatusCode,
+    }),
 
-  createPrivilegedContactViaApi: (contact) => cy
-    .okapiRequest({
-      method: 'POST',
-      path: 'organizations-storage/privileged-contacts',
-      body: contact,
-      isDefaultSearchParamsRequired: false,
-    })
-    .then((resp) => resp.body.id),
+  createTagViaApi: (tag) =>
+    cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'tags',
+        body: typeof tag === 'string' ? { label: tag } : tag,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then((resp) => resp.body.id),
+
+  createPrivilegedContactViaApi: (contact) =>
+    cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'organizations-storage/privileged-contacts',
+        body: contact,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then((resp) => resp.body.id),
 
   deleteTagByIdViaApi(id) {
     return cy.okapiRequest({
@@ -1540,7 +1567,7 @@ export default {
   },
 
   closeInterface: () => {
-    cy.do(Section({ id: 'view-interface' }).find(timesButton).click());
+    cy.do(interfaceViewSection.find(timesButton).click());
   },
 
   openInterfaceSection: () => {
@@ -1557,13 +1584,41 @@ export default {
   },
 
   clickShowInterfaceCredentials: () => {
-    cy.do(Button('Show credentials').click());
+    cy.do(showCredentialsButton.click());
   },
 
   verifyPasswordDisplayed(interfceCredentials) {
     const { username, password } = interfceCredentials;
-    cy.expect(KeyValue('Username').has({ value: username }));
-    cy.expect(KeyValue('Password').has({ value: password }));
+    cy.expect(interfaceUsername.has({ value: username }));
+    cy.expect(interfacePassword.has({ value: password }));
+  },
+
+  fillInterfaceCredentials: ({ username, password }) => {
+    cy.do([interfaceUsernameField.fillIn(username), interfacePasswordField.fillIn(password)]);
+  },
+
+  verifyEditInterfaceCredentialsFieldsAbsent: () => {
+    cy.expect([
+      PaneHeader({ id: 'paneHeaderedit-interface' }).exists(),
+      interfaceUsernameField.absent(),
+      interfacePasswordField.absent(),
+    ]);
+  },
+
+  clickHideInterfaceCredentials: () => {
+    cy.do(hideCredentialsButton.click());
+  },
+
+  verifyInterfaceCredentialsHidden: () => {
+    cy.expect([
+      interfaceUsername.absent(),
+      interfacePassword.absent(),
+      showCredentialsButton.exists(),
+    ]);
+  },
+
+  verifyShowInterfaceCredentialsButtonAbsent: () => {
+    cy.expect(interfaceSection.find(showCredentialsButton).absent());
   },
 
   clickSaveButton: () => {

@@ -58,6 +58,7 @@ const saveAndCloseButton = receivingEditForm.find(Button('Save & close'));
 const removeFromPackageButton = receivingEditForm.find(Button('Remove from package'));
 const claimingActiveCheckbox = receivingEditForm.find(Checkbox({ name: 'claimingActive' }));
 const claimingIntervalField = receivingEditForm.find(TextField({ name: 'claimingInterval' }));
+const claimingIntervalSelector = '[name="claimingInterval"]';
 const acqUnitsInputSelector = '#title-acq-units input';
 const acqUnitsRemoveButton = itemDetailsFields.acquisitionUnits.find(
   ValueChipRoot().find(Button({ icon: 'times' })),
@@ -81,7 +82,13 @@ export default {
       this.checkLineDetailsFields(lineDetails);
     }
   },
-  checkItemDetailsFields({ title, claimingActive, claimingInterval } = {}) {
+  checkItemDetailsFields({
+    title,
+    claimingActive,
+    claimingInterval,
+    claimingIntervalRequired,
+    claimingIntervalError,
+  } = {}) {
     if (title) {
       // "Title" field is enabled for package POL titles and disabled for non-package ones
       cy.expect(itemDetailsFields.titleInput.has({ value: title }));
@@ -92,6 +99,15 @@ export default {
     if (claimingInterval !== undefined) {
       cy.expect(claimingIntervalField.has({ value: claimingInterval }));
     }
+    if (claimingIntervalRequired !== undefined) {
+      cy.expect(claimingIntervalField.has({ required: claimingIntervalRequired }));
+    }
+    if (claimingIntervalError) {
+      cy.expect(claimingIntervalField.has({ error: claimingIntervalError, errorBorder: true }));
+    }
+  },
+  blurClaimingIntervalField() {
+    cy.do(claimingIntervalField.blur());
   },
   verifyTitleFieldEnabled(isEnabled = true) {
     cy.expect(itemDetailsFields.titleInput.has({ disabled: !isEnabled }));
@@ -145,7 +161,9 @@ export default {
       cy.do(claimingActiveCheckbox.click());
     }
     if (claimingInterval !== undefined) {
-      cy.do(claimingIntervalField.fillIn(claimingInterval));
+      // Interactor fillIn can not pass negative values, so type into the field directly
+      cy.get(claimingIntervalSelector).type('{selectall}{backspace}', { delay: 50 });
+      cy.get(claimingIntervalSelector).type(claimingInterval, { delay: 100 });
       cy.expect(claimingIntervalField.has({ value: claimingInterval }));
     }
   },

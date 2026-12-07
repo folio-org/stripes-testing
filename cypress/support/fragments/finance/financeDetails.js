@@ -20,6 +20,18 @@ const fiscalYearSelect = Select('Fiscal year');
 const FISCAL_YEAR_OPTION_GROUPS = { CURRENT: 'Current:', PREVIOUS: 'Previous:' };
 
 export default {
+  checkEditActionEnabled() {
+    cy.expect(Button('Edit').is({ disabled: false }));
+  },
+  checkDeleteActionEnabled() {
+    cy.expect(Button('Delete').is({ disabled: false }));
+  },
+  checkEditActionAbsent() {
+    cy.expect(Button('Edit').absent());
+  },
+  checkDeleteActionAbsent() {
+    cy.expect(Button('Delete').absent());
+  },
   checkInformation(information = []) {
     information.forEach(({ key, value }) => {
       if (key === 'Fiscal year') {
