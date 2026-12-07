@@ -169,6 +169,28 @@ export default {
       )
       .then((rowIndex) => Number(rowIndex.replace('row-', '')));
   },
+  // Pieces on the receiving form are not sorted, so the row with an open request is found by its content
+  getRowIndexByRequest(request = 'Yes') {
+    return cy
+      .then(() =>
+        receinigsListTable
+          .find(MultiColumnListRow({ isContainer: true, content: including(request) }))
+          .rowIndexInParent(),
+      )
+      .then((rowIndex) => Number(rowIndex.replace('row-', '')));
+  },
+  verifyReceivingItemRow({ rowIndex = 0, itemStatus, request } = {}) {
+    const row = receinigsListTable.find(
+      MultiColumnListRow({ isContainer: true, rowIndexInParent: `row-${rowIndex}` }),
+    );
+
+    if (itemStatus) {
+      cy.expect(row.has({ content: including(itemStatus) }));
+    }
+    if (request) {
+      cy.expect(row.has({ content: including(request) }));
+    }
+  },
   selectHolding({ holdingName, rowIndex = 0 }) {
     cy.do(
       receivingsListEditForm
