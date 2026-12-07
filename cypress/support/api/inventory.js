@@ -296,10 +296,12 @@ Cypress.Commands.add('createInstance', ({ instance, holdings = [], items = [] })
     isDefaultSearchParamsRequired: false,
   }).then(() => {
     cy.wrap(holdings)
-      .each((holding, i) => cy.createHolding({
-        holding: { ...holding, instanceId },
-        items: items[i],
-      }))
+      .each((holding, i) =>
+        cy.createHolding({
+          holding: { ...holding, instanceId },
+          items: items[i],
+        }),
+      )
       .then((holdingId) => {
         holdingIds.push(holdingId);
       });
@@ -337,9 +339,11 @@ Cypress.Commands.add('createHolding', ({ holding, items = [] }) => {
     },
   })
     .then(() => {
-      cy.wrap(items).each((item) => cy
-        .createItem({ ...item, holdingsRecordId: holdingId })
-        .then((itemId) => itemIds.push(itemId)));
+      cy.wrap(items).each((item) =>
+        cy
+          .createItem({ ...item, holdingsRecordId: holdingId })
+          .then((itemId) => itemIds.push(itemId)),
+      );
     })
     .then(() => {
       cy.wrap(holding).then((holdingsId) => holdingsIds.push(holdingsId));
@@ -745,25 +749,26 @@ Cypress.Commands.add('getStatisticalCodeTypes', (searchParams) => {
 Cypress.Commands.add('getSingleImportProfilesViaAPI', () => {
   const maxRetries = 3;
 
-  const attempt = (retriesLeft) => cy
-    .okapiRequest({
-      method: 'GET',
-      path: 'copycat/profiles',
-      // do not fail the test immediately on non-2xx to allow retry logic
-      failOnStatusCode: false,
-    })
-    .then((resp) => {
-      if (resp.status === 401 && retriesLeft > 0) {
-        cy.wait(1000);
-        return attempt(retriesLeft - 1);
-      }
+  const attempt = (retriesLeft) =>
+    cy
+      .okapiRequest({
+        method: 'GET',
+        path: 'copycat/profiles',
+        // do not fail the test immediately on non-2xx to allow retry logic
+        failOnStatusCode: false,
+      })
+      .then((resp) => {
+        if (resp.status === 401 && retriesLeft > 0) {
+          cy.wait(1000);
+          return attempt(retriesLeft - 1);
+        }
 
-      if (resp.status >= 200 && resp.status < 400) {
-        return resp.body.profiles;
-      }
+        if (resp.status >= 200 && resp.status < 400) {
+          return resp.body.profiles;
+        }
 
-      throw new Error(`getSingleImportProfilesViaAPI failed with status ${resp.status}`);
-    });
+        throw new Error(`getSingleImportProfilesViaAPI failed with status ${resp.status}`);
+      });
 
   return attempt(maxRetries);
 });
@@ -828,6 +833,21 @@ Cypress.Commands.add('batchCreateItemsViaApi', (items) => {
     path: 'item-storage/batch/synchronous',
     isDefaultSearchParamsRequired: false,
     body: { items },
+  });
+});
+
+// Deletes all the items of the holdings record with one request instead of one request per item.
+// The query is the only thing that limits the deletion: without it the request removes every item,
+// so nothing is sent when the id is missing
+Cypress.Commands.add('deleteItemsByHoldingsIdViaApi', (holdingsRecordId) => {
+  if (!holdingsRecordId) return cy.wrap(null, { log: false });
+
+  return cy.okapiRequest({
+    method: 'DELETE',
+    path: 'item-storage/items',
+    searchParams: { query: `holdingsRecordId==${holdingsRecordId}` },
+    isDefaultSearchParamsRequired: false,
+    failOnStatusCode: false,
   });
 });
 

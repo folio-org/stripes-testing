@@ -95,6 +95,7 @@ export const COLUMN_HEADERS = [
 ];
 
 export default {
+  dateCreatedErrorMessage,
   waitLoading(ms = DEFAULT_WAIT_TIME) {
     cy.wait(ms);
     cy.expect(selectInstanceModal.exists());
@@ -432,6 +433,35 @@ export default {
         .exists(),
     );
     InteractorsTools.checkCalloutErrorMessage(InventorySearchAndFilter.uriCharLimitErrorText);
+  },
+
+  // Clears the text typed into the input of a MultiSelect filter (the selected options stay)
+  clearMultiSelectFilterInput(accordionName) {
+    const multiSelect = selectInstanceModal.find(Accordion(accordionName)).find(MultiSelect());
+
+    cy.do(multiSelect.fillIn(''));
+    cy.expect(multiSelect.has({ filterValue: '' }));
+  },
+
+  // The "Effective location (item)" option in a consortium is "Location name (Tenant name)(counter)"
+  verifyEcsLocationFilterOptionAvailable(
+    locationAccordionName,
+    locationName,
+    locationTenantName,
+    isShown = true,
+  ) {
+    const multiSelect = selectInstanceModal
+      .find(Accordion(locationAccordionName))
+      .find(MultiSelect());
+    const escapedLocation = locationName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedTenant = locationTenantName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
+    const option = MultiSelectOption(
+      matching(new RegExp(`^${escapedLocation}(?: \\(${escapedTenant}\\))?\\(\\d+\\)$`)),
+    );
+
+    cy.do(multiSelect.open());
+    if (isShown) cy.expect(option.exists());
+    else cy.expect(option.absent());
   },
 
   selectEcsLocationFilterOption(locationAccordionName, locationName, locationTenantName) {
