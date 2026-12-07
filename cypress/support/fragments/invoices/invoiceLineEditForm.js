@@ -56,6 +56,8 @@ const infoFields = {
 const formFields = {
   [INVOICE_LINE_VIEW_FIELDS.DESCRIPTION]: infoFields.description,
   'POL number': infoFields.polNumber,
+  [INVOICE_LINE_VIEW_FIELDS.QUANTITY]: infoFields.quantity,
+  [INVOICE_LINE_VIEW_FIELDS.SUB_TOTAL]: infoFields.subTotal,
   'Fund ID': fundDistributionSection.find(Button({ id: 'fundDistributions[0].fundId' })),
   'Expense class': fundDistributionSection.find(
     Button({ id: 'fundDistributions[0].expenseClassId' }),

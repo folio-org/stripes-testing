@@ -12,6 +12,9 @@ import {
   MultiColumnList,
   Checkbox,
   DropdownMenu,
+  MetaSection,
+  Spinner,
+  TextField,
 } from '../../../../interactors';
 import {
   COMMON_BUTTON_LABELS,
@@ -143,6 +146,19 @@ export default {
           .has({ value: including(claimingInterval) }),
       );
     }
+  },
+  toggleMetadataAccordion(isOpen = true) {
+    const metaSection = titleInformationSection.find(MetaSection());
+
+    cy.do(metaSection.clickHeader());
+    cy.expect(metaSection.has({ open: isOpen }));
+  },
+  verifyMetadataContent(metadata = {}) {
+    Object.entries(metadata).forEach(([key, value]) => {
+      if (value) {
+        cy.expect(titleInformationSection.find(MetaSection({ [key]: including(value) })).exists());
+      }
+    });
   },
   verifyAcquisitionUnitInTitleInformation(acquisitionUnitName, shouldExist = true) {
     cy.do(
@@ -633,7 +649,7 @@ export default {
       cy.expect(unreceivableSection.has({ text: including(THE_LIST_CONTAINS_NO_ITEMS) }));
     }
   },
-  openEditPieceModal({ row = 0, section = 'Expected', displaySummary } = {}) {
+  openEditPieceModal({ row = 0, section = 'Expected', displaySummary, barcode } = {}) {
     const isExpected = section === 'Expected';
     const pieceSection =
       { Expected: expectedSection, Unreceivable: unreceivableSection }[section] || receivedSection;
@@ -645,6 +661,10 @@ export default {
       itemEdit = pieceSection.find(
         MultiColumnListCell({ column: 'Display summary', content: displaySummary }),
       );
+    }
+
+    if (barcode) {
+      itemEdit = pieceSection.find(MultiColumnListCell({ column: 'Barcode', content: barcode }));
     }
 
     cy.do(itemEdit.click());
@@ -687,6 +707,14 @@ export default {
     cy.do(buttons.Actions.click());
     cy.expect(buttons.Edit.has({ disabled }));
     cy.do(buttons.Actions.click());
+  },
+  verifyEditButtonAbsent() {
+    cy.get('#paneHeaderpane-title-details').then(($header) => {
+      if ($header.find('button:contains("Actions")').length) {
+        cy.do(buttons.Actions.click());
+      }
+    });
+    cy.expect(buttons.Edit.absent());
   },
   verifyAddPieceButtonAbsent() {
     cy.do(expectedActionsButton.click());
@@ -827,8 +855,13 @@ export default {
     MultiColumnListHelper.assertPaginationControlsDisabled(boundItemsAccordion, { previous, next });
   },
 
-  filterReceivedPiecesByOptions(optionLabels = [], { checked = true } = {}) {
-    const actionsBtn = receivedSection.find(Button(COMMON_BUTTON_LABELS.ACTIONS));
+  filterReceivedPiecesByOptions(
+    optionLabels = [],
+    { checked = true, accordion = RECEIVING_TITLE_ACCORDION_NAMES.RECEIVED } = {},
+  ) {
+    const actionsBtn = piecesAccordions[accordion].section.find(
+      Button(COMMON_BUTTON_LABELS.ACTIONS),
+    );
 
     cy.do(actionsBtn.click());
     optionLabels.forEach((label) => {
@@ -836,8 +869,23 @@ export default {
 
       cy.do(checkbox.click());
       cy.expect(checkbox.has({ checked, disabled: false }));
+      // Wait for the filter to be applied, otherwise the table still shows the previous rows
+      cy.wait(1000);
+      cy.expect(Spinner().absent());
     });
     cy.do(actionsBtn.click());
+  },
+
+  // Fills the filter field of the pieces accordion and presses Enter, empty value clears the filter
+  filterPiecesByText({ accordion, value }) {
+    const filterField = piecesAccordions[accordion].section.find(
+      TextField({ placeholder: 'Filter' }),
+    );
+
+    cy.do(filterField.fillIn(value));
+    cy.get(`#${accordion.toLowerCase()} input[placeholder="Filter"]`).type('{enter}');
+    cy.wait(1000);
+    cy.expect(Spinner().absent());
   },
 
   assertReceivedPiecesFilterOptions(options = []) {

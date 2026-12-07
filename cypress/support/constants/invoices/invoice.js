@@ -111,6 +111,8 @@ export const INVOICE_PAYMENT_METHODS = {
 
 export const CURRENCIES = {
   USD: 'US Dollar (USD)',
+  EUR: 'Euro (EUR)',
+  GBP: 'British Pound (GBP)',
   UZS: 'Uzbekistani Som (UZS)',
   UAH: 'Ukrainian Hryvnia (UAH)',
   AMD: 'Armenian Dram (AMD)',

@@ -34,6 +34,24 @@ function getEditableListRow(rowNumber) {
   return EditableListRow({ index: +rowNumber.split('-')[1] });
 }
 
+function clickEditIconInRow(name) {
+  cy.do(
+    MultiColumnListCell({ content: name }).perform((element) => {
+      const rowNumber = element.parentElement.parentElement.getAttribute('data-row-index');
+      cy.do(getEditableListRow(rowNumber).find(editIconButton).click());
+    }),
+  );
+}
+
+function checkEditableListRowExists(gridId, name) {
+  cy.get(`${gridId} [role="row"][aria-rowindex]:not([aria-rowindex="1"])`)
+    .filter((_, row) => {
+      const nameCell = row.querySelector('[role="gridcell"]');
+      return nameCell && nameCell.textContent.trim() === name;
+    })
+    .should('have.length', 1);
+}
+
 export default {
   defaultCategories,
   defaultTypes,
@@ -75,6 +93,10 @@ export default {
     cy.wait(4000);
     cy.do(saveButton.click());
     cy.wait(4000);
+  },
+
+  verifyBankingInformationEnabled: (isEnabled = true) => {
+    cy.expect(enableBankingInformationCheckbox.has({ checked: isEnabled }));
   },
 
   uncheckenableBankingInformationIfChecked: () => {
@@ -150,13 +172,28 @@ export default {
   },
 
   checkCategoriesTableContent(typeName) {
-    const grid = '#editList-categories';
-    cy.get(`${grid} [role="row"][aria-rowindex]:not([aria-rowindex="1"])`)
-      .filter((_, row) => {
-        const nameCell = row.querySelector('[role="gridcell"]');
-        return nameCell && nameCell.textContent.trim() === typeName;
-      })
-      .should('have.length', 1);
+    checkEditableListRowExists('#editList-categories', typeName);
+  },
+
+  clickEditCategory(categoryName) {
+    clickEditIconInRow(categoryName);
+  },
+
+  checkTypesTableContent(typeName) {
+    checkEditableListRowExists('#editList-types', typeName);
+  },
+
+  clickEditType(typeName) {
+    clickEditIconInRow(typeName);
+  },
+
+  fillTypeName(name) {
+    cy.get('#editList-types').find('input[type="text"]').clear().type(name)
+      .blur();
+  },
+
+  saveTypeChanges() {
+    cy.do(saveButton.click());
   },
 
   deleteType: (typeName) => {
@@ -239,13 +276,7 @@ export default {
   },
 
   checkBankingAccountTypesTableContent(typeName) {
-    const grid = '#editList-bankingAccountTypes';
-    cy.get(`${grid} [role="row"][aria-rowindex]:not([aria-rowindex="1"])`)
-      .filter((_, row) => {
-        const nameCell = row.querySelector('[role="gridcell"]');
-        return nameCell && nameCell.textContent.trim() === typeName;
-      })
-      .should('have.length', 1);
+    checkEditableListRowExists('#editList-bankingAccountTypes', typeName);
   },
 
   checkNewAccountTypeButtonExists() {
@@ -253,12 +284,7 @@ export default {
   },
 
   clickEditAccountType(typeName) {
-    cy.do(
-      MultiColumnListCell({ content: typeName }).perform((element) => {
-        const rowNumber = element.parentElement.parentElement.getAttribute('data-row-index');
-        cy.do(getEditableListRow(rowNumber).find(editIconButton).click());
-      }),
-    );
+    clickEditIconInRow(typeName);
   },
 
   checkEditFieldState(typeName) {

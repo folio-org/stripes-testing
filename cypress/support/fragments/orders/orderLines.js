@@ -24,6 +24,7 @@ import {
 } from '../../../../interactors';
 import {
   ACQUISITION_METHOD_NAMES,
+  COMMON_BUTTON_LABELS,
   MATERIAL_TYPE_NAMES,
   ORDER_FORMAT_NAMES,
   ORDER_PAYMENT_STATUS,
@@ -2634,6 +2635,13 @@ export default {
     }
   },
 
+  verifyProductIdentifierAbsent() {
+    cy.expect([
+      MultiColumnList({ id: 'list-product-ids' }).absent(),
+      itemDetailsSection.find(HTML('The list contains no items')).exists(),
+    ]);
+  },
+
   verifyTextAbsentInItemDetails(text) {
     cy.expect(itemDetailsSection.find(HTML(including(text))).absent());
   },
@@ -3019,6 +3027,31 @@ export default {
     cy.expect(searchResultsPane.exists());
     MultiColumnListHelper.assertRowsCellsContent(searchResultsPane, rowsConfig);
     this.assertResultsCount(rowsConfig.length);
+  },
+
+  assertResultsPage({ rowsCount, pagingText, isPreviousDisabled, isNextDisabled }) {
+    MultiColumnListHelper.assertRowCount(orderLineList, rowsCount);
+    cy.get('#order-lines-results-pane [class*="prevNextPaginationContainer"] > div').should(
+      ($text) => {
+        expect($text.text().replace(/\s/g, ' ')).to.equal(pagingText);
+      },
+    );
+    cy.expect([
+      searchResultsPane
+        .find(Button(COMMON_BUTTON_LABELS.PREVIOUS))
+        .has({ disabled: isPreviousDisabled }),
+      searchResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).has({ disabled: isNextDisabled }),
+    ]);
+  },
+
+  clickNextPage() {
+    cy.do(searchResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).click());
+    MultiColumnListHelper.waitLoadingComplete(orderLineList);
+  },
+
+  clickPreviousPage() {
+    cy.do(searchResultsPane.find(Button(COMMON_BUTTON_LABELS.PREVIOUS)).click());
+    MultiColumnListHelper.waitLoadingComplete(orderLineList);
   },
 
   assertTitlesInResults(titles = []) {

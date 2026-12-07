@@ -1283,6 +1283,29 @@ export default {
     FiltersPane.assertFilterAccordions(invoiceFiltersSection, labels, options);
   },
 
+  assertResultsPage({ rowsCount, pagingText, isPreviousDisabled, isNextDisabled }) {
+    MCLHelper.assertRowCount(invoiceResultsList, rowsCount);
+    cy.get('#invoice-results-pane [class*="prevNextPaginationContainer"] > div').should(($text) => {
+      expect($text.text().replace(/\s/g, ' ')).to.equal(pagingText);
+    });
+    cy.expect([
+      invoiceResultsPane
+        .find(Button(COMMON_BUTTON_LABELS.PREVIOUS))
+        .has({ disabled: isPreviousDisabled }),
+      invoiceResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).has({ disabled: isNextDisabled }),
+    ]);
+  },
+
+  clickNextPage() {
+    cy.do(invoiceResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).click());
+    MCLHelper.waitLoadingComplete(invoiceResultsList);
+  },
+
+  clickPreviousPage() {
+    cy.do(invoiceResultsPane.find(Button(COMMON_BUTTON_LABELS.PREVIOUS)).click());
+    MCLHelper.waitLoadingComplete(invoiceResultsList);
+  },
+
   clearFilter(filterLabel) {
     FiltersPane.clearFilter(invoiceFiltersSection, filterLabel);
     FiltersPane.waitForSearchCompleted(invoiceFiltersSection);
@@ -1322,8 +1345,12 @@ export default {
     this.verifyChooseFilterMessage();
   },
 
-  verifyNoResultsFound() {
-    cy.expect(invoiceResultsPane.find(HTML(including(RESULTS_PANE_NOT_FOUND_MESSAGE))).exists());
+  verifyNoResultsFound(searchTerm) {
+    const message = searchTerm
+      ? `No results found for "${searchTerm}". Please check your spelling and filters.`
+      : RESULTS_PANE_NOT_FOUND_MESSAGE;
+
+    cy.expect(invoiceResultsPane.find(HTML(including(message))).exists());
     this.checkZeroSearchResultsHeader();
   },
 
@@ -1898,6 +1925,13 @@ export default {
       cy.get(invoiceLinesSequenceSelector).within(() => {
         cy.contains(columnHeaderRoleSelector, columnName).should('exist');
       });
+    });
+  },
+
+  checkSubTotalsInEditSequencePage(subTotals = []) {
+    cy.get(invoiceLinesSequenceRowsSelector).should('have.length', subTotals.length);
+    subTotals.forEach((subTotal, index) => {
+      cy.get(invoiceLinesSequenceRowsSelector).eq(index).should('contain.text', subTotal);
     });
   },
 

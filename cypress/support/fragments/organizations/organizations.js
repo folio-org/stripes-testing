@@ -79,6 +79,13 @@ const openInterfaceSectionButton = Button({
   id: 'accordion-toggle-button-interfacesSection',
 });
 const interfaceSection = Section({ id: 'interfacesSection' });
+const interfaceViewSection = Section({ id: 'view-interface' });
+const showCredentialsButton = Button('Show credentials');
+const hideCredentialsButton = Button('Hide credentials');
+const interfaceUsername = KeyValue('Username');
+const interfacePassword = KeyValue('Password');
+const interfaceUsernameField = TextField('Username');
+const interfacePasswordField = TextField('Password');
 const addInterfacesModal = Modal('Add interfaces');
 const listIntegrationConfigs = MultiColumnList({
   id: 'list-integration-configs',
@@ -1106,6 +1113,13 @@ export default {
     })
     .then((resp) => resp.status),
 
+  deleteInterfaceViaApi: (interfaceId, { failOnStatusCode = false } = {}) => cy.okapiRequest({
+    method: 'DELETE',
+    path: `organizations-storage/interfaces/${interfaceId}`,
+    isDefaultSearchParamsRequired: false,
+    failOnStatusCode,
+  }),
+
   createTagViaApi: (tag) => cy
     .okapiRequest({
       method: 'POST',
@@ -1539,7 +1553,7 @@ export default {
   },
 
   closeInterface: () => {
-    cy.do(Section({ id: 'view-interface' }).find(timesButton).click());
+    cy.do(interfaceViewSection.find(timesButton).click());
   },
 
   openInterfaceSection: () => {
@@ -1556,13 +1570,41 @@ export default {
   },
 
   clickShowInterfaceCredentials: () => {
-    cy.do(Button('Show credentials').click());
+    cy.do(showCredentialsButton.click());
   },
 
   verifyPasswordDisplayed(interfceCredentials) {
     const { username, password } = interfceCredentials;
-    cy.expect(KeyValue('Username').has({ value: username }));
-    cy.expect(KeyValue('Password').has({ value: password }));
+    cy.expect(interfaceUsername.has({ value: username }));
+    cy.expect(interfacePassword.has({ value: password }));
+  },
+
+  fillInterfaceCredentials: ({ username, password }) => {
+    cy.do([interfaceUsernameField.fillIn(username), interfacePasswordField.fillIn(password)]);
+  },
+
+  verifyEditInterfaceCredentialsFieldsAbsent: () => {
+    cy.expect([
+      PaneHeader({ id: 'paneHeaderedit-interface' }).exists(),
+      interfaceUsernameField.absent(),
+      interfacePasswordField.absent(),
+    ]);
+  },
+
+  clickHideInterfaceCredentials: () => {
+    cy.do(hideCredentialsButton.click());
+  },
+
+  verifyInterfaceCredentialsHidden: () => {
+    cy.expect([
+      interfaceUsername.absent(),
+      interfacePassword.absent(),
+      showCredentialsButton.exists(),
+    ]);
+  },
+
+  verifyShowInterfaceCredentialsButtonAbsent: () => {
+    cy.expect(interfaceSection.find(showCredentialsButton).absent());
   },
 
   clickSaveButton: () => {

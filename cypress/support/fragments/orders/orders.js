@@ -436,6 +436,7 @@ export default {
         .click(),
       MultiSelectOption(AUName).click(),
     ]);
+    cy.wait(1000);
     if (isApproved) cy.do(Checkbox({ name: 'approved' }).click());
     cy.do(saveAndClose.click());
     return cy.wait('@newOrderID', getLongDelay());
@@ -1179,6 +1180,33 @@ export default {
     cy.expect(ordersResults.exists());
     MultiColumnListHelper.assertRowsCellsContent(ordersResults, rowsConfig);
     this.assertResultsCount(rowsConfig.length);
+  },
+
+  assertResultsPage({ rowsCount, pagingText, isPreviousDisabled, isNextDisabled }) {
+    MultiColumnListHelper.assertRowCount(ordersList, rowsCount);
+    cy.get('#orders-results-pane [class*="prevNextPaginationContainer"] > div').should(($text) => {
+      expect($text.text().replace(/\s/g, ' ')).to.equal(pagingText);
+    });
+    cy.expect([
+      ordersResultsPane
+        .find(Button(COMMON_BUTTON_LABELS.PREVIOUS))
+        .has({ disabled: isPreviousDisabled }),
+      ordersResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).has({ disabled: isNextDisabled }),
+    ]);
+  },
+
+  clickNextPage() {
+    cy.do(ordersResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).click());
+    MultiColumnListHelper.waitLoadingComplete(ordersList);
+  },
+
+  clickPreviousPage() {
+    cy.do(ordersResultsPane.find(Button(COMMON_BUTTON_LABELS.PREVIOUS)).click());
+    MultiColumnListHelper.waitLoadingComplete(ordersList);
+  },
+
+  assertFilterAccordions(labels = []) {
+    FiltersPaneHelper.assertFilterAccordions(ordersFiltersPane, labels);
   },
 
   /* Filters interactions (agnostic) */

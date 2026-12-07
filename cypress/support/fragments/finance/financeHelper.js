@@ -26,6 +26,11 @@ const groupButton = Button('Group');
 const fundButton = Button('Fund');
 const resetButton = Button('Reset all');
 
+const fiscalYearNavigationSelector = '[data-test-finance-navigation-fiscalyear="true"]';
+const ledgerNavigationSelector = '[data-test-finance-navigation-ledger="true"]';
+const groupNavigationSelector = '[data-test-finance-navigation-group="true"]';
+const fundNavigationSelector = '[data-test-finance-navigation-fund="true"]';
+
 const clickRecordLinkInResultsList = (resultsList, name) => {
   cy.do(resultsList.find(Link(name)).click());
 };
@@ -141,24 +146,48 @@ export default {
   clickFundButton() {
     cy.do(filtersPane.find(fundButton).click());
   },
+  checkFiscalYearNavigationAbsent() {
+    cy.get(fiscalYearNavigationSelector).should('not.exist');
+  },
+
+  checkLedgerNavigationAbsent() {
+    cy.get(ledgerNavigationSelector).should('not.exist');
+  },
+
+  checkGroupNavigationAbsent() {
+    cy.get(groupNavigationSelector).should('not.exist');
+  },
+
+  checkFundNavigationAbsent() {
+    cy.get(fundNavigationSelector).should('not.exist');
+  },
+
+  checkNewButtonEnabled: () => {
+    cy.expect(Button('New').is({ disabled: false }));
+  },
+
+  checkNewButtonAbsent: () => {
+    cy.expect(Button('New').absent());
+  },
+
+  expandActionsDropdown: () => {
+    cy.do(Button('Actions').click());
+  },
+
   selectFiscalYearsNavigation: () => {
-    cy.get('[data-test-finance-navigation-fiscalyear="true"]')
-      .should('be.visible', { timeout: 10000 })
-      .click();
+    cy.get(fiscalYearNavigationSelector).should('be.visible', { timeout: 10000 }).click();
   },
 
   selectLedgersNavigation: () => {
-    cy.get('[data-test-finance-navigation-ledger="true"]')
-      .should('be.visible', { timeout: 10000 })
-      .click();
+    cy.get(ledgerNavigationSelector).should('be.visible', { timeout: 10000 }).click();
   },
 
   selectGroupsNavigation: () => {
-    cy.get('[data-test-finance-navigation-group="true"]').click();
+    cy.get(groupNavigationSelector).click();
   },
 
   selectFundsNavigation: () => {
-    cy.get('[data-test-finance-navigation-fund="true"]').click();
+    cy.get(fundNavigationSelector).click();
   },
 
   resetFilters: () => {
