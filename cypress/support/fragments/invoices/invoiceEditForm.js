@@ -16,6 +16,7 @@ import {
   TextField,
   FieldSet,
   including,
+  matching,
   not,
   MultiSelect,
   MultiSelectOption,
@@ -121,6 +122,11 @@ export default {
   checkCurrencyCode(currencyCode) {
     cy.expect(Button({ id: 'currency' }).has({ singleValue: including(`(${currencyCode})`) }));
   },
+  getCurrencyCode() {
+    return cy
+      .then(() => Button({ id: 'currency' }).singleValue())
+      .then((currency) => currency.match(/\((\w{3})\)/)?.[1]);
+  },
   checkCurrencyOptions(currencyCodes = [], { isPresent = true } = {}) {
     cy.get('#currency').scrollIntoView({ duration: 1000 });
     cy.do(currencySelection.open());
@@ -143,6 +149,13 @@ export default {
       SelectionList().has({ optionList: options }),
     ]);
     cy.do(fiscalYearSelection.toggle());
+  },
+  verifyCurrentExchangeRateDisplayed() {
+    cy.expect(
+      extendedInformationSection
+        .find(KeyValue('Current exchange rate'))
+        .has({ value: matching(/^\d+(\.\d+)?$/) }),
+    );
   },
   checkExchangeRate(exchangeRate) {
     cy.expect(extendedInfoFields.exchangeRate.has({ value: String(exchangeRate) }));

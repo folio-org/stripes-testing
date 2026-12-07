@@ -368,11 +368,11 @@ const api = {
   },
 
   assertNextPageButtonEnabled(listInteractor, isEnabled) {
-    getNextButton(listInteractor).has({ disabled: !isEnabled });
+    cy.expect(getNextButton(listInteractor).has({ disabled: !isEnabled }));
   },
 
   assertPreviousPageButtonEnabled(listInteractor, isEnabled) {
-    getPreviousButton(listInteractor).has({ disabled: !isEnabled });
+    cy.expect(getPreviousButton(listInteractor).has({ disabled: !isEnabled }));
   },
 
   clickNextPage(listInteractor, { hasLoadingIndicator = true } = {}) {

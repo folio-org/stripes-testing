@@ -19,6 +19,7 @@ import {
   Warning,
 } from '../../../../interactors';
 import {
+  COMMON_BUTTON_LABELS,
   DEFAULT_WAIT_TIME,
   ITEM_STATUS_NAMES,
   RECEIVING_PIECE_FORM_ACTIONS_LABELS,
@@ -243,6 +244,37 @@ export default {
 
   assertResetAllButtonState({ disabled }) {
     FiltersPaneHelper.assertResetAllButtonState(filtersPane, { disabled });
+  },
+
+  clickNextPage() {
+    cy.do(receivingResultsSection.find(Button(COMMON_BUTTON_LABELS.NEXT)).click());
+    MultiColumnListHelper.waitLoadingComplete(receivingResultsList);
+  },
+
+  clickPreviousPage() {
+    cy.do(receivingResultsSection.find(Button(COMMON_BUTTON_LABELS.PREVIOUS)).click());
+    MultiColumnListHelper.waitLoadingComplete(receivingResultsList);
+  },
+
+  assertResultsPage({ rowsCount, pagingText, isPreviousDisabled, isNextDisabled }) {
+    MultiColumnListHelper.assertRowCount(receivingResultsList, rowsCount);
+    cy.get('#receiving-results-pane [class*="prevNextPaginationContainer"] > div').should(
+      ($text) => {
+        expect($text.text().replace(/\s/g, ' ')).to.equal(pagingText);
+      },
+    );
+    cy.expect([
+      receivingResultsSection
+        .find(Button(COMMON_BUTTON_LABELS.PREVIOUS))
+        .has({ disabled: isPreviousDisabled }),
+      receivingResultsSection
+        .find(Button(COMMON_BUTTON_LABELS.NEXT))
+        .has({ disabled: isNextDisabled }),
+    ]);
+  },
+
+  assertFilterAccordions(labels = []) {
+    FiltersPaneHelper.assertFilterAccordions(filtersPane, labels);
   },
 
   clearAllFilters() {
@@ -960,6 +992,7 @@ export default {
   },
 
   clickSaveAndCloseInNewTitle(titleName, polNumber) {
+    cy.wait(1000);
     cy.do(Button('Save & close').click());
     if (titleName && polNumber) {
       InteractorsTools.checkCalloutMessage(
