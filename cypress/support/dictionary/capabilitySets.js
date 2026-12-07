@@ -207,6 +207,11 @@ export default {
     resource: 'UI-Tenant-Settings Settings Locale',
     action: CAPABILITY_ACTIONS.MANAGE,
   },
+  uiTenantSettingsSettingsAddressesManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Tenant-Settings Settings Addresses',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
   uiConsortiaSettingsSettingsMembershipView: {
     type: CAPABILITY_TYPES.SETTINGS,
     resource: 'UI-Consortia-Settings Settings Membership',
@@ -349,6 +354,26 @@ export default {
     resource: 'UI-Organizations',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiOrganizationsEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Organizations',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  organizationsSettingsManage: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'Organizations Settings',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiOrganizationsCredsView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Organizations Creds',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiOrganizationsCredsManage: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Organizations Creds',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
   uiOrganizationsDelete: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Organizations',
@@ -363,6 +388,81 @@ export default {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Finance Fund-Budget',
     action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceFiscalYearView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceGroupView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceLedgerView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiFinanceFiscalYearEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceFundBudgetEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fund-Budget',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceGroupEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceLedgerEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiFinanceFiscalYearCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceFundBudgetCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fund-Budget',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceGroupCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceLedgerCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiFinanceFiscalYearDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fiscal-Year',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiFinanceFundBudgetDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Fund-Budget',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiFinanceGroupDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Group',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiFinanceLedgerDelete: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Finance Ledger',
+    action: CAPABILITY_ACTIONS.DELETE,
   },
   uiInvoiceInvoiceView: {
     type: CAPABILITY_TYPES.DATA,
@@ -402,6 +502,21 @@ export default {
   uiInvoiceInvoicePayDifferentFy: {
     type: CAPABILITY_TYPES.PROCEDURAL,
     resource: 'UI-Invoice Invoice Pay-Different-Fy',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiInvoiceSettingsManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Invoice Settings',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiInvoiceExportCsvExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice Export CSV',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiInvoiceBatchVoucherExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Invoice BatchVoucher',
     action: CAPABILITY_ACTIONS.EXECUTE,
   },
   uiTagsManage: {
@@ -444,6 +559,26 @@ export default {
     resource: 'UI-Orders Orders',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiOrdersOrdersAcquisitionsUnitsAssign: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Orders Acquisitions Units Assign',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiOrdersOrdersAcquisitionsUnitsManage: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Orders Acquisitions Units Manage',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiOrdersOrderUnopenExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Order Unopen',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiOrdersOrderReopenExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Orders Order Reopen',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
   uiOrdersOrderExportCsvExecute: {
     type: CAPABILITY_TYPES.PROCEDURAL,
     resource: 'UI-Orders Order Export CSV',
@@ -458,6 +593,11 @@ export default {
     type: CAPABILITY_TYPES.SETTINGS,
     resource: 'UI-Orders Settings',
     action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiOrdersSettingsOrderTemplatesView: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Orders Settings Order-Templates',
+    action: CAPABILITY_ACTIONS.VIEW,
   },
   uiOrdersSettingsOrderTemplatesEdit: {
     type: CAPABILITY_TYPES.SETTINGS,
@@ -488,6 +628,16 @@ export default {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Receiving',
     action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiReceivingTitlesAcquisitionsUnitsAssignExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Receiving Titles Acquisitions Units Assign',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiReceivingTitlesAcquisitionsUnitsManageExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Receiving Titles Acquisitions Units Manage',
+    action: CAPABILITY_ACTIONS.EXECUTE,
   },
   uiClaimsClaimingView: {
     type: CAPABILITY_TYPES.DATA,

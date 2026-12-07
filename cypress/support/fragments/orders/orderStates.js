@@ -11,6 +11,8 @@ function fundsListPattern(fundCodes) {
 }
 
 export default {
+  poNumberAlreadyExists: 'PO Number already exists',
+  poNumberTooLong: 'PO Number must not be longer than 22 alphanumeric characters',
   orderSavedSuccessfully: 'The Purchase order - (?:\\d+) has been successfully saved',
   orderOpenedSuccessfully: 'The Purchase order - (?:\\d+) has been successfully opened',
   orderDeletedSuccessfully: 'The purchase order (?:\\d+) was successfully deleted',

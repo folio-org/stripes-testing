@@ -63,6 +63,9 @@ export default {
     }
   },
 
+  expandActionsDropdown() {
+    cy.do(actionsButton.click());
+  },
   checkExpenseClassesTableContent(items) {
     FinanceDetails.checkExpenseClassesTableContent({
       section: expenseClassSection,
