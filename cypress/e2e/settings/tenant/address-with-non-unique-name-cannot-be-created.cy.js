@@ -85,7 +85,10 @@ describe('Settings: Tenant', () => {
 
       // Step 3: Edit the created address, enter a non-unique name keeping the same letter case
       Addresses.clickEditButtonForAddress(testData.createdAddressName);
-      Addresses.fillInAddressName(testData.firstExistingAddress.name);
+      Addresses.fillInEditAddressName(
+        testData.firstExistingAddress.name,
+        testData.createdAddressName,
+      );
       Addresses.verifyNameFieldValue(testData.firstExistingAddress.name);
       Addresses.verifyNameInUseError();
       Addresses.verifySaveButtonDisabled();

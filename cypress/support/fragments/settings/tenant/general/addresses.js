@@ -60,8 +60,22 @@ export default {
         .click(),
     );
   },
-  fillInEditAddressName(newName) {
-    cy.get('input[name$=".name"]').clear().type(newName);
+  fillInEditAddressName(newName, previousName) {
+    if (previousName) {
+      cy.get('input[name$=".name"]')
+        .filter(`[value="${previousName}"]`)
+        .invoke('attr', 'name')
+        .then((inputName) => {
+          const rowIndex = inputName.match(/\[(\d+)\]/)[1];
+          cy.do(
+            MultiColumnListRow({ indexRow: `row-${rowIndex}` }, { isContainer: false })
+              .find(TextField({ name: inputName }))
+              .fillIn(newName),
+          );
+        });
+    } else {
+      cy.get('input[name$=".name"]').clear().type(newName);
+    }
   },
   fillInEditAddressDetails(newAddress) {
     cy.get('textarea[name$=".address"]').clear().type(newAddress);
