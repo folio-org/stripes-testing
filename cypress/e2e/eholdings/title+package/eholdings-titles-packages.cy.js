@@ -21,7 +21,7 @@ describe('eHoldings', () => {
 
     before('Creating users and getting info about title', () => {
       cy.getAdminToken();
-      cy.createTempUser().then((userProperties) => {
+      cy.createTempUser([Permissions.moduleeHoldingsEnabled.gui]).then((userProperties) => {
         testData.C684UserProperties = userProperties;
       });
       cy.createTempUser([Permissions.uieHoldingsRecordsEdit.gui]).then((userProperties) => {
@@ -74,9 +74,8 @@ describe('eHoldings', () => {
 
         // step 6
         EHoldingsTitles.openTitle(0);
-        EHoldingsTitlesSearch.checkTitleInfo(testData.publicationType, testData.subject);
-        EHoldingsTitlesSearch.verifyPublicationTypeFilter(testData.publicationType);
-        EHoldingsTitlesSearch.verifySubjectSearch(testData.subject);
+        EHoldingsTitle.checkTitleInformationField('Publication type', testData.publicationType);
+        EHoldingsTitle.checkTitleInformationField('Subjects', testData.subject);
 
         // step 7
         EHoldingsTitle.closeHoldingsTitleView();

@@ -9,7 +9,6 @@ import {
   TextField,
   Heading,
   Section,
-  KeyValue,
   including,
   matching,
 } from '../../../../interactors';
@@ -85,12 +84,6 @@ export default {
   openTitle(itemTitle) {
     cy.do(searchResults.find(Heading(itemTitle)).click());
   },
-  checkTitleInfo(publicationType, titleValue) {
-    cy.expect([
-      titleInfoPane.find(KeyValue({ value: including(titleValue) })).exists(),
-      titleInfoPane.find(KeyValue({ value: publicationType })).exists(),
-    ]);
-  },
   getViaApi(query) {
     return cy
       .okapiRequest({
@@ -155,6 +148,7 @@ export default {
   },
 
   verifyPublicationTypeFilter(optionText) {
+    cy.do(publicationTypeAccordion.expand());
     cy.expect(publicationTypeSelect.has({ checkedOptionText: optionText }));
   },
 
