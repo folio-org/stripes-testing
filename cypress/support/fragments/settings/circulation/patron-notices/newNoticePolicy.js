@@ -612,8 +612,10 @@ export default {
     cy.expect(noticePolicyForm.absent());
   },
 
-  verifyNoticeInDetails(sectionName, { template, format, triggeringEvent }) {
-    const section = viewSections[sectionName];
+  // Without an index the section must have one notice. With an index, the notice card is checked.
+  verifyNoticeInDetails(sectionName, { template, format, triggeringEvent }, index) {
+    const section =
+      index === undefined ? viewSections[sectionName] : viewNoticeCard(sectionName, index);
 
     cy.expect(section.exists());
     if (template) cy.expect(section.find(KeyValue('Template')).has({ value: template }));

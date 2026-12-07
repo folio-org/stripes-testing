@@ -573,7 +573,11 @@ export default {
   typeInBody(text) {
     cy.expect(bodyField.find(HTML({ className: including('ql-disabled') })).absent());
     // Typing without a delay keeps the editor from re-rendering, and moving the cursor, between keys
-    cy.get('#patron-notice-template-pane-content .ql-editor').type(text, { delay: 0 });
+    cy.get('#patron-notice-template-pane-content .ql-editor').type(text, {
+      delay: 0,
+      // The text can contain tokens such as {{item.title}}, which are not key sequences
+      parseSpecialCharSequences: false,
+    });
   },
 
   fillBody(parts) {
@@ -629,6 +633,10 @@ export default {
     cy.expect(plainBodyField.has({ value }));
   },
 
+  verifyPlainBodyIncludes(values) {
+    values.forEach((value) => cy.expect(plainBodyField.has({ value: including(value) })));
+  },
+
   verifyBodyError(error) {
     cy.expect(patronNoticeContentAccordion.find(HTML(error)).exists());
   },
@@ -662,6 +670,10 @@ export default {
   // Adds the tokens in one "Add token" modal. They are inserted in the order of their categories.
   addTokens(tokenNames) {
     this.openAddTokenModal();
+    this.addTokensFromOpenModal(tokenNames);
+  },
+
+  addTokensFromOpenModal(tokenNames) {
     tokenNames.forEach((tokenName) => {
       const tokenCheckbox = addTokenModal.find(Checkbox(tokenName));
       cy.expect(tokenCheckbox.exists());
