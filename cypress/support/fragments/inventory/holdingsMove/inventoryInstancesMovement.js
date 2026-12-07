@@ -1,9 +1,11 @@
 import {
   KeyValue,
   Button,
+  Checkbox,
   DropdownMenu,
   Modal,
   MultiColumnListCell,
+  MultiColumnListRow,
   Pane,
   HTML,
   Section,
@@ -46,6 +48,24 @@ export default {
   },
   closeInRightForm() {
     cy.do(instancePaneTo.find(Button({ icon: 'times' })).click());
+  },
+  // Expands the holdings in the left (source) pane, selects the item and opens the "Move to"
+  // dropdown without choosing a destination
+  selectItemAndOpenMoveToInLeftForm(holdingName, { itemIndex = 0 } = {}) {
+    const holdingsAccordion = instancePaneFrom.find(
+      Accordion({ label: including(`Holdings: ${holdingName}`) }),
+    );
+
+    cy.do(holdingsAccordion.clickHeader());
+    cy.expect(holdingsAccordion.has({ open: true }));
+    cy.do(
+      holdingsAccordion
+        .find(MultiColumnListRow({ index: itemIndex }))
+        .find(Checkbox())
+        .click(),
+    );
+    cy.do(holdingsAccordion.find(Button('Move to')).click());
+    cy.expect(DropdownMenu().exists());
   },
   openDestinationHolding(holdingName) {
     const targetAccordion = instancePaneTo.find(

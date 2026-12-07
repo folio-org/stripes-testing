@@ -45,6 +45,7 @@ import {
 import DateTools from '../../utils/dateTools';
 import InteractorsTools from '../../utils/interactorsTools';
 import getRandomPostfix from '../../utils/stringTools';
+import MultiColumnListHelper from '../multiColumnList';
 import InventoryInstanceSelectInstanceModal from './modals/inventoryInstanceSelectInstanceModal';
 import InventoryInstancesMovement from './holdingsMove/inventoryInstancesMovement';
 import HoldingsRecordEdit from './holdingsRecordEdit';
@@ -1849,6 +1850,30 @@ export default {
   },
   verifyCheckedOutDate: (date) => {
     cy.expect(itemStatusKeyValue.has({ subValue: including(date) }));
+  },
+
+  verifyItemsListInHoldingsShown(holdingsId) {
+    cy.expect(MultiColumnList({ id: `list-items-${holdingsId}` }).exists());
+  },
+
+  // The pagination of the items list of a holdings accordion: the range of the shown items
+  // ("1 - 200") and the state of the "Previous" and "Next" buttons
+  verifyItemsListPagination(holdingsId, { range, isPreviousEnabled, isNextEnabled }) {
+    const itemsList = MultiColumnList({ id: `list-items-${holdingsId}` });
+
+    MultiColumnListHelper.assertPagingText(itemsList, range);
+    cy.expect([
+      itemsList.find(Button('Previous')).has({ disabled: !isPreviousEnabled }),
+      itemsList.find(Button('Next')).has({ disabled: !isNextEnabled }),
+    ]);
+  },
+
+  clickNextInItemsList(holdingsId) {
+    cy.do(
+      MultiColumnList({ id: `list-items-${holdingsId}` })
+        .find(Button('Next'))
+        .click(),
+    );
   },
 
   verifyNumberOfItemsInHoldingByName(holdingName, numOfItems) {

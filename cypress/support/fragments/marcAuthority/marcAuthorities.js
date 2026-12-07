@@ -586,6 +586,21 @@ export default {
     ]);
   },
 
+  // Selects (highlights) the row of the heading by a click on its "Authorized/Reference" cell
+  // (the second one). The first cell of the row has the checkbox and the heading is a link, so
+  // clicking them ticks the checkbox or opens the detail view instead of just selecting the row
+  selectBrowseRowWithoutOpening(headingReference) {
+    cy.get('#authority-result-list [data-row-inner]')
+      .contains(headingReference)
+      .closest('[data-row-inner]')
+      .find('[class*="mclCell-"]')
+      .eq(1)
+      .click();
+    cy.wait(1000);
+    this.checkRowUpdatedAndHighlighted(headingReference);
+    cy.expect(marcViewSection.absent());
+  },
+
   checkAuthorizedReferenceColumn(authorized, reference) {
     cy.expect([
       MultiColumnListCell({ columnIndex: 1, content: authorized }).exists(),
@@ -1447,6 +1462,26 @@ export default {
       .then((res) => {
         return res.body.authorities || [];
       });
+  },
+
+  // Waits until all given authority records are searchable: mod-search indexes them asynchronously,
+  // so a search (or an API helper reading search/authorities) right after an import can miss them
+  waitForAuthoritiesInSearchViaApi(authorityIds, { timeout = 60_000, delay = 2_000 } = {}) {
+    return cy.recurse(
+      () =>
+        this.getMarcAuthoritiesViaApi({
+          query: `id==(${authorityIds.join(' or ')})`,
+          limit: 500,
+        }),
+      (authorities) =>
+        authorityIds.every((id) => authorities.some((authority) => authority.id === id)),
+      {
+        timeout,
+        delay,
+        limit: Math.ceil(timeout / delay) + 1,
+        error: `Not all ${authorityIds.length} authority records are searchable after ${timeout / 1000} s`,
+      },
+    );
   },
 
   waitAuthorityLinked(authorityId, numberOfTitles = null) {

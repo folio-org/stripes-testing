@@ -651,6 +651,33 @@ export default {
       });
   },
 
+  // Records of the log are requested again at every sort ("...?limit=100&order=asc&sortBy=<column>");
+  // the request has to succeed (not 5xx). Call before the sort is clicked, the alias is
+  // checked by verifySortRequestsSucceeded
+  interceptRecordsRequests() {
+    cy.intercept('GET', /\/metadata-provider\/jobLogEntries\/[\w-]+\?.*sortBy=/).as(
+      'logEntriesRequest',
+    );
+  },
+
+  // The header of a column of the result list is clicked; the columns that are out of sight
+  // (e.g. "Authority", "Order", "Error") are scrolled into view first.
+  // sortState - 'ascending' | 'descending': the state of the header after the click
+  sortResultsListByColumn(columnHeader, sortState) {
+    cy.do(resultsList.scrollHeaderIntoView(columnHeader));
+    cy.do(resultsList.find(MultiColumnListHeader(columnHeader)).click());
+    cy.expect(
+      resultsList.find(MultiColumnListHeader({ content: columnHeader, sort: sortState })).exists(),
+    );
+  },
+
+  // Waits for the next request of the records and checks that it has not failed on the server
+  verifySortRequestsSucceeded() {
+    cy.wait('@logEntriesRequest').then(({ response }) => {
+      expect(response.statusCode, 'status of the log records request').to.be.lessThan(500);
+    });
+  },
+
   verifyLogDetailsPageIsOpened: (fileName) => {
     const newFileName = fileName.replace('.mrc', '');
 
