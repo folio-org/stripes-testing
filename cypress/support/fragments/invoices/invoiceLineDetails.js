@@ -77,6 +77,9 @@ export default {
       versionViewPaneHeader.find(Button({ id: 'clickable-show-tags' })).has({ disabled: true }),
     ]);
   },
+  expandActionsDropdown() {
+    cy.do(invoiceLineDetailsPaneHeader.find(actionsButton).click());
+  },
   openInvoiceLineEditForm() {
     cy.do([invoiceLineDetailsPaneHeader.find(actionsButton).click(), editButton.click()]);
     InvoiceLineEditForm.waitLoading();

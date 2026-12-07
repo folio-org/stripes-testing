@@ -586,6 +586,21 @@ export default {
     ]);
   },
 
+  // Selects (highlights) the row of the heading by a click on its "Authorized/Reference" cell
+  // (the second one). The first cell of the row has the checkbox and the heading is a link, so
+  // clicking them ticks the checkbox or opens the detail view instead of just selecting the row
+  selectBrowseRowWithoutOpening(headingReference) {
+    cy.get('#authority-result-list [data-row-inner]')
+      .contains(headingReference)
+      .closest('[data-row-inner]')
+      .find('[class*="mclCell-"]')
+      .eq(1)
+      .click();
+    cy.wait(1000);
+    this.checkRowUpdatedAndHighlighted(headingReference);
+    cy.expect(marcViewSection.absent());
+  },
+
   checkAuthorizedReferenceColumn(authorized, reference) {
     cy.expect([
       MultiColumnListCell({ columnIndex: 1, content: authorized }).exists(),
