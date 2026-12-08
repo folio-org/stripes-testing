@@ -693,6 +693,17 @@ export default {
     );
   },
 
+  // Checks that the status in a cell of the result list is a hotlink (e.g. columnIndex 4 - Holdings,
+  // 5 - Item, the same indexes openHoldingsInInventory / openItemInInventory click)
+  verifyStatusIsHotlinkInColumn: (itemStatus, columnIndex, rowNumber = 0) => {
+    cy.expect(
+      resultsList
+        .find(MultiColumnListCell({ row: rowNumber, columnIndex }))
+        .find(Link(itemStatus))
+        .exists(),
+    );
+  },
+
   verifyColumnValuesInSummaryTable: (columnIndex, value) => {
     getMultiColumnListCellsValuesInSummaryTable(columnIndex).then((cells) => {
       cy.wrap(cells).should('deep.equal', value);
