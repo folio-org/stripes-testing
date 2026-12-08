@@ -733,16 +733,12 @@ export default {
         .find(deleteBtn)
         .exists(),
       confirmChangesButton.has({ disabled: true }),
-    ]);
-    cy.do(
       bulkEditsMarcInstancesAccordion
         .find(RepeatableFieldItem({ index: rowIndex - 1 }))
-        .perform((rowEl) => {
-          cy.wrap(rowEl)
-            .find('button[icon="trash"]:not([data-subfield-index])')
-            .should('not.be.disabled');
-        }),
-    );
+        .find(HTML({ className: including('marcFieldRow-') }))
+        .find(deleteBtn)
+        .has({ disabled: false }),
+    ]);
   },
 
   verifyNewBulkEditRow(rowIndex = 1) {
