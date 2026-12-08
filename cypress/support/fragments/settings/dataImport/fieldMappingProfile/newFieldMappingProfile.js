@@ -424,6 +424,12 @@ const addStatisticalCode = (name, number, action) => {
 };
 // The index of the repeatable field of the notes in the mapping fields of the profile
 const noteMappingFieldIndexes = { holdingsNotes: 22, itemNotes: 25, checkInCheckOutNotes: 29 };
+// Accordions of the mapping details, specific to each FOLIO record type
+const mappingDetailsAccordionIds = {
+  [FOLIO_RECORD_TYPE.INSTANCE]: ['title-data', 'identifiers'],
+  [FOLIO_RECORD_TYPE.HOLDINGS]: ['holdings-details', 'holdings-location'],
+  [FOLIO_RECORD_TYPE.ITEM]: ['item-data', 'enumeration-data'],
+};
 const getStaffOnlySelectName = (noteSection) => {
   const fieldIndex = noteMappingFieldIndexes[noteSection];
 
@@ -1399,7 +1405,18 @@ export default {
             mappingDetails: {
               name: 'instance',
               recordType: EXISTING_RECORD_NAMES.INSTANCE,
-              mappingFields: [],
+              // optional: profile.catalogedDate, e.g. '###TODAY###'
+              mappingFields: profile.catalogedDate
+                ? [
+                    {
+                      name: 'catalogedDate',
+                      enabled: true,
+                      path: 'instance.catalogedDate',
+                      value: profile.catalogedDate,
+                      subfields: [],
+                    },
+                  ]
+                : [],
             },
           },
         },
@@ -1773,6 +1790,16 @@ export default {
 
   verifyFOLIORecordTypeOptionExists(type) {
     cy.expect(recordTypeselect.find(Option(type)).exists());
+  },
+
+  // The mapping details of the selected record type are displayed (no error screen instead),
+  // the ones specific to the other record types are not
+  verifyMappingDetailsOfRecordType(recordType) {
+    Object.entries(mappingDetailsAccordionIds).forEach(([type, accordionIds]) => {
+      accordionIds.forEach((id) => {
+        cy.expect(type === recordType ? Accordion({ id }).exists() : Accordion({ id }).absent());
+      });
+    });
   },
 
   clickClose: () => cy.do(closeButton.click()),
