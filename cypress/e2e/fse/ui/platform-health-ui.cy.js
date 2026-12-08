@@ -31,7 +31,7 @@ describe('fse-platform-health - UI (no data manipulation)', () => {
   it(
     // TODO: no official TC/FDOPS id yet
     `Verify no 5xx responses while navigating key apps for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['sanity', 'fse', 'ui', 'platform', 'platform-health'] },
+    { tags: ['sanity', 'fse', 'ui', 'platform', 'platform-health', 'tenant-settings'] },
     () => {
       APPS_TO_CHECK.forEach((appName) => {
         TopMenuNavigation.openApp(appName);

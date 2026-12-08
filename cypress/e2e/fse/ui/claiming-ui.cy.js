@@ -5,7 +5,7 @@ describe('fse-claiming - UI (no data manipulation)', () => {
   it(
     // TODO: no official TC/FDOPS id yet
     `Verify Claiming app loads for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['fse', 'ui', 'claiming', 'sanity'] },
+    { tags: ['fse', 'ui', 'claims', 'sanity'] },
     () => {
       cy.loginAsAdmin({
         path: TopMenu.claimingPath,

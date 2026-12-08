@@ -9,7 +9,7 @@ describe('fse-circulation-reference-data - API (read-only)', { retries: { runMod
   it(
     // TODO: no official TC/FDOPS id yet
     `Verify circulation policies are non-empty for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['sanity', 'fse', 'api', 'circulation', 'settings'] },
+    { tags: ['sanity', 'fse', 'api', 'circulation', 'tenant-settings'] },
     () => {
       cy.getLoanPoliciesViaApi({ limit: 1 }).then((loanPolicies) => {
         cy.expect(loanPolicies).to.have.length.greaterThan(0);
