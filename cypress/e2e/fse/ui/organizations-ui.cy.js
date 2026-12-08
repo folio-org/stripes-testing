@@ -7,6 +7,7 @@ import SearchAgreements from '../../../support/fragments/agreements/searchAndFil
 import EditAgreement from '../../../support/fragments/agreements/editAgreement';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
 import AgreementViewDetails from '../../../support/fragments/agreements/agreementViewDetails';
+import OrganizationDetails from '../../../support/fragments/organizations/organizationDetails';
 
 describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
@@ -24,6 +25,9 @@ describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 
     { tags: ['sanity', 'fse', 'ui', 'organizations', 'TC195376'] },
     () => {
       Organizations.waitLoading();
+      Organizations.searchByParameters('Name', 'a');
+      cy.get('#organizations-list a[data-test-text-link="true"]').first().click();
+      OrganizationDetails.waitLoading();
     },
   );
 });

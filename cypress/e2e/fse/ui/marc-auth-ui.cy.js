@@ -1,12 +1,22 @@
 import TopMenu from '../../../support/fragments/topMenu';
 import MarcAuthorities from '../../../support/fragments/marcAuthority/marcAuthorities';
-import { DEFAULT_JOB_PROFILE_NAMES, APPLICATION_NAMES } from '../../../support/constants';
+import MarcAuthoritiesSearch from '../../../support/fragments/marcAuthority/marcAuthoritiesSearch';
+import {
+  DEFAULT_JOB_PROFILE_NAMES,
+  APPLICATION_NAMES,
+  REFERENCES_FILTER_CHECKBOXES,
+} from '../../../support/constants';
 import DataImport from '../../../support/fragments/data_import/dataImport';
 import MarcAuthority from '../../../support/fragments/marcAuthority/marcAuthority';
 import getRandomPostfix from '../../../support/utils/stringTools';
 import Logs from '../../../support/fragments/data_import/logs/logs';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
 import { loginAsAdminWithEnglishLocale } from '../../../support/fse/loginHelpers';
+
+// accounts for records being created/updated between the API and UI reads
+const COUNT_TOLERANCE = 5;
+
+const withinTolerance = (apiCount, uiCount) => Math.abs(apiCount - uiCount) <= COUNT_TOLERANCE;
 
 describe('fse-marc-authority - UI (no data manipulation)', () => {
   beforeEach(() => {
@@ -19,9 +29,34 @@ describe('fse-marc-authority - UI (no data manipulation)', () => {
     () => {
       TopMenuNavigation.openApp(APPLICATION_NAMES.MARC_AUTHORITY);
       MarcAuthorities.waitLoading();
-      // get total number of records from API
-      // filter records on UI
-      // compare results
+
+      // both "Exclude see from" and "Exclude see from also" filters leave only "Authorized" records
+      cy.okapiRequest({
+        method: 'GET',
+        path: 'search/authorities',
+        searchParams: { query: 'keyword="*" and authRefType=="Authorized"', limit: 1 },
+        isDefaultSearchParamsRequired: false,
+      }).then(({ body }) => {
+        const apiTotalRecords = body.totalRecords;
+
+        MarcAuthorities.searchBy('Keyword', '*');
+        MarcAuthorities.waitResultsLoading();
+
+        cy.intercept('GET', '/search/authorities?*').as('searchAuthorities');
+        MarcAuthoritiesSearch.selectExcludeReferencesFilter(
+          REFERENCES_FILTER_CHECKBOXES.EXCLUDE_SEE_FROM,
+        );
+        cy.wait('@searchAuthorities');
+        MarcAuthoritiesSearch.selectExcludeReferencesFilter(
+          REFERENCES_FILTER_CHECKBOXES.EXCLUDE_SEE_FROM_ALSO,
+        );
+        cy.wait('@searchAuthorities').then((interception) => {
+          const uiTotalRecords = interception.response.body.totalRecords;
+
+          cy.log(`search/authorities (API): ${apiTotalRecords}, UI results: ${uiTotalRecords}`);
+          cy.wrap(withinTolerance(apiTotalRecords, uiTotalRecords)).should('be.true');
+        });
+      });
     },
   );
 });
