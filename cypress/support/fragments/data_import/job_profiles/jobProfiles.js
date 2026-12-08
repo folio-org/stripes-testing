@@ -156,7 +156,8 @@ export default {
     cy.expect(PaneHeader(fileName).exists());
   },
 
-  checkListOfExistingProfilesIsDisplayed: () => cy.expect(paneResults.find(jobProfilesList).exists()),
+  checkListOfExistingProfilesIsDisplayed: () =>
+    cy.expect(paneResults.find(jobProfilesList).exists()),
 
   checkCalloutMessage: (message) => {
     cy.expect(
@@ -167,7 +168,8 @@ export default {
   },
 
   verifyActionMenuAbsent: () => cy.expect(paneResults.find(actionsButton).absent()),
-  verifyJobProfileAbsent: () => cy.expect(paneResults.find(HTML(including('The list contains no items'))).exists()),
+  verifyJobProfileAbsent: () =>
+    cy.expect(paneResults.find(HTML(including('The list contains no items'))).exists()),
   verifySearchFieldIsEmpty: () => cy.expect(searchField.has({ value: '' })),
   verifySearchResult: (profileName) => {
     cy.expect(paneResults.find(MultiColumnListCell({ row: 0, content: profileName })).exists());
@@ -178,6 +180,12 @@ export default {
       .then((elem) => {
         elem.parent()[0].querySelectorAll('button[icon="trash"]')[0].click();
       });
+  },
+  // the files uploaded by the current user are listed in the upload pane
+  verifyUploadedFileListed: (fileName, isListed = true) => {
+    const uploadedFile = Pane({ id: 'pane-upload' }).find(HTML(including(fileName)));
+
+    cy.expect(isListed ? uploadedFile.exists() : uploadedFile.absent());
   },
   verifyDeleteUploadedFileModal: () => {
     const modalContent =
@@ -206,7 +214,9 @@ export default {
     cy.get('#pane-upload')
       .contains('div[class^="fileItemHeader-"]', fileName)
       .then((elems) => {
-        const trashButtons = Array.from(elems).map((elem) => elem.parentElement.querySelector('button[icon="trash"]'));
+        const trashButtons = Array.from(elems).map((elem) =>
+          elem.parentElement.querySelector('button[icon="trash"]'),
+        );
         const numberOfTrashButtons = trashButtons.length;
         cy.expect(numberOfTrashButtons).to.equal(quantityOfUploadedFiles);
       });
