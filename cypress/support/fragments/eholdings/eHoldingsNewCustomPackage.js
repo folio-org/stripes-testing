@@ -9,8 +9,14 @@ import {
   including,
   Select,
   Pane,
+  RichEditor,
+  Label,
 } from '../../../../interactors';
 
+const packageAccessFieldSet = FieldSet('Package access');
+const packageUrlField = TextArea('Package URL');
+const customDescriptionEditor = RichEditor({ id: 'customDescription' });
+const customDescriptionLabel = Label({ for: 'customDescription' });
 const nameField = TextField({ name: 'name' });
 const contentTypeSelect = Select({ name: 'contentType' });
 const accessStatusTypeSelect = Select({ id: 'eholdings-access-type-id' });
@@ -27,6 +33,10 @@ const alternateNameField = (index = 0) => TextArea({ name: `customAltNames[${ind
 const alternateNamesInfoPopoverText =
   'Add familiar alternate names to help staff and patrons easily search for and find packages.';
 const packageDisplayNameInfoPopoverText = 'Customize the name of the package as it appears';
+const packageAccessInfoPopoverText =
+  'Indicate whether the package is Public (free access) or Controlled (paid access).';
+const customDescriptionInfoPopoverText =
+  'Add a custom description to help staff identify and manage packages.';
 
 export default {
   waitLoading: () => {
@@ -60,13 +70,37 @@ export default {
     cy.expect(Popover({ content: including(packageDisplayNameInfoPopoverText) }).exists());
   },
 
+  verifyPackageAccessInfoPopover: () => {
+    cy.do(packageAccessFieldSet.find(infoIconButton).click());
+    cy.expect(Popover({ content: including(packageAccessInfoPopoverText) }).exists());
+  },
+
+  verifyCustomDescriptionInfoPopover: () => {
+    // info icon is rendered inside the label, outside of the rich text editor block
+    cy.do(customDescriptionLabel.find(infoIconButton).click());
+    cy.expect(Popover({ content: including(customDescriptionInfoPopoverText) }).exists());
+  },
+
+  fillPackageUrl: (url) => {
+    cy.do(packageUrlField.fillIn(url));
+    cy.expect(packageUrlField.has({ value: url }));
+  },
+
+  fillCustomDescription: (description) => {
+    cy.do(customDescriptionEditor.fillIn(description));
+    cy.expect(customDescriptionEditor.has({ value: including(description) }));
+  },
+
   verifyNewCustomPackageFormFields: () => {
     cy.expect([
       nameField.exists(),
       contentTypeSelect.exists(),
+      packageAccessFieldSet.exists(),
       packageDisplayNameField.exists(),
+      packageUrlField.exists(),
       customAlternateNamesFieldSet.exists(),
       addAlternateNameButton.exists(),
+      customDescriptionEditor.exists(),
       addDateRangeButton.exists(),
     ]);
   },
