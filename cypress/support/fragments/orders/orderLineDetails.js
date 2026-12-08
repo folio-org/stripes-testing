@@ -142,6 +142,10 @@ export default {
   expandActionsDropdown() {
     cy.do(paneHeaderOrderLinesDetailes.find(actionsButton).click());
   },
+  checkReexportOptionDisabled() {
+    this.expandActionsDropdown();
+    cy.expect(Button('Reexport').has({ disabled: true }));
+  },
   cancelOrderLine({ orderLineNumber, confirm = true } = {}) {
     this.expandActionsDropdown();
     cy.do(Button('Cancel').click());

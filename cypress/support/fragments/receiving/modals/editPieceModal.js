@@ -274,14 +274,18 @@ export default {
     DeletePieceModal.verifyModalView(isLastPiece, { hasItem });
     return DeletePieceModal;
   },
-  clickQuickReceiveButton({ peiceReceived = true } = {}) {
+  clickQuickReceiveButton({ peiceReceived = true, keepHoldings = true, displaySummary } = {}) {
     cy.do(quickReceiveButton.click());
-    cy.do(deleteHoldingModal.find(Button('Keep Holdings')).click());
+    if (keepHoldings) {
+      cy.do(deleteHoldingModal.find(Button('Keep Holdings')).click());
+    }
 
     if (peiceReceived) {
-      InteractorsTools.checkCalloutMessage(
-        matching(new RegExp(ReceivingStates.pieceReceivedSuccessfully)),
-      );
+      const message = displaySummary
+        ? ReceivingStates.pieceReceivedSuccessfully.replace('piece ', `piece ${displaySummary}`)
+        : ReceivingStates.pieceReceivedSuccessfully;
+
+      InteractorsTools.checkCalloutMessage(matching(new RegExp(message)));
     }
   },
   clickExpectButton(isSuccess = true) {

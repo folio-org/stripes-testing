@@ -116,4 +116,9 @@ export default {
     resource: 'Consortia Inventory Local Sharing-Instances',
     action: CAPABILITY_ACTIONS.EXECUTE,
   },
+  uiReceivingExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Receiving',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
 };
