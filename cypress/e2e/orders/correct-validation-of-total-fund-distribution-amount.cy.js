@@ -189,17 +189,17 @@ describe('Orders', () => {
 
       // Step 5: Select Fund A, fill in distribution value, check remaining amount to be distributed
       OrderLines.addFundToPOLWithoutSave(0, testData.funds.fundA, '33.33');
-      OrderLineEditForm.checkRemainingAmountToBeDistributed('60.00');
+      OrderLineEditForm.checkRemainingAmountToBeDistributed('$60.00');
 
       // Step 6: Select Fund B, fill in distribution value, check remaining amount to be distributed
       OrderLines.addFundToPOLWithoutSave(1, testData.funds.fundB, '33.33');
       OrderLineEditForm.checkPercentageAmountIsEqualTo100();
-      OrderLineEditForm.checkRemainingAmountToBeDistributed('30.01');
+      OrderLineEditForm.checkRemainingAmountToBeDistributed('$30.01');
 
       // Step 7-8: Select Fund C, fill in distribution value, check remaining amount to be distributed
       OrderLines.addFundToPOLWithoutSave(2, testData.funds.fundC, '30.33');
       OrderLineEditForm.checkPercentageAmountIsEqualTo100();
-      OrderLineEditForm.checkRemainingAmountToBeDistributed('2.71');
+      OrderLineEditForm.checkRemainingAmountToBeDistributed('$2.71');
 
       // Step 9-10: Add location and quantity
       OrderLineEditForm.clickAddLocationButton();
@@ -211,12 +211,12 @@ describe('Orders', () => {
       // Step 11: Attempt to save PO line and check warnings
       OrderLines.saveOrderLine();
       OrderLineEditForm.checkPercentageAmountIsEqualTo100();
-      OrderLineEditForm.checkRemainingAmountToBeDistributed('2.71');
+      OrderLineEditForm.checkRemainingAmountToBeDistributed('$2.71');
 
       // Step 12-13: Adjust distribution value for Fund C, save PO line, verify warnings and fund distribution table
       OrderLineEditForm.setFundDistributionValue('33.34', 2);
       OrderLineEditForm.checkPercentageAmountIsEqualTo100(false);
-      OrderLineEditForm.checkRemainingAmountToBeDistributed('0.00');
+      OrderLineEditForm.checkRemainingAmountToBeDistributed('$0.00');
       OrderLineEditForm.clickSaveButton({ orderLineCreated: true, orderLineUpdated: false });
       OrderLineDetails.checkFundDistibutionTableContent([
         {
