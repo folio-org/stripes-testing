@@ -210,59 +210,65 @@ describe(
 
           // Step 22: Select "Add" option
           BulkEditActions.selectActionForMarcInstance(BULK_EDIT_ACTIONS.ADD);
+          BulkEditActions.verifySubfieldRequired();
 
-          // Step 23: Test adding new row
+          // Step 23: Select "Additional subfield" in "Actions"
+          BulkEditActions.selectSecondActionForMarcInstance('Additional subfield');
+          BulkEditActions.verifyAdditionalSubfieldRowInitialState();
+          BulkEditActions.verifySubfieldInSubRowRequired();
+
+          // Step 24: Test adding new row
           BulkEditActions.addNewBulkEditFilterString(true);
           BulkEditActions.verifyTagAndIndicatorsAndSubfieldValues('', '\\', '\\', '', 1);
           BulkEditActions.verifyNewBulkEditRowInMarcInstanceAccordion();
           BulkEditActions.selectActionForMarcInstance(BULK_EDIT_ACTIONS.ADD, 1);
           BulkEditActions.verifyConfirmButtonDisabled(true);
 
-          // Step 24: Test deleting row
+          // Step 25: Test deleting row
           BulkEditActions.deleteRowInBulkEditMarcInstancesAccordion(1);
           BulkEditActions.verifyConfirmButtonDisabled(true);
           BulkEditActions.verifyRowIcons(true);
 
-          // Step 25: Cancel the bulk edit form
+          // Step 26: Cancel the bulk edit form
           BulkEditActions.closeBulkEditForm();
           BulkEditSearchPane.verifyPaneTitleFileName(instanceUUIDsFileName);
           BulkEditSearchPane.verifyPaneRecordsCount('2 instance');
           BulkEditSearchPane.verifyFileNameHeadLine(instanceUUIDsFileName);
 
-          // Step 26: Test Query functionality
+          // Step 27: Test Query functionality
           BulkEditSearchPane.openQuerySearch();
           BulkEditSearchPane.checkInstanceRadio();
           BulkEditSearchPane.clickBuildQueryButton();
           QueryModal.verify();
 
-          // Step 27: Build any query and click "Run query" button
+          // Step 28: Build any query and click "Run query" button
           QueryModal.selectField(instanceFieldValues.instanceResourceTitle);
           QueryModal.selectOperator(QUERY_OPERATIONS.START_WITH);
           QueryModal.fillInValueTextfield('AT_C478255');
           QueryModal.clickTestQuery();
           QueryModal.clickRunQuery();
 
-          // Step 28: Wait for query results and open bulk edit form
+          // Step 29: Wait for query results and open bulk edit form
           BulkEditSearchPane.waitFileUploading();
           BulkEditSearchPane.verifyBulkEditQueryPaneExists();
           BulkEditSearchPane.verifyRecordsCountInBulkEditQueryPane('2 instance');
           BulkEditActions.openActions();
           BulkEditActions.openStartBulkEditMarcInstanceForm();
 
-          // Step 29: Verify the header of "Bulk edit" form
+          // Step 30: Verify the header of "Bulk edit" form
           BulkEditActions.verifyBulkEditMarcFieldsFormHeaderAfterQuery(
             '2 instance',
             '(instance.title starts with AT_C478255)',
           );
 
-          // Step 30: Verify the title of HTML page
+          // Step 31: Verify the title of HTML page
           cy.title().should('eq', 'Bulk edit - Bulk edit MARC fields - FOLIO');
 
-          // Step 31: Select any option from the "Select action" dropdown in "Actions*" column (e.g. "Find")
+          // Step 32: Select any option from the "Select action" dropdown in "Actions*" column (e.g. "Find")
           BulkEditActions.selectActionForMarcInstance('Add');
           BulkEditActions.verifyConfirmButtonDisabled(true);
 
-          // Step 32: Click  "X" icon on the "Bulk edit" form
+          // Step 33: Click  "X" icon on the "Bulk edit" form
           BulkEditActions.closeBulkEditForm();
           BulkEditSearchPane.verifyBulkEditQueryPaneExists();
           BulkEditSearchPane.verifyRecordsCountInBulkEditQueryPane('2 instance');
@@ -275,32 +281,37 @@ describe(
             );
           });
 
-          // Step 33: Reopen the "Bulk edit" form
+          // Step 34: Reopen the "Bulk edit" form
           BulkEditActions.openActions();
           BulkEditActions.openStartBulkEditMarcInstanceForm();
           BulkEditActions.verifyInitialStateBulkEditsFormForMarcInstance();
 
-          // Step 34: Test MARC field validation with various scenarios
+          // Step 35: Test MARC field validation with various scenarios
           BulkEditActions.typeValueInTagField('536');
           BulkEditActions.verifyTagField('536');
           BulkEditActions.selectActionForMarcInstance(BULK_EDIT_ACTIONS.REMOVE_SUBFIELD);
+          BulkEditActions.verifySubfieldRequired();
           BulkEditActions.verifyConfirmButtonDisabled(true);
 
-          // Step 35: Fill in "In.1*" , "In.2*" column and "Subfield*" column
-          BulkEditActions.fillInInd1FieldAndVerify('ա');
-          BulkEditActions.fillInInd2FieldAndVerify('բ');
+          // Step 36: Type "a" in "Subfield" column textbox
           BulkEditActions.typeValueInSubfield('a');
           BulkEditActions.verifySubfield('a');
+          BulkEditActions.verifySubfieldRequired();
+          BulkEditActions.verifyConfirmButtonDisabled(false);
+
+          // Step 37: Fill in "In.1*", "In.2*" column textboxes
+          BulkEditActions.fillInInd1FieldAndVerify('ա');
+          BulkEditActions.fillInInd2FieldAndVerify('բ');
           BulkEditActions.verifyInvalidValueInIndFields(true, true);
           BulkEditActions.verifyConfirmButtonDisabled(true);
 
-          // Step 36: Verify that special symbol is entered in both textboxes
+          // Step 38: Verify that special symbol is entered in both textboxes
           BulkEditActions.fillInInd1FieldAndVerify('~');
           BulkEditActions.fillInInd2FieldAndVerify('~');
           BulkEditActions.verifyInvalidValueInIndFields(true, true);
           BulkEditActions.verifyConfirmButtonDisabled(true);
 
-          // Step 37: Enter valid values in both "In.1*" and "In.2*" columns
+          // Step 39: Enter valid values in both "In.1*" and "In.2*" columns
           BulkEditActions.fillInInd1FieldAndVerify('a');
           BulkEditActions.fillInInd2FieldAndVerify('b');
           BulkEditActions.typeValueInSubfield('ա');
@@ -308,22 +319,38 @@ describe(
           BulkEditActions.verifyInvalidValueInSubfield();
           BulkEditActions.verifyConfirmButtonDisabled(true);
 
-          // Step 38: Enter special symbol  (e.g. ">")
+          // Step 40: Enter special symbol  (e.g. ">")
           BulkEditActions.typeValueInSubfield('>');
           BulkEditActions.verifySubfield('>');
           BulkEditActions.verifyInvalidValueInSubfield();
           BulkEditActions.verifyConfirmButtonDisabled(true);
 
-          // Step 39: Enter value in upper case  (e.g. "B")
+          // Step 41: Enter value in upper case  (e.g. "B")
           BulkEditActions.typeValueInSubfield('B');
           BulkEditActions.verifySubfield('B');
           BulkEditActions.verifyInvalidValueInSubfield();
           BulkEditActions.verifyConfirmButtonDisabled(true);
 
-          // Step 40: Enter valid value (e.g. "b")
+          // Step 42: Enter valid value (e.g. "b")
           BulkEditActions.typeValueInSubfield('b');
           BulkEditActions.verifySubfield('b');
           BulkEditActions.verifyConfirmButtonDisabled(false);
+
+          // Step 43: Remove the last entered character in the textbox in "Field*" column, e.g. "53"
+          BulkEditActions.typeValueInTagField('53');
+          BulkEditActions.verifyTagField('53');
+          BulkEditActions.verifyConfirmButtonDisabled(true);
+
+          // Step 44: Remove the last entered character in the textbox in "Field*" column, e.g. "5"
+          BulkEditActions.typeValueInTagField('5');
+          BulkEditActions.verifyTagField('5');
+          BulkEditActions.verifyConfirmButtonDisabled(true);
+
+          // Step 45: Enter non-digit field value in the textbox in "Field*" column, e.g. "abc"
+          BulkEditActions.typeValueInTagField('abc');
+          BulkEditActions.verifyTagField('abc');
+          BulkEditActions.verifyInvalidValueInTagField('Enter a 3-digit field');
+          BulkEditActions.verifyConfirmButtonDisabled(true);
         },
       );
     });
