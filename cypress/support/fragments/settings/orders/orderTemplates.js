@@ -123,6 +123,15 @@ export default {
       ...additionalProperties,
     };
   },
+  getOrderTemplatesViaApi(searchParams = { limit: 50 }) {
+    return cy
+      .okapiRequest({
+        method: 'GET',
+        path: 'orders/order-templates',
+        searchParams,
+      })
+      .then(({ body }) => body.orderTemplates);
+  },
   createOrderTemplateViaApi(orderTemplate) {
     return cy
       .okapiRequest({

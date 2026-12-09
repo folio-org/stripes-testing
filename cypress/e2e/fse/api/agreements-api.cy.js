@@ -1,64 +1,10 @@
-const PER_PAGE = 25;
+import {
+  fetchAllPages,
+  collectDocFileIds,
+  verifyFilesAccessible,
+} from '../../../support/fse/fileAccessibility';
 
-const fetchAllPages = (getPage, page = 1, collected = []) => {
-  return getPage(page, PER_PAGE).then((response) => {
-    cy.expect(response.status).to.eq(200);
-
-    const items = response.body.results ?? response.body;
-    const all = collected.concat(items);
-
-    if (items.length < PER_PAGE) {
-      return all;
-    }
-    return fetchAllPages(getPage, page + 1, all);
-  });
-};
-
-const collectDocFileIds = (records, extraFields = []) => {
-  const fileIds = [];
-
-  records.forEach((record) => {
-    const docs = record.docs ?? [];
-    const supplementaryDocs = record.supplementaryDocs ?? [];
-    const extraDocs = extraFields.flatMap((field) => record[field] ?? []);
-
-    // collect all fileUpload IDs
-    docs.forEach((doc) => {
-      if (doc.fileUpload?.id) fileIds.push(doc.fileUpload.id);
-    });
-    supplementaryDocs.forEach((supplementaryDoc) => {
-      if (supplementaryDoc.fileUpload?.id) fileIds.push(supplementaryDoc.fileUpload.id);
-    });
-    extraDocs.forEach((extraDoc) => {
-      if (extraDoc.fileUpload?.id) fileIds.push(extraDoc.fileUpload.id);
-    });
-  });
-
-  return fileIds;
-};
-
-const verifyFilesAccessible = (fileIds) => {
-  if (fileIds.length === 0) {
-    cy.log('No docs or supplementaryDocs found — skipping file access checks');
-    return;
-  }
-
-  const failures = [];
-
-  fileIds.forEach((id) => {
-    cy.getAgreementFileRaw(id).then((fileResponse) => {
-      if (fileResponse.status !== 200) {
-        failures.push(`erm/files/${id}/raw returned ${fileResponse.status}`);
-      }
-    });
-  });
-
-  cy.then(() => {
-    expect(failures, failures.join('\n')).to.have.length(0);
-  });
-};
-
-describe('fse-agreements', { retries: { runMode: 1 } }, () => {
+describe('fse-agreements - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the allure report
     cy.allure().logCommandSteps(false);
@@ -79,9 +25,14 @@ describe('fse-agreements', { retries: { runMode: 1 } }, () => {
   it(
     `TC196411 - Verify agreement file docs are accessible for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
     { tags: ['fse', 'api', 'agreements-docs', 'TC196411'] },
-    () => {
+    // eslint-disable-next-line func-names
+    function () {
       fetchAllPages((page, perPage) => cy.getAgreements(page, perPage)).then((agreements) => {
-        verifyFilesAccessible(collectDocFileIds(agreements, ['externalLicenseDocs']));
+        verifyFilesAccessible(
+          collectDocFileIds(agreements, ['externalLicenseDocs']),
+          (id) => cy.getAgreementFileRaw(id),
+          this,
+        );
       });
     },
   );
@@ -89,9 +40,14 @@ describe('fse-agreements', { retries: { runMode: 1 } }, () => {
   it(
     `FDOPS-6502 - Verify entitlement file docs are accessible for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
     { tags: ['fse', 'api', 'agreements-docs', 'FDOPS-6502'] },
-    () => {
+    // eslint-disable-next-line func-names
+    function () {
       fetchAllPages((page, perPage) => cy.getEntitlements(page, perPage)).then((entitlements) => {
-        verifyFilesAccessible(collectDocFileIds(entitlements));
+        verifyFilesAccessible(
+          collectDocFileIds(entitlements),
+          (id) => cy.getAgreementFileRaw(id),
+          this,
+        );
       });
     },
   );

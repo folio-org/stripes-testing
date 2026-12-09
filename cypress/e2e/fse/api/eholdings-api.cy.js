@@ -1,4 +1,4 @@
-describe('fse-eholdings', { retries: { runMode: 1 } }, () => {
+describe('fse-eholdings - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);
@@ -12,6 +12,7 @@ describe('fse-eholdings', { retries: { runMode: 1 } }, () => {
     () => {
       cy.getEHoldingsTitlesViaAPI('time').then((response) => {
         cy.expect(response.status).to.eq(200);
+        cy.expect(response.body).to.have.property('data').that.is.an('array');
       });
     },
   );

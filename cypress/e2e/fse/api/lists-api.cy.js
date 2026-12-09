@@ -13,7 +13,7 @@ const TRILLIUM_ENTITY_TYPE_NAMES = [
   'Receiving titles',
 ];
 
-describe('fse-lists', { retries: { runMode: 1 } }, () => {
+describe('fse-lists - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the allure report
     cy.allure().logCommandSteps(false);
@@ -27,6 +27,8 @@ describe('fse-lists', { retries: { runMode: 1 } }, () => {
     () => {
       cy.getLists().then((response) => {
         cy.expect(response.status).to.eq(200);
+        cy.expect(response.body).to.have.property('content').that.is.an('array');
+        cy.expect(response.body.totalRecords).to.be.a('number');
       });
     },
   );

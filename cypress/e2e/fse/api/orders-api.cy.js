@@ -1,4 +1,6 @@
-describe('fse-orders', { retries: { runMode: 1 } }, () => {
+import OrderTemplates from '../../../support/fragments/settings/orders/orderTemplates';
+
+describe('fse-orders - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);
@@ -12,6 +14,8 @@ describe('fse-orders', { retries: { runMode: 1 } }, () => {
     () => {
       cy.getOrderByWorkflowStatus('Closed').then((response) => {
         cy.expect(response.status).to.eq(200);
+        cy.expect(response.body).to.have.property('purchaseOrders').that.is.an('array');
+        cy.expect(response.body.totalRecords).to.be.a('number');
       });
     },
   );
@@ -37,6 +41,27 @@ describe('fse-orders', { retries: { runMode: 1 } }, () => {
             cy.expect(poLine.eresource.userLimit).to.be.a('string');
           }
         });
+      });
+    },
+  );
+
+  it(
+    `FDOPS-7731 - Verify acquisition units, acquisition methods, order templates are readable for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
+    { tags: ['fse', 'api', 'orders', 'sanity', 'FDOPS-7731'] },
+    () => {
+      cy.getAcqUnitsApi({ limit: 1 }).then((response) => {
+        cy.expect(response.status).to.eq(200);
+        cy.expect(response.body).to.have.property('acquisitionsUnits').that.is.an('array');
+      });
+
+      cy.getAcquisitionMethodsApi({ limit: 1 }).then((response) => {
+        cy.expect(response.status).to.eq(200);
+        cy.expect(response.body).to.have.property('acquisitionMethods').that.is.an('array');
+        cy.expect(response.body.acquisitionMethods).to.have.length.greaterThan(0);
+      });
+
+      OrderTemplates.getOrderTemplatesViaApi({ limit: 1 }).then((orderTemplates) => {
+        cy.expect(orderTemplates).to.be.an('array');
       });
     },
   );

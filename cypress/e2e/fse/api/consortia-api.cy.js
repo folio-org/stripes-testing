@@ -1,4 +1,4 @@
-describe('fse-consortia-api', () => {
+describe('fse-consortia-api - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the allure report
     cy.allure().logCommandSteps(false);
