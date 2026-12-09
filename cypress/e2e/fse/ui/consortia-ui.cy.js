@@ -20,7 +20,7 @@ import UsersCard from '../../../support/fragments/users/usersCard';
 import UsersSearchPane from '../../../support/fragments/users/usersSearchPane';
 import { APPLICATION_NAMES, SORT_DIRECTIONS } from '../../../support/constants';
 
-describe('fse-consortia - UI (no data manipulation)', {}, () => {
+describe('fse-consortia - UI (no data manipulation)', () => {
   let userTenants;
   let allTenants;
   let affiliationsCount;
@@ -72,13 +72,11 @@ describe('fse-consortia - UI (no data manipulation)', {}, () => {
         ConsortiumMgr.checkCurrentTenantInTopMenu(primaryTenant.tenantName);
         // get any tenant from the list, but not the first one (central)
         const tenantNumber = Math.floor(Math.random() * (affiliationsCount - 1)) + 1;
-        cy.wait(2000);
         // switch affiliation and verify that it was switched
         ConsortiumMgr.switchActiveAffiliation(
           primaryTenant.tenantName,
           userTenants[tenantNumber].tenantName,
         );
-        cy.wait(2000);
         // switch back
         ConsortiumMgr.switchActiveAffiliation(
           userTenants[tenantNumber].tenantName,
@@ -120,7 +118,6 @@ describe('fse-consortia - UI (no data manipulation)', {}, () => {
     { tags: ['consortia-sanity', 'fse', 'ui', 'FDOPS-7319'] },
     () => {
       ConsortiumMgr.selectMembership();
-      cy.wait(2000);
       cy.wrap(allTenants).each((tenant) => {
         ConsortiumMgr.verifyTenantInList(tenant.name, tenant.code);
       });
@@ -341,7 +338,7 @@ describe('fse-consortia - UI (no data manipulation)', {}, () => {
   );
 });
 
-describe('fse-consortia - UI (data manipulation)', () => {
+describe('fse-consortia - UI (data manipulation)', { retries: { runMode: 0 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);

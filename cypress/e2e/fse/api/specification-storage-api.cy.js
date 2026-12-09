@@ -2,7 +2,7 @@ import { getAuthoritySpec, getBibliographicSpec } from '../../../support/api/spe
 
 const UNDEFINED_RULE_NAMES = ['Undefined Field', 'Undefined Subfield', 'Undefined Indicator Code'];
 
-describe('fse-specification-storage', { retries: { runMode: 1 } }, () => {
+describe('fse-specification-storage - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);
@@ -12,18 +12,7 @@ describe('fse-specification-storage', { retries: { runMode: 1 } }, () => {
 
   it(
     `TC195707 - Get a collection of specifications for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    {
-      tags: [
-        'ramsons',
-        'fse',
-        'api',
-        'sanity',
-        'tenant-settings',
-        'specification-storage',
-        'loc',
-        'TC195707',
-      ],
-    },
+    { tags: ['fse', 'api', 'sanity', 'specification-storage', 'loc', 'TC195707'] },
     () => {
       cy.checkSpecificationStorageApi().then((response) => {
         cy.expect(response.status).to.eq(200);

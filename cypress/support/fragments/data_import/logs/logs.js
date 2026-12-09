@@ -95,9 +95,7 @@ export default {
         );
 
         values = [...list.querySelectorAll('[data-row-index]')]
-          .map((row) =>
-            row.querySelectorAll('[class*="mclCell-"]')[columnIndex]?.textContent.trim(),
-          )
+          .map((row) => row.querySelectorAll('[class*="mclCell-"]')[columnIndex]?.textContent.trim())
           .filter(Boolean)
           .map((value) => {
             if (columnType === 'number') return parseFloat(value.replace(/,/g, ''));
@@ -123,6 +121,10 @@ export default {
     cy.wait(1500);
     actionsButtonClick();
     viewAllLogsButtonClick();
+  },
+
+  waitLogsListLoaded: () => {
+    cy.expect(MultiColumnList({ id: 'list-data-import' }).exists());
   },
 
   checkImportFile(jobProfileName) {
@@ -168,9 +170,7 @@ export default {
         const columnIndex = [...list.querySelectorAll('[role="columnheader"]')].findIndex(
           (header) => header.textContent.trim() === LOGS_LIST_COLUMNS.ID,
         );
-        const row = [...list.querySelectorAll('[data-row-index]')].find((listRow) =>
-          listRow.textContent.includes(newFileName),
-        );
+        const row = [...list.querySelectorAll('[data-row-index]')].find((listRow) => listRow.textContent.includes(newFileName));
 
         jobId = row?.querySelectorAll('[class*="mclCell-"]')[columnIndex]?.textContent.trim();
       }),
@@ -212,15 +212,14 @@ export default {
   // Read-only and never fails: gives up quietly if the job is not found (e.g. other tenant) or has no entries.
   waitForJobLogEntriesViaApi: (fileName, { timeout = 30_000, delay = 2_000 } = {}) => {
     const baseName = fileName.replace(/\.[^.]+$/, '');
-    const getQuietly = (path, searchParams) =>
-      cy
-        .okapiRequest({
-          path,
-          searchParams,
-          isDefaultSearchParamsRequired: false,
-          failOnStatusCode: false,
-        })
-        .then(({ status, body }) => (status === 200 ? body : null));
+    const getQuietly = (path, searchParams) => cy
+      .okapiRequest({
+        path,
+        searchParams,
+        isDefaultSearchParamsRequired: false,
+        failOnStatusCode: false,
+      })
+      .then(({ status, body }) => (status === 200 ? body : null));
     const waitForEntries = (jobId, timeLeft) => {
       getQuietly(`metadata-provider/jobLogEntries/${jobId}`, { limit: 1 }).then((log) => {
         if (log?.entries?.length) return;
@@ -240,8 +239,7 @@ export default {
     }).then((body) => {
       // the newest finished job of this file; a split file's parent has no entries of its own
       const job = (body?.jobExecutions || []).find(
-        ({ status, subordinationType }) =>
-          ['COMMITTED', 'ERROR'].includes(status) && subordinationType !== 'COMPOSITE_PARENT',
+        ({ status, subordinationType }) => ['COMMITTED', 'ERROR'].includes(status) && subordinationType !== 'COMPOSITE_PARENT',
       );
       if (job) waitForEntries(job.id, timeout);
     });

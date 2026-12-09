@@ -56,6 +56,14 @@ export default {
       body: template,
     });
   },
+  getTemplatesViaApi(searchParams = { limit: 50 }) {
+    return cy
+      .okapiRequest({
+        path: 'templates',
+        searchParams,
+      })
+      .then(({ body }) => body.templates);
+  },
   getViaApi(query) {
     return cy
       .okapiRequest({

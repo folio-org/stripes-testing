@@ -21,7 +21,7 @@ describe('fse-copycat - UI (no data manipulation)', () => {
     `TC195639 - verify that profiles are displayed for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
     { tags: ['sanity', 'fse', 'ui', 'copycat', 'inventory', 'TC195639'] },
     () => {
-      cy.wait(3000);
+      Settings.waitSettingsPaneLoading();
       SettingsInventory.goToSettingsInventoryNoInteractors();
       SettingsInventory.selectz3950ProfilesNoInteractors();
       Z3950TargetProfiles.verifyTargetProfilesListDisplayedNoIntearctors();

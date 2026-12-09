@@ -133,6 +133,42 @@ Cypress.Commands.add('getLostItemFeesPolicy', (searchParams) => {
   });
 });
 
+Cypress.Commands.add('getLoanPoliciesViaApi', (searchParams) => {
+  return cy
+    .okapiRequest({
+      method: REQUEST_METHOD.GET,
+      path: 'loan-policy-storage/loan-policies',
+      searchParams,
+    })
+    .then(({ body }) => body.loanPolicies);
+});
+
+Cypress.Commands.add('getLoansViaApi', (searchParams = { limit: 1 }) => {
+  return cy.okapiRequest({
+    method: REQUEST_METHOD.GET,
+    path: 'circulation/loans',
+    searchParams,
+  });
+});
+
+Cypress.Commands.add('getLoanStorageRecordsViaApi', (searchParams = { limit: 1 }) => {
+  return cy.okapiRequest({
+    method: REQUEST_METHOD.GET,
+    path: 'loan-storage/loans',
+    searchParams,
+  });
+});
+
+Cypress.Commands.add('getStaffSlipsViaApi', (searchParams = { limit: 50 }) => {
+  return cy
+    .okapiRequest({
+      method: REQUEST_METHOD.GET,
+      path: 'staff-slips-storage/staff-slips',
+      searchParams,
+    })
+    .then(({ body }) => body.staffSlips);
+});
+
 Cypress.Commands.add('getByLoan', (loanStatus) => {
   const UpdatedUrl = encodeURI(
     `audit-data/circulation/logs?limit=1&offset=0&query=action==${loanStatus}`,
