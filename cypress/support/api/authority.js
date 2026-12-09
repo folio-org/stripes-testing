@@ -199,7 +199,7 @@ Cypress.Commands.add('getAuthoritiesCountViaAPI', () => {
 Cypress.Commands.add('getAuthoritiesSearchIndexCountViaAPI', () => {
   cy.okapiRequest({
     method: 'GET',
-    path: 'search/authorities?limit=1',
+    path: 'search/authorities?limit=1&query=cql.allRecords=1',
     isDefaultSearchParamsRequired: false,
   }).then(({ body }) => {
     return body.totalRecords;
