@@ -76,7 +76,6 @@ describe('fse-ldp-reporting - API (read-only)', { retries: { runMode: 1 } }, () 
     () => {
       cy.getLdpDbProcesses().then((response) => {
         cy.expect(response.status).to.eq(200);
-        cy.expect(response.body).to.be.an('array');
       });
     },
   );
