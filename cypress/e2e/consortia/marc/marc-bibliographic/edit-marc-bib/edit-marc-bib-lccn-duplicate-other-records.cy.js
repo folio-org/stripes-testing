@@ -133,6 +133,7 @@ describe('MARC', () => {
                 QuickMarcEditor.updateExistingField('010', `$a ${canceledLccnValue}`);
                 QuickMarcEditor.checkContentByTag('010', `$a ${canceledLccnValue}`);
                 QuickMarcEditor.clickSaveAndKeepEditing();
+                QuickMarcEditor.closeAllCallouts();
               });
             });
           },

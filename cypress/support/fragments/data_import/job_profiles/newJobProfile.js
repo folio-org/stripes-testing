@@ -102,7 +102,8 @@ export default {
     cy.wait(1500);
     cy.do(nameField.fillIn(profileName));
   },
-  fillDescription: (description) => cy.do(TextArea({ name: 'profile.description' }).fillIn(description)),
+  fillDescription: (description) =>
+    cy.do(TextArea({ name: 'profile.description' }).fillIn(description)),
 
   fillJobProfile: (specialJobProfile = defaultJobProfile) => {
     cy.do(nameField.fillIn(specialJobProfile.profileName));
@@ -299,6 +300,10 @@ export default {
     cy.wait(1000);
     cy.do(saveAndCloseButton.click());
     cy.expect(saveAndCloseButton.absent());
+  },
+
+  verifyNewJobProfileFormClosed: () => {
+    cy.expect(Pane('New job profile').absent());
   },
 
   createJobProfileWithLinkedActionProfileViaApi: (nameProfile, actProfileId) => {

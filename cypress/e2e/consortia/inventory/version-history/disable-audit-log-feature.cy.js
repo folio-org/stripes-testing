@@ -38,13 +38,14 @@ describe('Inventory', () => {
         propertyName: 'instance',
       };
       const centralTenant = { affiliation: Affiliations.Consortia, name: tenantNames.central };
-      const memberTenant = { affiliation: Affiliations.University, name: tenantNames.university };
+      const memberTenant = { affiliation: Affiliations.College, name: tenantNames.college };
 
       before('Setup test data', () => {
         cy.getAdminToken();
         [centralTenant, memberTenant].forEach(({ affiliation }) => {
           cy.withinTenant(affiliation, () => {
             InventoryInstances.deleteInstanceByTitleViaApi('AT_C663251');
+            cy.enableVersionHistoryFeature(true);
           });
         });
 
@@ -52,7 +53,6 @@ describe('Inventory', () => {
           testData.sharedInstanceId = ids.createdInstanceIDs[0];
         });
         cy.withinTenant(memberTenant.affiliation, () => {
-          cy.enableVersionHistoryFeature(true);
           DataImport.uploadFilesViaApi(marcFile).then((ids) => {
             testData.localInstanceId = ids.createdInstanceIDs[0];
           });

@@ -1,6 +1,7 @@
 import { FOLIO_RECORD_TYPE, LOCATION_NAMES, RECORD_STATUSES } from '../../../support/constants';
 import { Permissions } from '../../../support/dictionary';
 import DataImport from '../../../support/fragments/data_import/dataImport';
+import JobProfileView from '../../../support/fragments/data_import/job_profiles/jobProfileView';
 import JobProfiles from '../../../support/fragments/data_import/job_profiles/jobProfiles';
 import NewJobProfile from '../../../support/fragments/data_import/job_profiles/newJobProfile';
 import FileDetails from '../../../support/fragments/data_import/logs/fileDetails';
@@ -66,6 +67,9 @@ describe('Data Import', () => {
       NewJobProfile.linkActionProfileByName('Default - Create instance');
       NewJobProfile.linkActionProfile(actionProfile);
       NewJobProfile.saveAndClose();
+      NewJobProfile.verifyNewJobProfileFormClosed();
+      JobProfileView.verifyJobProfileOpened();
+      JobProfileView.verifyJobProfileName(jobProfile.profileName);
 
       cy.createTempUser([
         Permissions.moduleDataImportEnabled.gui,
