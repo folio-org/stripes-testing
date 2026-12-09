@@ -7,9 +7,8 @@ describe('fse-authority - API (read-only)', { retries: { runMode: 1 } }, () => {
   });
 
   it(
-    // TODO: no official TC/FDOPS id yet
-    `Verify authority source files are non-empty for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['sanity', 'fse', 'api', 'inventory', 'marc-authorities'] },
+    `FDOPS-7724 - Verify authority source files are non-empty for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
+    { tags: ['sanity', 'fse', 'api', 'inventory', 'marc-authorities', 'FDOPS-7724'] },
     () => {
       cy.getAuthoritySourceFilesViaAPI({ limit: 1000 }).then((response) => {
         cy.expect(response.status).to.eq(200);

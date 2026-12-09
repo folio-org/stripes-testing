@@ -7,9 +7,8 @@ describe('fse-fees-fines - API (read-only)', { retries: { runMode: 1 } }, () => 
   });
 
   it(
-    // TODO: no official TC/FDOPS id yet
-    `Verify fees/fines owners, types and accounts are readable for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['sanity', 'fse', 'api', 'circulation', 'fees-fines'] },
+    `FDOPS-7729 - Verify fees/fines owners, types and accounts are readable for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
+    { tags: ['sanity', 'fse', 'api', 'circulation', 'fees-fines', 'FDOPS-7729'] },
     () => {
       cy.getFeeFineOwnersViaApi({ limit: 1 }).then((response) => {
         cy.expect(response.status).to.eq(200);

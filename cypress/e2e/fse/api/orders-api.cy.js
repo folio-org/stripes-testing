@@ -21,9 +21,8 @@ describe('fse-orders - API (read-only)', { retries: { runMode: 1 } }, () => {
   );
 
   it(
-    // TODO: no official TC/FDOPS id yet
-    `Verify acquisition units, acquisition methods, order templates are readable for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['fse', 'api', 'orders', 'sanity'] },
+    `FDOPS-7731 - Verify acquisition units, acquisition methods, order templates are readable for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
+    { tags: ['fse', 'api', 'orders', 'sanity', 'FDOPS-7731'] },
     () => {
       cy.getAcqUnitsApi({ limit: 1 }).then((response) => {
         cy.expect(response.status).to.eq(200);

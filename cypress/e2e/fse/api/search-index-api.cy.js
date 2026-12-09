@@ -12,9 +12,8 @@ describe('fse-search-index - API (read-only)', { retries: { runMode: 1 } }, () =
   });
 
   it(
-    // TODO: no official TC/FDOPS id yet
-    `Verify search index instance count is consistent with instance storage for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['sanity', 'fse', 'api', 'platform', 'tenant-settings', 'search-index'] },
+    `FDOPS-7732 - Verify search index instance count is consistent with instance storage for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
+    { tags: ['sanity', 'fse', 'api', 'platform', 'tenant-settings', 'search-index', 'FDOPS-7732'] },
     () => {
       cy.getInstancesCountViaApi(false).then((searchCount) => {
         cy.getInstanceStorageCountViaApi().then((storageCount) => {
@@ -26,9 +25,8 @@ describe('fse-search-index - API (read-only)', { retries: { runMode: 1 } }, () =
   );
 
   it(
-    // TODO: no official TC/FDOPS id yet
-    `Verify search index authority count is consistent with authority storage for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['fse', 'api', 'platform', 'search-index', 'tenant-settings'] },
+    `FDOPS-7733 - Verify search index authority count is consistent with authority storage for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
+    { tags: ['sanity', 'fse', 'api', 'platform', 'search-index', 'tenant-settings', 'FDOPS-7733'] },
     () => {
       cy.getAuthoritiesSearchIndexCountViaAPI().then((searchCount) => {
         cy.getAuthoritiesCountViaAPI().then((storageCount) => {

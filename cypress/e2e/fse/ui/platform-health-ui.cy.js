@@ -36,9 +36,10 @@ describe('fse-platform-health - UI (no data manipulation)', () => {
   });
 
   it(
-    // TODO: no official TC/FDOPS id yet
-    `Verify no 5xx responses while navigating key apps for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['sanity', 'fse', 'ui', 'platform', 'platform-health', 'tenant-settings'] },
+    `FDOPS-7738 - Verify no 5xx responses while navigating key apps for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
+    {
+      tags: ['sanity', 'fse', 'ui', 'platform', 'platform-health', 'tenant-settings', 'FDOPS-7738'],
+    },
     () => {
       APP_PATHS_TO_CHECK.forEach((path) => {
         cy.visit(path);

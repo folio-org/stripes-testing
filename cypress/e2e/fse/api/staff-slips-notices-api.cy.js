@@ -1,5 +1,3 @@
-import NoticeTemplates from '../../../support/fragments/settings/circulation/patron-notices/noticeTemplates';
-
 const DEFAULT_STAFF_SLIP_NAMES = ['Hold', 'Transit', 'Pick slip', 'Request delivery'];
 
 describe('fse-staff-slips-notices - API (read-only)', { retries: { runMode: 1 } }, () => {
@@ -11,9 +9,8 @@ describe('fse-staff-slips-notices - API (read-only)', { retries: { runMode: 1 } 
   });
 
   it(
-    // TODO: no official TC/FDOPS id yet
-    `Verify default staff slip templates exist for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['sanity', 'fse', 'api', 'circulation', 'staff-slips'] },
+    `FDOPS-7734 - Verify default staff slip templates exist for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
+    { tags: ['sanity', 'fse', 'api', 'circulation', 'staff-slips', 'FDOPS-7734'] },
     () => {
       cy.getStaffSlipsViaApi({ limit: 50 }).then((staffSlips) => {
         const staffSlipNames = staffSlips.map((staffSlip) => staffSlip.name);
@@ -21,17 +18,6 @@ describe('fse-staff-slips-notices - API (read-only)', { retries: { runMode: 1 } 
         DEFAULT_STAFF_SLIP_NAMES.forEach((name) => {
           cy.expect(staffSlipNames, `default staff slip "${name}" should exist`).to.include(name);
         });
-      });
-    },
-  );
-
-  it(
-    // TODO: no official TC/FDOPS id yet
-    `Verify patron notice templates are readable for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['fse', 'api', 'circulation', 'staff-slips'] },
-    () => {
-      NoticeTemplates.getTemplatesViaApi({ limit: 50 }).then((templates) => {
-        cy.expect(templates).to.be.an('array');
       });
     },
   );

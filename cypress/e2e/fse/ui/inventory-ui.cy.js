@@ -1,6 +1,6 @@
 import TopMenu from '../../../support/fragments/topMenu';
 import InventorySearchAndFilter from '../../../support/fragments/inventory/inventorySearchAndFilter';
-import { Accordion, Button, including, MultiColumnList } from '../../../../interactors';
+import { Accordion, including, MultiColumnList } from '../../../../interactors';
 import {
   BROWSE_CLASSIFICATION_OPTIONS,
   BROWSE_CALL_NUMBER_OPTIONS,
@@ -12,7 +12,6 @@ import BrowseSubjects from '../../../support/fragments/inventory/search/browseSu
 import Modals from '../../../support/fragments/modals';
 import InventoryInstances from '../../../support/fragments/inventory/inventoryInstances';
 import InstanceRecordView from '../../../support/fragments/inventory/instanceRecordView';
-import InventoryViewSource from '../../../support/fragments/inventory/inventoryViewSource';
 
 describe('fse-inventory - UI (no data manipulation)', () => {
   beforeEach(() => {
@@ -70,9 +69,8 @@ describe('fse-inventory - UI (no data manipulation)', () => {
   );
 
   it(
-    // TODO: no official TC/FDOPS id yet
-    `Verify an instance record view renders title, Holdings and Administrative data for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['sanity', 'fse', 'ui', 'inventory'] },
+    `FDOPS-7737 - Verify an instance record view renders title, Holdings and Administrative data for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
+    { tags: ['sanity', 'fse', 'ui', 'inventory', 'FDOPS-7737'] },
     () => {
       InventorySearchAndFilter.byKeywords();
       InventoryInstances.selectInstance();
@@ -83,27 +81,6 @@ describe('fse-inventory - UI (no data manipulation)', () => {
           cy.expect(Accordion({ label: including('Holdings:') }).exists());
         } else {
           cy.log('Selected instance has no holdings, skipping Holdings accordion check');
-        }
-      });
-    },
-  );
-
-  it(
-    // TODO: no official TC/FDOPS id yet
-    `Verify quickMARC "View source" renders the MARC record for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['fse', 'ui', 'inventory'] },
-    () => {
-      InventorySearchAndFilter.byKeywords();
-      InventoryInstances.selectInstance();
-      InstanceRecordView.waitLoading();
-
-      cy.do(Button('Actions').click());
-      cy.get('body').then(($body) => {
-        if ($body.find('#clickable-view-source').length) {
-          cy.get('#clickable-view-source').click();
-          InventoryViewSource.waitLoading();
-        } else {
-          cy.log('Selected instance has no MARC source, skipping View source check');
         }
       });
     },

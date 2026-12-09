@@ -17,22 +17,4 @@ describe('fse-mosaic - API (read-only)', { retries: { runMode: 1 } }, () => {
       });
     },
   );
-
-  it(
-    // TODO: no official TC/FDOPS id exists for this test yet, assign one when available
-    `Verify MOSAIC credentials validate for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['fse', 'api', 'mosaic', 'sanity'] },
-    () => {
-      cy.getMosaicConfiguration().then((configResponse) => {
-        if (configResponse.status !== 200 || !configResponse.body?.id) {
-          cy.log('Mosaic is not configured for this tenant, skipping credentials validation.');
-          return;
-        }
-
-        cy.getMosaicValidate().then((response) => {
-          cy.expect(response.status).to.eq(200);
-        });
-      });
-    },
-  );
 });

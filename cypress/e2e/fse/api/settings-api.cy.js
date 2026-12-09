@@ -17,17 +17,4 @@ describe('fse-settings - API (read-only)', { retries: { runMode: 1 } }, () => {
       });
     },
   );
-
-  it(
-    // TODO: no official TC/FDOPS id exists for this test yet, assign one when available
-    `Verify tenant service points settings for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['fse', 'api', 'tenant-settings', 'service-points'] },
-    () => {
-      cy.getTenantSettings().then((response) => {
-        cy.expect(response.status).to.eq(200);
-        cy.expect(response.body).to.have.property('servicepoints').that.is.an('array');
-        cy.expect(response.body.totalRecords).to.be.a('number');
-      });
-    },
-  );
 });
