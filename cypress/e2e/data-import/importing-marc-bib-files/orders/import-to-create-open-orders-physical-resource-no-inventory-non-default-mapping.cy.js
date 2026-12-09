@@ -116,6 +116,8 @@ describe('Data Import', () => {
         Organizations.deleteOrganizationViaApi(organizationId);
       });
 
+      // Can be flaky due to MODORDERS-1488: mod-orders caches organizations for data import for 1 hour,
+      // so the newly created vendor is dropped from the imported order if the cache was loaded earlier
       it(
         'C464305 Import to create open orders: Physical resource with NO Inventory and non-default mapping (thunderjet)',
         { tags: ['extendedPath', 'thunderjet', 'C464305'] },

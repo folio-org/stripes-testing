@@ -225,7 +225,9 @@ const addFundDistriction = (profile) => {
       TextField('Expense class').focus(),
       TextField('Expense class').fillIn(profile.expenseClass),
       TextField('Value').focus(),
-      TextField('Value').fillIn(`"${profile.value}"`),
+      TextField('Value').fillIn(
+        profile.quoteValue === false ? profile.value : `"${profile.value}"`,
+      ),
       Accordion('Fund distribution').find(Button('%')).click(),
     ]);
   }
@@ -2355,6 +2357,22 @@ export default {
     if (shouldBeFocused) {
       cy.expect(donorField.has({ focused: true }));
     }
+  },
+
+  fillFundDistributionValue: (value) => {
+    cy.do(Accordion('Fund distribution').find(TextField('Value')).fillIn(value));
+  },
+
+  verifyFundDistributionValueError: (isErrorShown) => {
+    cy.expect(
+      Accordion('Fund distribution')
+        .find(TextField('Value'))
+        .has(
+          isErrorShown
+            ? { error: 'Non-MARC value must use quotation marks', errorBorder: true }
+            : { error: undefined, errorBorder: false },
+        ),
+    );
   },
 
   // Invoice date calendar interactions
