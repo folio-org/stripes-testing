@@ -117,12 +117,13 @@ function getCreatedRecordInfo(jobExecutionId) {
 
 function getCreatedRecordInfoWithSplitFiles(jobExecutionId, recordId) {
   return recurse(
-    () => cy.okapiRequest({
-      path: `metadata-provider/jobLogEntries/${jobExecutionId}/records/${recordId}`,
-      searchParams: { limit: 10000 },
-      isDefaultSearchParamsRequired: false,
-      failOnStatusCode: false,
-    }),
+    () =>
+      cy.okapiRequest({
+        path: `metadata-provider/jobLogEntries/${jobExecutionId}/records/${recordId}`,
+        searchParams: { limit: 10000 },
+        isDefaultSearchParamsRequired: false,
+        failOnStatusCode: false,
+      }),
     (response) => response.status === 200,
     {
       timeout: 30_000,
@@ -218,10 +219,11 @@ function getParentJobExecutionId(sourcePath) {
 
 function getChildJobExecutionId(jobExecutionId) {
   return recurse(
-    () => cy.okapiRequest({
-      path: `change-manager/jobExecutions/${jobExecutionId}/children`,
-      isDefaultSearchParamsRequired: false,
-    }),
+    () =>
+      cy.okapiRequest({
+        path: `change-manager/jobExecutions/${jobExecutionId}/children`,
+        isDefaultSearchParamsRequired: false,
+      }),
     (response) => response.body.jobExecutions.length > 0,
     {
       timeout: 30_000,
@@ -234,12 +236,13 @@ function getChildJobExecutionId(jobExecutionId) {
 
 function getRecordSourceId(jobExecutionId) {
   return recurse(
-    () => cy.okapiRequest({
-      path: `metadata-provider/jobLogEntries/${jobExecutionId}`,
-      isDefaultSearchParamsRequired: false,
-      searchParams: { limit: 100, query: 'order=asc' },
-      failOnStatusCode: false,
-    }),
+    () =>
+      cy.okapiRequest({
+        path: `metadata-provider/jobLogEntries/${jobExecutionId}`,
+        isDefaultSearchParamsRequired: false,
+        searchParams: { limit: 100, query: 'order=asc' },
+        failOnStatusCode: false,
+      }),
     (response) => response.body?.entries?.length > 0,
     {
       timeout: 30_000,
@@ -248,184 +251,84 @@ function getRecordSourceId(jobExecutionId) {
   );
 }
 
-function uploadFileWithoutSplitFilesViaApi(filePathName, fileName, profileName) {
-  const uiKeyValue = fileName;
+// The job is finished: successfully or, when the import is expected to end with errors, with errors
+function isJobFinished(response, expectErrors) {
+  const { status, uiStatus } = response.body;
 
-  return uploadDefinitions(uiKeyValue, fileName).then((response) => {
-    const fileDefinition = response.body.fileDefinitions[0];
-    const { uploadDefinitionId, id, jobExecutionId } = fileDefinition;
-
-    uploadBinaryMarcFile(filePathName, uploadDefinitionId, id);
-    // need to wait until file will be converted and uploaded
-    cy.wait(1500);
-    uploadDefinitionWithId(uploadDefinitionId).then((res) => {
-      const sourcePath = res.body.fileDefinitions[0].sourcePath;
-      const metaJobExecutionId = res.body.metaJobExecutionId;
-      const date = res.body.createDate;
-
-      SettingsJobProfile.getJobProfilesViaApi({ query: `name="${profileName}"` }).then(
-        ({ jobProfiles }) => {
-          processFile(
-            uploadDefinitionId,
-            id,
-            sourcePath,
-            jobExecutionId,
-            uiKeyValue,
-            jobProfiles[0].id,
-            metaJobExecutionId,
-            date,
-          );
-        },
-      );
-
-      recurse(
-        () => getJobStatus(jobExecutionId),
-        (resp) => resp.body.status === 'COMMITTED' && resp.body.uiStatus === 'RUNNING_COMPLETE',
-        {
-          timeout: 3 * 60_000,
-          delay: 5 * 1_000,
-        },
-      );
-
-      getCreatedRecordInfo(jobExecutionId).then((recordResponse) => {
-        // we can get relatedInstanceInfo and in it get idList or hridList
-        const recordInfo = recordResponse.body.entries.map((entry) => ({
-          instance: {
-            id: entry.relatedInstanceInfo.length === 0 ? '' : entry.relatedInstanceInfo.idList[0],
-            hrid:
-              entry.relatedInstanceInfo.length === 0 ? '' : entry.relatedInstanceInfo.hridList[0],
-          },
-          holding: {
-            id: entry.relatedHoldingsInfo.length === 0 ? '' : entry.relatedHoldingsInfo[0].id,
-            hrid: entry.relatedHoldingsInfo.length === 0 ? '' : entry.relatedHoldingsInfo[0].hrid,
-          },
-          item: {
-            id: entry.relatedItemInfo.length === 0 ? '' : entry.relatedItemInfo[0].id,
-            hrid: entry.relatedItemInfo.length === 0 ? '' : entry.relatedItemInfo[0].hrid,
-          },
-          authority: {
-            id: entry.relatedAuthorityInfo.length === 0 ? '' : entry.relatedAuthorityInfo.idList[0],
-            hrid:
-              entry.relatedAuthorityInfo.length === 0 ? '' : entry.relatedAuthorityInfo.hridList[0],
-          },
-        }));
-        return recordInfo;
-      });
-    });
-  });
+  return (
+    (status === 'COMMITTED' && uiStatus === 'RUNNING_COMPLETE') ||
+    (expectErrors && status === 'ERROR')
+  );
 }
 
-function uploadFileWithSplitFilesViaApi(filePathName, fileName, profileName) {
-  const uiKeyValue = fileName;
+// An import is done in three steps (uploadFileViaApi does all of them): the upload of the file, the
+// start of the import and the wait for its end. The steps can be used separately, e.g. to start
+// the imports of two users one right after another so they run at the same time. Both kinds of
+// the environment are handled: with split files (splitStatus) and without them.
+function toRecordInfo(source) {
+  return {
+    instance: {
+      id: source.relatedInstanceInfo.length === 0 ? '' : source.relatedInstanceInfo.idList[0],
+      hrid: source.relatedInstanceInfo.length === 0 ? '' : source.relatedInstanceInfo.hridList[0],
+    },
+    holding: {
+      id: source.relatedHoldingsInfo.length === 0 ? '' : source.relatedHoldingsInfo[0].id,
+      hrid: source.relatedHoldingsInfo.length === 0 ? '' : source.relatedHoldingsInfo[0].hrid,
+    },
+    item: {
+      id: source.relatedItemInfo.length === 0 ? '' : source.relatedItemInfo[0].id,
+      hrid: source.relatedItemInfo.length === 0 ? '' : source.relatedItemInfo[0].hrid,
+    },
+    authority: {
+      id: source.relatedAuthorityInfo.length === 0 ? '' : source.relatedAuthorityInfo.idList[0],
+      hrid: source.relatedAuthorityInfo.length === 0 ? '' : source.relatedAuthorityInfo.hridList[0],
+    },
+  };
+}
 
-  return uploadDefinitions(uiKeyValue, fileName).then((response) => {
-    const uploadDefinitionId = response.body.fileDefinitions[0].uploadDefinitionId;
-    const fileId = response.body.fileDefinitions[0].id;
+// Uploads the file, doesn't start the import. Yields the "upload context" for startImportViaApi
+function uploadFileOnlyViaApi(filePathName, fileName) {
+  return getSplitStatus().then(({ body: { splitStatus } }) => {
+    return uploadDefinitions(fileName, fileName).then((response) => {
+      const { uploadDefinitionId, id: fileId, jobExecutionId } = response.body.fileDefinitions[0];
 
-    getUploadUrl(fileName).then((urlResponse) => {
-      const s3UploadKey = urlResponse.body.key;
-      const s3UploadId = urlResponse.body.uploadId;
-      const uploadUrl = urlResponse.body.url;
-
-      cy.fixture(filePathName).then((file) => {
+      if (!splitStatus) {
+        uploadBinaryMarcFile(filePathName, uploadDefinitionId, fileId);
+        // need to wait until file will be converted and uploaded
         cy.wait(1500);
-        getTag(uploadUrl, file).then((tagResponse) => {
-          const s3Etag = tagResponse.headers.etag;
 
-          uploadDefinitionWithAssembleStorageFile(
-            uploadDefinitionId,
-            fileId,
-            s3UploadId,
-            s3UploadKey,
-            s3Etag,
-          ).then(() => {
-            uploadDefinitionWithId(uploadDefinitionId).then((uploadDefinitionResponse) => {
-              const uploadDefinition = uploadDefinitionResponse.body;
-              const sourcePath = uploadDefinitionResponse.body.fileDefinitions[0].sourcePath;
+        return uploadDefinitionWithId(uploadDefinitionId).then((res) => ({
+          isSplit: false,
+          uiKeyValue: fileName,
+          uploadDefinitionId,
+          fileId,
+          jobExecutionId,
+          sourcePath: res.body.fileDefinitions[0].sourcePath,
+          metaJobExecutionId: res.body.metaJobExecutionId,
+          date: res.body.createDate,
+        }));
+      }
 
-              SettingsJobProfile.getJobProfilesViaApi({ query: `name="${profileName}"` }).then(
-                ({ jobProfiles }) => {
-                  processFileWithSplitFiles(
-                    uploadDefinitionId,
-                    uploadDefinition,
-                    jobProfiles[0].id,
-                    jobProfiles[0].name,
-                  );
-                },
-              );
+      return getUploadUrl(fileName).then((urlResponse) => {
+        const { key: s3UploadKey, uploadId: s3UploadId, url: uploadUrl } = urlResponse.body;
 
-              getParentJobExecutionId(sourcePath).then((parentJobExecutionId) => {
-                recurse(
-                  () => getJobStatus(parentJobExecutionId),
-                  (resp) => resp.body.status === 'COMMITTED' && resp.body.uiStatus === 'RUNNING_COMPLETE',
-                  {
-                    timeout: 3 * 60_000,
-                    delay: 5 * 1_000,
-                  },
-                );
-                getChildJobExecutionId(parentJobExecutionId).then((childJobExecutionId) => {
-                  return getRecordSourceId(childJobExecutionId).then((resp3) => {
-                    const sourceRecords = resp3.body.entries;
-                    const infos = [];
+        return cy.fixture(filePathName).then((file) => {
+          cy.wait(1500);
 
-                    return Promise.all(
-                      sourceRecords.map((record) => {
-                        return getCreatedRecordInfoWithSplitFiles(
-                          childJobExecutionId,
-                          record.incomingRecordId || record.sourceRecordId,
-                        ).then((recordResponse) => {
-                          const recordInfo = {
-                            instance: {
-                              id:
-                                recordResponse.body.relatedInstanceInfo.length === 0
-                                  ? ''
-                                  : recordResponse.body.relatedInstanceInfo.idList[0],
-                              hrid:
-                                recordResponse.body.relatedInstanceInfo.length === 0
-                                  ? ''
-                                  : recordResponse.body.relatedInstanceInfo.hridList[0],
-                            },
-                            holding: {
-                              id:
-                                recordResponse.body.relatedHoldingsInfo.length === 0
-                                  ? ''
-                                  : recordResponse.body.relatedHoldingsInfo[0].id,
-                              hrid:
-                                recordResponse.body.relatedHoldingsInfo.length === 0
-                                  ? ''
-                                  : recordResponse.body.relatedHoldingsInfo[0].hrid,
-                            },
-                            item: {
-                              id:
-                                recordResponse.body.relatedItemInfo.length === 0
-                                  ? ''
-                                  : recordResponse.body.relatedItemInfo[0].id,
-                              hrid:
-                                recordResponse.body.relatedItemInfo.length === 0
-                                  ? ''
-                                  : recordResponse.body.relatedItemInfo[0].hrid,
-                            },
-                            authority: {
-                              id:
-                                recordResponse.body.relatedAuthorityInfo.length === 0
-                                  ? ''
-                                  : recordResponse.body.relatedAuthorityInfo.idList[0],
-                              hrid:
-                                recordResponse.body.relatedAuthorityInfo.length === 0
-                                  ? ''
-                                  : recordResponse.body.relatedAuthorityInfo.hridList[0],
-                            },
-                          };
-                          infos.push(recordInfo);
-                        });
-                      }),
-                    ).then(() => {
-                      // Return infos array after all asynchronous operations are completed
-                      return infos;
-                    });
-                  });
-                });
-              });
+          return getTag(uploadUrl, file).then((tagResponse) => {
+            return uploadDefinitionWithAssembleStorageFile(
+              uploadDefinitionId,
+              fileId,
+              s3UploadId,
+              s3UploadKey,
+              tagResponse.headers.etag,
+            ).then(() => {
+              return uploadDefinitionWithId(uploadDefinitionId).then((res) => ({
+                isSplit: true,
+                uploadDefinitionId,
+                uploadDefinition: res.body,
+                sourcePath: res.body.fileDefinitions[0].sourcePath,
+              }));
             });
           });
         });
@@ -434,18 +337,92 @@ function uploadFileWithSplitFilesViaApi(filePathName, fileName, profileName) {
   });
 }
 
+// Starts the import of an uploaded file with the job profile, doesn't wait for its end.
+// Yields the "import" ({ jobExecutionId, isSplit }) for waitForImportCompletedViaApi
+function startImportViaApi(uploadContext, profileName) {
+  return SettingsJobProfile.getJobProfilesViaApi({ query: `name="${profileName}"` }).then(
+    ({ jobProfiles }) => {
+      if (!uploadContext.isSplit) {
+        processFile(
+          uploadContext.uploadDefinitionId,
+          uploadContext.fileId,
+          uploadContext.sourcePath,
+          uploadContext.jobExecutionId,
+          uploadContext.uiKeyValue,
+          jobProfiles[0].id,
+          uploadContext.metaJobExecutionId,
+          uploadContext.date,
+        );
+
+        return cy.wrap(
+          { jobExecutionId: uploadContext.jobExecutionId, isSplit: false },
+          { log: false },
+        );
+      }
+
+      processFileWithSplitFiles(
+        uploadContext.uploadDefinitionId,
+        uploadContext.uploadDefinition,
+        jobProfiles[0].id,
+        jobProfiles[0].name,
+      );
+
+      // a split file's job to wait for is the parent one
+      return getParentJobExecutionId(uploadContext.sourcePath).then((jobExecutionId) => ({
+        jobExecutionId,
+        isSplit: true,
+      }));
+    },
+  );
+}
+
+// Waits for the end of the import started by startImportViaApi.
+// Yields the info about the created records (the same as uploadFileViaApi)
+function waitForImportCompletedViaApi({ jobExecutionId, isSplit }, { expectErrors = false } = {}) {
+  recurse(
+    () => getJobStatus(jobExecutionId),
+    (resp) => isJobFinished(resp, expectErrors),
+    {
+      timeout: 3 * 60_000,
+      delay: 5 * 1_000,
+    },
+  );
+
+  if (!isSplit) {
+    return getCreatedRecordInfo(jobExecutionId).then(({ body }) => body.entries.map(toRecordInfo));
+  }
+
+  return getChildJobExecutionId(jobExecutionId).then((childJobExecutionId) => {
+    return getRecordSourceId(childJobExecutionId).then(({ body }) => {
+      const infos = [];
+
+      return Promise.all(
+        body.entries.map((record) => {
+          return getCreatedRecordInfoWithSplitFiles(
+            childJobExecutionId,
+            record.incomingRecordId || record.sourceRecordId,
+          ).then((recordResponse) => {
+            infos.push(toRecordInfo(recordResponse.body));
+          });
+        }),
+      ).then(() => infos);
+    });
+  });
+}
+
 export const DataImportAPI = {
-  uploadFileWithoutSplitFilesViaApi,
-  uploadFileWithSplitFilesViaApi,
+  uploadFileOnlyViaApi,
+  startImportViaApi,
+  waitForImportCompletedViaApi,
   getSplitStatus,
 
-  uploadFileViaApi: (filePathName, fileName, profileName) => {
-    return getSplitStatus().then(({ body: { splitStatus } }) => {
-      if (splitStatus) {
-        uploadFileWithSplitFilesViaApi(filePathName, fileName, profileName);
-      } else {
-        uploadFileWithoutSplitFilesViaApi(filePathName, fileName, profileName);
-      }
+  // expectErrors: true - an import which ends with errors ("Completed with errors") is waited for.
+  // Yields the info about the created records
+  uploadFileViaApi: (filePathName, fileName, profileName, { expectErrors = false } = {}) => {
+    return uploadFileOnlyViaApi(filePathName, fileName).then((uploadContext) => {
+      return startImportViaApi(uploadContext, profileName).then((startedImport) => {
+        return waitForImportCompletedViaApi(startedImport, { expectErrors });
+      });
     });
   },
 

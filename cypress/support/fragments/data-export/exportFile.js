@@ -99,18 +99,23 @@ const removeMarcField = ({ inputFileName, outputFileName, fieldTag }) => {
   });
 };
 
-const downloadExportedMarcFile = (fileName) => {
+// jobExecution: the job yielded by exportFileViaApi. Without it, the newest finished export job of
+// the tenant is taken, which in parallel runs can belong to another spec
+const downloadExportedMarcFile = (fileName, jobExecution) => {
   const query =
     '(status=(COMPLETED OR COMPLETED_WITH_ERRORS OR FAIL)) sortby completedDate/sort.descending';
   const limit = '1';
   const queryString = new URLSearchParams({ limit, query });
 
   // get file id and job id
-  cy.okapiRequest({
-    method: 'GET',
-    path: `data-export/job-executions?${queryString}`,
-    isDefaultSearchParamsRequired: false,
-  })
+  (jobExecution
+    ? cy.wrap({ body: { jobExecutions: [jobExecution] } })
+    : cy.okapiRequest({
+      method: 'GET',
+      path: `data-export/job-executions?${queryString}`,
+      isDefaultSearchParamsRequired: false,
+    })
+  )
     .then(({ body: { jobExecutions } }) => {
       const {
         id,

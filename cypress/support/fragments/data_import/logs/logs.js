@@ -154,6 +154,30 @@ export default {
       }),
     );
   },
+  // The "ID" of the log of the file in the logs list - the Job ID of its log details header.
+  // The list refreshes by itself (other imports), so the row is found and read at once
+  getJobIdByFileName: (fileName) => {
+    const newFileName = fileName.replace(/\.mrc$/i, '');
+    const logsList = MultiColumnList({ id: 'job-logs-list' });
+    let jobId;
+
+    // The last columns ("Run by", "ID") are out of sight until the list is scrolled to them
+    cy.do(logsList.scrollHeaderIntoView(LOGS_LIST_COLUMNS.ID));
+    cy.do(
+      logsList.perform((list) => {
+        const columnIndex = [...list.querySelectorAll('[role="columnheader"]')].findIndex(
+          (header) => header.textContent.trim() === LOGS_LIST_COLUMNS.ID,
+        );
+        const row = [...list.querySelectorAll('[data-row-index]')].find((listRow) =>
+          listRow.textContent.includes(newFileName),
+        );
+
+        jobId = row?.querySelectorAll('[class*="mclCell-"]')[columnIndex]?.textContent.trim();
+      }),
+    );
+
+    return cy.then(() => jobId);
+  },
   checkJobStatusByUser: (fileName, username, status) => {
     const newFileName = fileName.replace(/\.mrc$/i, '');
     cy.do(

@@ -185,6 +185,9 @@ export default {
   checkSummaryFieldsConditions(fields = []) {
     this.checkFieldsConditions({ fields, section: summarySection });
   },
+  checkInvoiceVendorInformationFieldsConditions(fields = []) {
+    this.checkFieldsConditions({ fields, section: invoiceDetailsViews.vendorInformation });
+  },
   checkOrderFieldsConditions(fields = []) {
     this.checkFieldsConditions({ fields, section: orderDetailsViews.orderInformation });
   },
