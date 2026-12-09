@@ -26,7 +26,7 @@ describe('fse-search-index - API (read-only)', { retries: { runMode: 1 } }, () =
 
   it(
     `FDOPS-7733 - Verify search index authority count is consistent with authority storage for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['sanity', 'fse', 'api', 'platform', 'search-index', 'tenant-settings', 'FDOPS-7733'] },
+    { tags: ['fse', 'api', 'platform', 'search-index', 'tenant-settings', 'FDOPS-7733'] },
     () => {
       cy.getAuthoritiesSearchIndexCountViaAPI().then((searchCount) => {
         cy.getAuthoritiesCountViaAPI().then((storageCount) => {
