@@ -19,18 +19,12 @@ const COUNT_TOLERANCE = 5;
 const withinTolerance = (apiCount, uiCount) => Math.abs(apiCount - uiCount) <= COUNT_TOLERANCE;
 
 describe('fse-marc-authority - UI (no data manipulation)', () => {
-  beforeEach(() => {
-    loginAsAdminWithEnglishLocale();
-  });
-
   it(
     `TC195332 - verify that marc authority page is displayed for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
     { tags: ['sanity', 'fse', 'ui', 'marc-authorities', 'TC195332'] },
     () => {
-      TopMenuNavigation.openApp(APPLICATION_NAMES.MARC_AUTHORITY);
-      MarcAuthorities.waitLoading();
-
       // both "Exclude see from" and "Exclude see from also" filters leave only "Authorized" records
+      cy.getAdminToken();
       cy.okapiRequest({
         method: 'GET',
         path: 'search/authorities',
@@ -39,6 +33,9 @@ describe('fse-marc-authority - UI (no data manipulation)', () => {
       }).then(({ body }) => {
         const apiTotalRecords = body.totalRecords;
 
+        loginAsAdminWithEnglishLocale();
+        TopMenuNavigation.openApp(APPLICATION_NAMES.MARC_AUTHORITY);
+        MarcAuthorities.waitLoading();
         MarcAuthorities.searchBy('Keyword', '*');
         MarcAuthorities.waitResultsLoading();
 
