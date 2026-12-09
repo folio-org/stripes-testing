@@ -330,8 +330,8 @@ describe('Data Import', () => {
           );
           // Summary table: 1 instance in the "Updated" row, 0 in the "Error" row, no errors
           FileDetails.checkInstanceQuantityInSummaryTable('1', 1);
-          FileDetails.checkInstanceQuantityInSummaryTable('0', 4);
-          FileDetails.checkErrorQuantityInSummaryTable('0', 4);
+          FileDetails.checkInstanceQuantityInSummaryTable('0', 3);
+          FileDetails.checkErrorQuantityInSummaryTable('0', 3);
 
           // Step 13: Open the updated instance from the log and check the mapped values
           FileDetails.openInstanceInInventory(RECORD_STATUSES.UPDATED);
