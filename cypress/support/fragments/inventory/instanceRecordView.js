@@ -17,6 +17,7 @@ import {
   matching,
 } from '../../../../interactors';
 import DateTools from '../../utils/dateTools';
+import { escapeRegex } from '../../utils/stringTools';
 import InteractorsTools from '../../utils/interactorsTools';
 import InstanceRecordEdit from './instanceRecordEdit';
 import InstanceStates from './instanceStates';
@@ -942,6 +943,23 @@ export default {
 
     cy.expect(identifierRow.find(MultiColumnListCell({ columnIndex: 0 })).has({ content: type }));
     cy.expect(identifierRow.find(MultiColumnListCell({ columnIndex: 1 })).has({ content: value }));
+  },
+
+  // The row of the identifiers list is found by its values: the order of the rows is not fixed.
+  // type = null - the type of the identifier is not checked
+  verifyResourceIdentifierInList(type, value) {
+    const typePattern = type ? escapeRegex(type) : '';
+
+    cy.expect(
+      Accordion('Identifiers')
+        .find(MultiColumnList({ id: 'list-identifiers' }))
+        .find(
+          MultiColumnListRow({
+            content: matching(new RegExp(`${typePattern}.*${escapeRegex(value)}`)),
+          }),
+        )
+        .exists(),
+    );
   },
 
   verifyDates(date1 = 'No value set-', date2 = 'No value set-', dateType = 'No value set-') {

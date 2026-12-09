@@ -112,8 +112,14 @@ export default {
     cy.do([Pane({ id: 'full-screen-view' }).find(actionsButton).click()]);
     cy.expect(DropdownMenu().absent());
   },
-  createInvoiceMappingProfile: (mappingProfile, defaultProfile) => {
+  // exactNameToSelect: the full name of the profile to duplicate. The profile found by the search is
+  // opened automatically only when it is the single result; when the search finds several
+  // (e.g. an extra "Default - GOBI monograph invoice - 07-022" on an env), the profile is selected by its name
+  createInvoiceMappingProfile: (mappingProfile, defaultProfile, { exactNameToSelect } = {}) => {
     search(defaultProfile);
+    if (exactNameToSelect) {
+      cy.do(MultiColumnListCell(exactNameToSelect).click());
+    }
     duplicate();
     cy.wait(3000);
     NewFieldMappingProfile.fillInvoiceMappingProfile(mappingProfile);
