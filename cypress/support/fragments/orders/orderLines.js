@@ -2806,6 +2806,14 @@ export default {
     cy.expect(donorsInformationSection.find(MultiColumnListCell({ content: donor })).absent());
   },
 
+  checkDonorNameIsLink(donorName) {
+    cy.expect(donorsInformationSection.find(Link(donorName)).exists());
+  },
+
+  clickDonorNameLink(donorName) {
+    cy.do(donorsInformationSection.find(Link(donorName)).click());
+  },
+
   changeExpenseClassInPOLWithoutSave(indexOfPreviousExpenseClass, expenseClass) {
     cy.do([
       Button({ id: `fundDistribution[${indexOfPreviousExpenseClass}].expenseClassId` }).click(),
