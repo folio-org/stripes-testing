@@ -28,6 +28,7 @@ const receivingPath = '/receiving';
 const bulkEditPath = '/bulk-edit';
 const exportManagerPath = '/export-manager';
 const exportManagerOrganizationsPath = 'export-manager/edi-jobs';
+const claimingPath = '/claiming';
 const customFieldsPath = '/settings/users/custom-fields';
 const transferCriteriaPath = 'settings/users/transfer-criteria';
 const settingsUserPath = 'settings/users';
@@ -91,6 +92,7 @@ export default {
   bulkEditPath,
   exportManagerPath,
   exportManagerOrganizationsPath,
+  claimingPath,
   customFieldsPath,
   notesPath,
   permissionSetPath,

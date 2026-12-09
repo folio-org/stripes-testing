@@ -44,6 +44,10 @@ export default {
     viewAllLogsButtonClick();
   },
 
+  waitLogsListLoaded: () => {
+    cy.expect(MultiColumnList({ id: 'list-data-import' }).exists());
+  },
+
   checkImportFile(jobProfileName) {
     cy.do(actionsButton.click());
     cy.do(viewAllLogsButton.click());

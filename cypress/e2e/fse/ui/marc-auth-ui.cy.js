@@ -1,43 +1,64 @@
 import TopMenu from '../../../support/fragments/topMenu';
 import MarcAuthorities from '../../../support/fragments/marcAuthority/marcAuthorities';
-import { DEFAULT_JOB_PROFILE_NAMES, APPLICATION_NAMES } from '../../../support/constants';
+import MarcAuthoritiesSearch from '../../../support/fragments/marcAuthority/marcAuthoritiesSearch';
+import {
+  DEFAULT_JOB_PROFILE_NAMES,
+  APPLICATION_NAMES,
+  REFERENCES_FILTER_CHECKBOXES,
+} from '../../../support/constants';
 import DataImport from '../../../support/fragments/data_import/dataImport';
 import MarcAuthority from '../../../support/fragments/marcAuthority/marcAuthority';
 import getRandomPostfix from '../../../support/utils/stringTools';
 import Logs from '../../../support/fragments/data_import/logs/logs';
-import SettingsMenu from '../../../support/fragments/settingsMenu';
-import { Localization } from '../../../support/fragments/settings/tenant/general';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
-import Modals from '../../../support/fragments/modals';
+import { loginAsAdminWithEnglishLocale } from '../../../support/fse/loginHelpers';
+
+// accounts for records being created/updated between the API and UI reads
+const COUNT_TOLERANCE = 5;
+
+const withinTolerance = (apiCount, uiCount) => Math.abs(apiCount - uiCount) <= COUNT_TOLERANCE;
 
 describe('fse-marc-authority - UI (no data manipulation)', () => {
-  beforeEach(() => {
-    // hide sensitive data from the report
-    cy.allure().logCommandSteps(false);
-    cy.loginAsAdmin({
-      path: SettingsMenu.sessionLocalePath,
-      waiter: Localization.americanEnglishButtonWaitLoading,
-    });
-    cy.allure().logCommandSteps();
-    // close service point modal if it appears after login
-    Modals.closeModalWithEscapeIfAny();
-    // change session locale to English (temporary action, won't affect tenant settings)
-    Localization.selectAmericanEnglish();
-    // close service point modal if it appears switching locale
-    Modals.closeModalWithEscapeIfAny();
-  });
-
   it(
     `TC195332 - verify that marc authority page is displayed for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
     { tags: ['sanity', 'fse', 'ui', 'marc-authorities', 'TC195332'] },
     () => {
-      TopMenuNavigation.openApp(APPLICATION_NAMES.MARC_AUTHORITY);
-      MarcAuthorities.waitLoading();
+      // both "Exclude see from" and "Exclude see from also" filters leave only "Authorized" records
+      cy.getAdminToken();
+      cy.okapiRequest({
+        method: 'GET',
+        path: 'search/authorities',
+        searchParams: { query: 'keyword="*" and authRefType=="Authorized"', limit: 1 },
+        isDefaultSearchParamsRequired: false,
+      }).then(({ body }) => {
+        const apiTotalRecords = body.totalRecords;
+
+        loginAsAdminWithEnglishLocale();
+        TopMenuNavigation.openApp(APPLICATION_NAMES.MARC_AUTHORITY);
+        MarcAuthorities.waitLoading();
+        MarcAuthorities.searchBy('Keyword', '*');
+        MarcAuthorities.waitResultsLoading();
+
+        cy.intercept('GET', '/search/authorities?*').as('searchAuthorities');
+        MarcAuthoritiesSearch.selectExcludeReferencesFilter(
+          REFERENCES_FILTER_CHECKBOXES.EXCLUDE_SEE_FROM,
+        );
+        cy.wait('@searchAuthorities');
+        MarcAuthoritiesSearch.selectExcludeReferencesFilter(
+          REFERENCES_FILTER_CHECKBOXES.EXCLUDE_SEE_FROM_ALSO,
+        );
+        cy.wait('@searchAuthorities').then((interception) => {
+          const uiTotalRecords = interception.response.body.totalRecords;
+
+          cy.log(`search/authorities (API): ${apiTotalRecords}, UI results: ${uiTotalRecords}`);
+          cy.wrap(withinTolerance(apiTotalRecords, uiTotalRecords)).should('be.true');
+        });
+      });
     },
   );
 });
 
-describe('fse-marc-authority - UI (data manipulation)', () => {
+describe('fse-marc-authority - UI (data manipulation)', { retries: { runMode: 0 } }, () => {
   const jobProfileToRun = DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY;
   const propertyName = 'authority';
   let fileName;
@@ -81,7 +102,6 @@ describe('fse-marc-authority - UI (data manipulation)', () => {
       Logs.checkJobStatus(fileName, 'Completed');
       Logs.openFileDetails(fileName);
       Logs.goToTitleLink('Apple Academic Press');
-      cy.wait(1000);
       Logs.checkAuthorityLogJSON([
         '"sourceFileId":',
         '"af045f2f-e851-4613-984c-4bc13430454a"',

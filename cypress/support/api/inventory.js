@@ -730,6 +730,15 @@ Cypress.Commands.add('getInstancesCountViaApi', (ignoreStaffSuppressed = true) =
   });
 });
 
+Cypress.Commands.add('getInstanceStorageCountViaApi', () => {
+  cy.okapiRequest({
+    path: 'instance-storage/instances?limit=1',
+    isDefaultSearchParamsRequired: false,
+  }).then(({ body }) => {
+    return body.totalRecords;
+  });
+});
+
 Cypress.Commands.add('getStatisticalCodes', (searchParams) => {
   cy.okapiRequest({
     path: 'statistical-codes',

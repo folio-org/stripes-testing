@@ -41,7 +41,7 @@ describe('fse-invoices - UI (data manipulation)', () => {
   );
 });
 
-describe('fse-invoices - UI (no data manipulation)', () => {
+describe('fse-invoices - UI (no data manipulation)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);
