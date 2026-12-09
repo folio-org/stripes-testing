@@ -222,6 +222,11 @@ export default {
     resource: 'UI-Consortia-Settings Settings Membership',
     action: CAPABILITY_ACTIONS.EDIT,
   },
+  uiConsortiaSettingsSettingsNetworkOrderingView: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Consortia-Settings Settings NetworkOrdering',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
 
   // Data capability sets
   capabilities: {
