@@ -373,7 +373,18 @@ export default {
         return fiscalYears[0];
       }
 
-      return this.createViaApi(this.defaultUiFiscalYear);
+      const year = new Date().getFullYear();
+
+      return this.createViaApi({
+        id: uuid(),
+        name: `Fiscal Year ${year}`,
+        code: DateTools.getCurrentFiscalYearCode(),
+        currency: 'USD',
+        periodStart: `${year}-01-01T00:00:00.000+00:00`,
+        periodEnd: `${year}-12-31T23:59:59.000+00:00`,
+        description: `Fiscal year for ${year}`,
+        series: 'FY',
+      });
     });
   },
 
