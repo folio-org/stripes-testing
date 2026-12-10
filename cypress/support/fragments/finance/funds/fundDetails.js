@@ -36,6 +36,9 @@ export default {
   expandActionsDropdown() {
     cy.do(fundDetailsPaneHeader.find(actionsButton).click());
   },
+  checkAddPlannedBudgetButtonEnabled() {
+    cy.expect(plannedBudgetSection.find(Button('New')).is({ disabled: false }));
+  },
   openFundEditForm() {
     this.expandActionsDropdown();
     cy.do(Button('Edit').click());

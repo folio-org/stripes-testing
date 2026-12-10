@@ -155,6 +155,10 @@ export default {
       cy.expect(shouldExist ? Button(action).exists() : Button(action).absent());
     });
   },
+  checkReexportOptionDisabled() {
+    this.expandActionsDropdown();
+    cy.expect(Button('Reexport').has({ disabled: true }));
+  },
   copyOrderNumber(poNumber) {
     cy.do(
       orderInfoSection

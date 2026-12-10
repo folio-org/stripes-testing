@@ -6,6 +6,7 @@ import {
   Callout,
   Checkbox,
   Datepicker,
+  DecoratorWrapper,
   Dropdown,
   DropdownMenu,
   Form,
@@ -224,7 +225,9 @@ const addFundDistriction = (profile) => {
       TextField('Expense class').focus(),
       TextField('Expense class').fillIn(profile.expenseClass),
       TextField('Value').focus(),
-      TextField('Value').fillIn(`"${profile.value}"`),
+      TextField('Value').fillIn(
+        profile.quoteValue === false ? profile.value : `"${profile.value}"`,
+      ),
       Accordion('Fund distribution').find(Button('%')).click(),
     ]);
   }
@@ -421,6 +424,41 @@ const addStatisticalCode = (name, number, action) => {
   cy.wait(1500);
   cy.do(TextField('Statistical code').fillIn(`"${name}"`));
 };
+// The index of the repeatable field of the notes in the mapping fields of the profile
+const noteMappingFieldIndexes = { holdingsNotes: 22, itemNotes: 25, checkInCheckOutNotes: 29 };
+// Accordions of the mapping details, specific to each FOLIO record type
+const mappingDetailsAccordionIds = {
+  [FOLIO_RECORD_TYPE.INSTANCE]: ['title-data', 'identifiers'],
+  [FOLIO_RECORD_TYPE.HOLDINGS]: ['holdings-details', 'holdings-location'],
+  [FOLIO_RECORD_TYPE.ITEM]: ['item-data', 'enumeration-data'],
+};
+const getStaffOnlySelectName = (noteSection) => {
+  const fieldIndex = noteMappingFieldIndexes[noteSection];
+
+  return `profile.mappingDetails.mappingFields[${fieldIndex}].subfields[0].fields[2].booleanFieldAction`;
+};
+const getNoteActionSelectName = (noteSection) => {
+  const fieldIndex = noteMappingFieldIndexes[noteSection];
+
+  return `profile.mappingDetails.mappingFields[${fieldIndex}].repeatableFieldAction`;
+};
+// The form is a redux-form: in the latest Chrome it ignores the value which is set by the
+// events dispatched from the code (even "choose" of the interactors), so the option is selected
+// with the real key presses (cypress-real-events) of the focused select, like a user does it
+const chooseOptionWithRealKeys = (selectName, optionText) => {
+  const select = Select({ name: selectName });
+
+  cy.do(select.focus());
+  cy.get(`select[name="${selectName}"]`).then(($select) => {
+    const selectElement = $select[0];
+    const steps =
+      [...selectElement.options].findIndex((option) => option.label === optionText) -
+      selectElement.selectedIndex;
+
+    Cypress._.times(Math.abs(steps), () => cy.realPress(steps > 0 ? 'ArrowDown' : 'ArrowUp'));
+  });
+  cy.expect(select.has({ checkedOptionText: optionText }));
+};
 const addItemNotes = (noteType, note, staffOnly) => {
   const noteFieldName = 'profile.mappingDetails.mappingFields[25].repeatableFieldAction';
   const selectName =
@@ -432,9 +470,11 @@ const addItemNotes = (noteType, note, staffOnly) => {
     Button('Add item note').click(),
   ]);
   cy.wait(1000);
+  // staffOnly is optional: the field is required, so a profile without it can't be saved
+  if (staffOnly) {
+    cy.do([Select({ name: selectName }).focus(), Select({ name: selectName }).choose(staffOnly)]);
+  }
   cy.do([
-    Select({ name: selectName }).focus(),
-    Select({ name: selectName }).choose(staffOnly),
     noteTypeField.focus(),
     noteTypeField.fillIn(noteType),
     noteField.focus(),
@@ -721,7 +761,7 @@ export default {
   },
 
   fillOrderMappingProfile: (profile, options = {}) => {
-    const { useFirstVendorResult = false, skipLocation = false } = options;
+    const { useFirstVendorResult = false, typeVendorValue = false, skipLocation = false } = options;
 
     // Summary section
     fillSummaryInMappingProfile(profile);
@@ -730,7 +770,9 @@ export default {
       purchaseOrderStatus.fillIn(`"${profile.orderStatus}"`),
       orderInformationAccordion.find(approvedCheckbox).click(),
     ]);
-    if (useFirstVendorResult) {
+    if (typeVendorValue) {
+      cy.do(vendor.fillIn(`"${profile.vendor}"`));
+    } else if (useFirstVendorResult) {
       fillVendorByFirstResult(profile.vendor);
     } else {
       addVendor(profile);
@@ -1075,9 +1117,11 @@ export default {
       Button('Add holdings note').click(),
     ]);
     cy.wait(1000);
+    // staffOnly is optional: the field is required, so a profile without it can't be saved
+    if (staffOnly) {
+      cy.do([Select({ name: selectName }).focus(), Select({ name: selectName }).choose(staffOnly)]);
+    }
     cy.do([
-      Select({ name: selectName }).focus(),
-      Select({ name: selectName }).choose(staffOnly),
       noteField.focus(),
       noteField.fillIn(`"${note}"`),
       noteTypeField.focus(),
@@ -1096,9 +1140,34 @@ export default {
       Button('Add check in / check out note').click(),
       loanAndAvailabilityAccordion.find(noteTypeField).fillIn(noteType),
       loanAndAvailabilityAccordion.find(noteField).fillIn(note),
-      Select({ name: selectName }).focus(),
-      Select({ name: selectName }).choose(staffOnly),
     ]);
+    // staffOnly is optional: the field is required, so a profile without it can't be saved
+    if (staffOnly) {
+      cy.do([Select({ name: selectName }).focus(), Select({ name: selectName }).choose(staffOnly)]);
+    }
+  },
+
+  // The "Staff only" field of a note is required (the browser validates it on saving): the
+  // profile is not saved, the field is invalid and focused, the browser asks to select an item.
+  // noteSection: 'holdingsNotes' | 'itemNotes' | 'checkInCheckOutNotes'
+  verifyStaffOnlyRequired: (noteSection) => {
+    const selectName = getStaffOnlySelectName(noteSection);
+
+    cy.expect(Select({ name: selectName }).has({ required: true, hasValue: false, focused: true }));
+    cy.get(`select[name="${selectName}"]`).should(($select) => {
+      expect($select[0].validationMessage).to.contain('Please select an item in the list');
+    });
+  },
+
+  selectStaffOnly: (noteSection, option) => {
+    chooseOptionWithRealKeys(getStaffOnlySelectName(noteSection), option);
+  },
+
+  // The "Select action" of the notes ("Add these to existing" by default); the methods which add
+  // the notes choose it too, but the latest Chrome doesn't keep that value - see
+  // chooseOptionWithRealKeys. Nothing is pressed when the option is selected already
+  selectNoteAction: (noteSection, action = actions.addTheseToExisting) => {
+    chooseOptionWithRealKeys(getNoteActionSelectName(noteSection), action);
   },
 
   addNextCheckInCheckOutNote: (noteType, note, staffOnly, rowIndex) => {
@@ -1338,7 +1407,18 @@ export default {
             mappingDetails: {
               name: 'instance',
               recordType: EXISTING_RECORD_NAMES.INSTANCE,
-              mappingFields: [],
+              // optional: profile.catalogedDate, e.g. '###TODAY###'
+              mappingFields: profile.catalogedDate
+                ? [
+                    {
+                      name: 'catalogedDate',
+                      enabled: true,
+                      path: 'instance.catalogedDate',
+                      value: profile.catalogedDate,
+                      subfields: [],
+                    },
+                  ]
+                : [],
             },
           },
         },
@@ -1714,6 +1794,16 @@ export default {
     cy.expect(recordTypeselect.find(Option(type)).exists());
   },
 
+  // The mapping details of the selected record type are displayed (no error screen instead),
+  // the ones specific to the other record types are not
+  verifyMappingDetailsOfRecordType(recordType) {
+    Object.entries(mappingDetailsAccordionIds).forEach(([type, accordionIds]) => {
+      accordionIds.forEach((id) => {
+        cy.expect(type === recordType ? Accordion({ id }).exists() : Accordion({ id }).absent());
+      });
+    });
+  },
+
   clickClose: () => cy.do(closeButton.click()),
 
   verifyShelvingOrderFieldDisabled: (isDisabled = true) =>
@@ -1730,19 +1820,24 @@ export default {
     cy.expect(Popover({ content: including(message) }).exists());
   },
 
-  verifyInfoIconClickable: (accordionName, fieldLabel) => {
-    cy.get('#accordion-toggle-button-location').scrollIntoView();
-    cy.do(
-      Accordion(accordionName)
-        .find(Label(fieldLabel))
-        .find(IconButton({ icon: 'info' }))
-        .click(),
-    );
-    cy.expect(Popover().exists());
+  verifyInfoIconClickable: (accordionName, fieldLabel, message) => {
+    const fieldLabelElement = Accordion(accordionName).find(Label(including(fieldLabel)));
+    const infoIcon = fieldLabelElement.find(IconButton({ icon: 'info' }));
+
+    cy.do(fieldLabelElement.perform((element) => element.scrollIntoView({ block: 'center' })));
+    // No popover may be left open, otherwise the check below could match it instead of this one
+    cy.expect(Popover().absent());
+    cy.do(infoIcon.click());
+    cy.expect(Popover(message ? { content: including(message) } : {}).exists());
+    // Close the popover so it does not affect the next info icon check
+    cy.do(infoIcon.click());
+    cy.expect(Popover().absent());
   },
 
-  verifyFieldValue: (accordionName, fieldName, value) => {
-    cy.expect(Accordion(accordionName).find(TextField(fieldName)).has({ value }));
+  verifyFieldValue: (accordionName, fieldName, value, { isDisabled } = {}) => {
+    const conditions = isDisabled === undefined ? { value } : { value, disabled: isDisabled };
+
+    cy.expect(Accordion(accordionName).find(TextField(fieldName)).has(conditions));
   },
 
   verifyFieldEnabled: (accordionName, fieldName) => {
@@ -1773,6 +1868,38 @@ export default {
     );
   },
 
+  verifyFieldsInAccordion: (accordionName, labels = []) => {
+    labels.forEach((label) => {
+      cy.expect(Accordion(accordionName).has({ content: including(label) }));
+    });
+  },
+
+  verifyCheckboxUnchecked: (accordionName, fieldName) => {
+    cy.expect(Accordion(accordionName).find(Checkbox(fieldName)).has({ checked: false }));
+  },
+
+  verifyAddButtonRevealsFields: (
+    accordionName,
+    buttonName,
+    labels = [],
+    { isRepeatable = true } = {},
+  ) => {
+    const accordion = Accordion(accordionName);
+
+    cy.do(accordion.find(Button(buttonName)).click());
+
+    labels.forEach((label) => {
+      cy.expect(accordion.has({ content: including(label) }));
+    });
+
+    if (isRepeatable) {
+      cy.expect([
+        accordion.find(Button({ icon: 'trash' })).exists(),
+        accordion.find(Button(buttonName)).has({ disabled: false }),
+      ]);
+    }
+  },
+
   verifyCheckboxEnabled: (accordionName, fieldName) => {
     cy.expect(Accordion(accordionName).find(Checkbox(fieldName)).has({ disabled: false }));
   },
@@ -1781,12 +1908,41 @@ export default {
     cy.expect(Accordion(accordionName).find(Checkbox(fieldName)).has({ disabled: true }));
   },
 
-  verifyOrganizationLookUpButtonEnabled: (accordionName) => {
-    cy.expect(Accordion(accordionName).find(organizationLookUpButton).has({ disabled: false }));
+  verifyOrganizationLookUpButtonEnabled: (accordionName, buttonName) => {
+    const lookUpButton = buttonName ? Button(buttonName) : organizationLookUpButton;
+
+    cy.expect(Accordion(accordionName).find(lookUpButton).has({ disabled: false }));
+  },
+
+  verifyOrganizationLookUpModalOpens: (accordionName) => {
+    cy.do(Accordion(accordionName).find(organizationLookUpButton).click());
+    cy.expect(organizationModal.exists());
+    cy.do(organizationModal.dismiss());
+    cy.expect(organizationModal.absent());
+  },
+
+  verifyDonorLookUpModalOpens: () => {
+    cy.do(Button('Donor look-up').click());
+    cy.expect(addDonorsModal.exists());
+    cy.do(addDonorsModal.dismiss());
+    cy.expect(addDonorsModal.absent());
   },
 
   verifyOrganizationLookUpButtonDisabled: (accordionName) => {
     cy.expect(Accordion(accordionName).find(organizationLookUpButton).has({ disabled: true }));
+  },
+
+  verifyAssignedToUserLookUp: () => {
+    const findUserButton = orderInformationAccordion.find(
+      Button({ id: 'clickable-plugin-find-user' }),
+    );
+    const selectUserModal = Modal('Select User');
+
+    cy.expect(findUserButton.has({ disabled: false }));
+    cy.do(findUserButton.click());
+    cy.expect(selectUserModal.exists());
+    cy.do(selectUserModal.dismiss());
+    cy.expect(selectUserModal.absent());
   },
 
   verifyAddLocationButtonEnabled: () => {
@@ -1821,7 +1977,7 @@ export default {
   },
 
   verifyDefaultPurchaseOrderLinesLimit(value) {
-    cy.expect(purchaseOrderLinesLimit.has({ value }));
+    cy.expect(purchaseOrderLinesLimit.has({ value, disabled: true }));
   },
 
   verifyPermanentFieldInfoMessage: (message) => {
@@ -1889,6 +2045,21 @@ export default {
       .click();
   },
 
+  verifyAcceptedValuesOptions: (accordionName, fieldLabel, options = []) => {
+    const acceptedValuesButton = Accordion(accordionName)
+      .find(DecoratorWrapper({ label: including(fieldLabel) }))
+      .find(Button(including('Accepted values')));
+
+    cy.do(acceptedValuesButton.click());
+
+    options.forEach((option) => {
+      cy.expect(DropdownMenu({ visible: true }).find(HTML(option)).exists());
+    });
+
+    cy.do(acceptedValuesButton.click());
+    cy.expect(DropdownMenu({ visible: true }).absent());
+  },
+
   verifyFolioRecordTypeOptions: (options) => {
     options.forEach((option) => {
       cy.expect(recordTypeselect.has({ allOptionsText: including(option) }));
@@ -1915,6 +2086,14 @@ export default {
       Accordion('Cost details')
         .find(Button(`${type}`))
         .click(),
+    );
+  },
+
+  verifyTypeToggleSelected: (accordionName, type) => {
+    cy.expect(
+      Accordion(accordionName)
+        .find(Button({ text: type }))
+        .has({ className: including('primary') }),
     );
   },
 
@@ -2076,7 +2255,47 @@ export default {
 
   // Updates ONLY the Instance's administrative notes (Add these to existing) - see note on
   // createInstanceStatisticalCodeMappingProfileViaApi above
-  createInstanceAdministrativeNoteMappingProfileViaApi: ({ name, administrativeNote }) => {
+  // administrativeNote - a literal text (one note); administrativeNotes - mapping expressions
+  // (e.g. ['980$c', '980$u']), one note each; catalogedDate is optional, e.g. '###TODAY###'
+  createInstanceAdministrativeNoteMappingProfileViaApi: ({
+    name,
+    administrativeNote,
+    administrativeNotes,
+    catalogedDate,
+  }) => {
+    const noteValues = administrativeNotes ?? [`"${administrativeNote}"`];
+    const mappingFields = [
+      {
+        name: 'administrativeNotes',
+        enabled: true,
+        path: 'instance.administrativeNotes[]',
+        value: '',
+        subfields: noteValues.map((value, order) => ({
+          order,
+          path: 'instance.administrativeNotes[]',
+          fields: [
+            {
+              name: 'administrativeNote',
+              enabled: true,
+              path: 'instance.administrativeNotes[]',
+              value,
+            },
+          ],
+        })),
+        repeatableFieldAction: 'EXTEND_EXISTING',
+      },
+    ];
+
+    if (catalogedDate) {
+      mappingFields.unshift({
+        name: 'catalogedDate',
+        enabled: true,
+        path: 'instance.catalogedDate',
+        value: catalogedDate,
+        subfields: [],
+      });
+    }
+
     return cy
       .okapiRequest({
         method: 'POST',
@@ -2090,29 +2309,7 @@ export default {
             mappingDetails: {
               name: 'instance',
               recordType: 'INSTANCE',
-              mappingFields: [
-                {
-                  name: 'administrativeNotes',
-                  enabled: true,
-                  path: 'instance.administrativeNotes[]',
-                  value: '',
-                  subfields: [
-                    {
-                      order: 0,
-                      path: 'instance.administrativeNotes[]',
-                      fields: [
-                        {
-                          name: 'administrativeNote',
-                          enabled: true,
-                          path: 'instance.administrativeNotes[]',
-                          value: `"${administrativeNote}"`,
-                        },
-                      ],
-                    },
-                  ],
-                  repeatableFieldAction: 'EXTEND_EXISTING',
-                },
-              ],
+              mappingFields,
             },
           },
         },
@@ -2271,6 +2468,22 @@ export default {
     if (shouldBeFocused) {
       cy.expect(donorField.has({ focused: true }));
     }
+  },
+
+  fillFundDistributionValue: (value) => {
+    cy.do(Accordion('Fund distribution').find(TextField('Value')).fillIn(value));
+  },
+
+  verifyFundDistributionValueError: (isErrorShown) => {
+    cy.expect(
+      Accordion('Fund distribution')
+        .find(TextField('Value'))
+        .has(
+          isErrorShown
+            ? { error: 'Non-MARC value must use quotation marks', errorBorder: true }
+            : { error: undefined, errorBorder: false },
+        ),
+    );
   },
 
   // Invoice date calendar interactions
