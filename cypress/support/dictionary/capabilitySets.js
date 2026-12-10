@@ -549,6 +549,11 @@ export default {
     resource: 'UI-Inventory Instance',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiInventoryInstanceOrderCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Inventory Instance Order',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
   uiOrdersOrdersCreate: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Orders Orders',

@@ -42,7 +42,15 @@ describe('Orders', () => {
             );
 
             now.set('second', now.second() + 60);
-            const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY'];
+            const dayNames = [
+              'SUNDAY',
+              'MONDAY',
+              'TUESDAY',
+              'WEDNESDAY',
+              'THURSDAY',
+              'FRIDAY',
+              'SATURDAY',
+            ];
             const currentDay = dayNames[now.day()];
             testData.integration = Integrations.getDefaultIntegration({
               vendorId: organization.id,

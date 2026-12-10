@@ -7,6 +7,7 @@ import {
   Select,
   Selection,
   SelectionList,
+  SelectionOption,
   TextArea,
   TextField,
   including,
@@ -160,6 +161,18 @@ export default {
   },
   verifySelectedOrderTemplate(templateName) {
     cy.expect(templateNameSelection.has({ value: including(templateName) }));
+  },
+  checkOrderTemplateOptions({ present = [], absent = [] } = {}) {
+    cy.do(templateNameSelection.open());
+    // The list is filtered by name because it is long on a shared environment
+    present.forEach((templateName) => {
+      cy.do(SelectionList().filter(templateName));
+      cy.expect(SelectionOption(templateName).exists());
+    });
+    absent.forEach((templateName) => {
+      cy.do(SelectionList().filter(templateName));
+      cy.expect(SelectionOption(templateName).absent());
+    });
   },
   selectBlankOrderTemplate() {
     cy.do([templateNameSelection.open(), SelectionList().select('')]);
