@@ -81,15 +81,28 @@ const searchInputInAssignModal = TextField('user search');
 const searchButtonInAssignModal = assignUsersModal.find(Button('Search'));
 const saveButtonInAssignModal = assignUsersModal.find(Button('Save'));
 const resultsPaneInAssignModal = Pane('User Search Results');
-const assignModalResultColumns = [
-  '',
-  'Name',
-  'Status',
-  'Barcode',
-  'Patron group',
-  'Username',
-  'Email',
-];
+// The raw DOM read below is not retried: the interactor assertions wait for the rows first
+const getRowIndexByPositionInAssignModal = (rowPosition) => {
+  let rowIndex;
+  cy.expect([
+    resultsPaneInAssignModal.find(MultiColumnListRow({ isContainer: false })).exists(),
+    resultsPaneInAssignModal.find(Spinner()).absent(),
+  ]);
+  cy.do(
+    resultsPaneInAssignModal.find(MultiColumnList()).perform((el) => {
+      const rows = el.querySelectorAll('[data-row-inner]');
+      rowIndex = +rows[rowPosition].getAttribute('data-row-inner');
+    }),
+  );
+  return cy.then(() => rowIndex);
+};
+// "disabled: or(true, false)": the Button interactor matches only enabled buttons by default
+const previousPageButtonInAssignModal = assignUsersModal.find(
+  Button({ id: 'list-plugin-find-user-prev-paging-button', disabled: or(true, false) }),
+);
+const nextPageButtonInAssignModal = assignUsersModal.find(
+  Button({ id: 'list-plugin-find-user-next-paging-button', disabled: or(true, false) }),
+);
 const generalInformationAccordion = Accordion('General Information');
 const recordLastUpdatedHeader = generalInformationAccordion.find(
   Button(including('Record last updated:')),
@@ -159,7 +172,25 @@ const expectedCapabilityTableActions = {
   [CAPABILITY_TYPES.PROCEDURAL]: [CAPABILITY_ACTIONS.EXECUTE],
 };
 
-export const selectAppFilterOptions = { SELECTED: 'Selected', UNSELECTED: 'Unselected' };
+export const SELECT_APP_FILTER_OPTIONS = { SELECTED: 'Selected', UNSELECTED: 'Unselected' };
+// Filters of the "Select User" modal (Assign/Unassign users)
+export const ASSIGN_MODAL_FILTERS = {
+  STATUS: 'Status',
+  PATRON_GROUP: 'Patron group',
+  USER_TYPE: 'User type',
+  ASSIGNMENT_STATUS: 'User Assignment Status',
+};
+export const ASSIGN_MODAL_STATUS_OPTIONS = { ACTIVE: 'Active', INACTIVE: 'Inactive' };
+export const ASSIGN_MODAL_ASSIGNMENT_OPTIONS = { ASSIGNED: 'Assigned', UNASSIGNED: 'Unassigned' };
+export const ASSIGN_MODAL_RESULT_COLUMNS = {
+  EMPTY: '',
+  NAME: 'Name',
+  STATUS: 'Status',
+  BARCODE: 'Barcode',
+  PATRON_GROUP: 'Patron group',
+  USERNAME: 'Username',
+  EMAIL: 'Email',
+};
 export const SETTINGS_SUBSECTION_AUTH_ROLES = 'Authorization roles';
 export const defaultRoleCrudErrorMessage =
   'Default role cannot be created, updated or deleted via roles API.';
@@ -642,7 +673,7 @@ export default {
     cy.expect([
       targetCheckbox.has({ checked: isSelected }),
       resultsPaneInAssignModal
-        .find(MultiColumnList({ columns: assignModalResultColumns }))
+        .find(MultiColumnList({ columns: Object.values(ASSIGN_MODAL_RESULT_COLUMNS) }))
         .exists(),
     ]);
     cy.wait(2000);
@@ -708,7 +739,7 @@ export default {
       cy.expect([
         resultsPaneInAssignModal.find(MultiColumnListRow()).exists(),
         resultsPaneInAssignModal
-          .find(MultiColumnList({ columns: assignModalResultColumns }))
+          .find(MultiColumnList({ columns: Object.values(ASSIGN_MODAL_RESULT_COLUMNS) }))
           .exists(),
       ]);
     }
@@ -1235,7 +1266,7 @@ export default {
 
   clearFilterInSelectAppModal: () => {
     cy.do(selectApplicationModal.find(clearFieldButton).click());
-    Object.values(selectAppFilterOptions).forEach((option) => {
+    Object.values(SELECT_APP_FILTER_OPTIONS).forEach((option) => {
       cy.expect(selectApplicationModal.find(Checkbox(option)).has({ checked: false }));
     });
   },
@@ -1352,5 +1383,92 @@ export default {
     else cy.do(roleNameInput.blur());
     cy.expect(roleNameInput.has({ focused: isFocused }));
     cy.wait(500);
+  },
+
+  checkInitialTextInAssignModal: () => {
+    cy.expect(
+      resultsPaneInAssignModal
+        .find(HTML(including('Choose a filter or enter a search query to show results.')))
+        .exists(),
+    );
+  },
+
+  checkTotalSelectedInAssignModal: (count) => {
+    cy.expect(assignUsersModal.find(HTML(including(`Total selected: ${count}`))).exists());
+  },
+
+  checkPaginationBarPresentInAssignModal: (isPresent = true) => {
+    if (isPresent) {
+      cy.expect([previousPageButtonInAssignModal.exists(), nextPageButtonInAssignModal.exists()]);
+    } else {
+      cy.expect([previousPageButtonInAssignModal.absent(), nextPageButtonInAssignModal.absent()]);
+    }
+  },
+
+  checkNextPageButtonEnabledInAssignModal: (isEnabled = true) => {
+    cy.expect(nextPageButtonInAssignModal.has({ disabled: !isEnabled }));
+  },
+
+  checkPreviousPageButtonEnabledInAssignModal: (isEnabled = true) => {
+    cy.expect(previousPageButtonInAssignModal.has({ disabled: !isEnabled }));
+  },
+
+  clickNextPageInAssignModal: () => {
+    cy.do(nextPageButtonInAssignModal.click());
+    cy.wait(1000); // eslint-disable-line cypress/no-unnecessary-waiting
+  },
+
+  clickPreviousPageInAssignModal: () => {
+    cy.do(previousPageButtonInAssignModal.click());
+    cy.wait(1000); // eslint-disable-line cypress/no-unnecessary-waiting
+  },
+
+  // rowPosition: position of the row on the current page of the results (0 = the first row).
+  // The rows of the next pages keep counting from the offset, so the real row index is read first
+  selectUserByRowPositionInAssignModal: (rowPosition = 0, isSelected = true) => {
+    getRowIndexByPositionInAssignModal(rowPosition).then((rowIndex) => {
+      const targetCheckbox = resultsPaneInAssignModal.find(
+        MultiColumnListRow({ index: rowIndex, isContainer: false }).find(Checkbox()),
+      );
+      cy.do(targetCheckbox.click());
+      cy.expect(targetCheckbox.has({ checked: isSelected }));
+    });
+  },
+
+  getUsernameByRowPositionInAssignModal: (rowPosition = 0) => {
+    let username;
+    getRowIndexByPositionInAssignModal(rowPosition).then((rowIndex) => {
+      cy.do(
+        resultsPaneInAssignModal
+          .find(MultiColumnListRow({ index: rowIndex, isContainer: false }))
+          .find(MultiColumnListCell({ column: ASSIGN_MODAL_RESULT_COLUMNS.USERNAME }))
+          .perform((el) => {
+            username = el.textContent.trim();
+          }),
+      );
+    });
+    return cy.then(() => username);
+  },
+
+  // "N records found" in the header of the results: the results are updated after a filter is applied
+  checkResultsFoundCountInAssignModal: (count) => {
+    cy.expect(
+      resultsPaneInAssignModal
+        .find(HTML(including(`${count} ${count === 1 ? 'record' : 'records'} found`)))
+        .exists(),
+    );
+  },
+
+  checkResultsRowCountInAssignModal: (count) => {
+    cy.expect(resultsPaneInAssignModal.find(MultiColumnList({ rowCount: count })).exists());
+  },
+
+  resetFilterByNameInAssignModal: (filterName) => {
+    cy.do(
+      assignUsersModal
+        .find(Accordion(filterName))
+        .find(Button({ icon: 'times-circle-solid' }))
+        .click(),
+    );
   },
 };
