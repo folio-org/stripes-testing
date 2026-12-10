@@ -10,6 +10,7 @@ import getRandomPostfix from '../../support/utils/stringTools';
 describe('Lists', () => {
   describe('Lists landing page', () => {
     let userData;
+    let userFullName;
     const listName = `AT_C506687_List_${getRandomPostfix()}`;
 
     before('Create test data', () => {
@@ -22,6 +23,7 @@ describe('Lists', () => {
         Permissions.uiUsersViewLoans.gui,
       ]).then((userProperties) => {
         userData = userProperties;
+        userFullName = `${userData.personal.lastName}, ${userData.personal.firstName}`;
 
         cy.getUserToken(userData.username, userData.password);
         Lists.createViaApi({
@@ -55,18 +57,23 @@ describe('Lists', () => {
         Lists.verifyCheckboxChecked('Active');
         Lists.clickOnCheckbox('Shared');
         Lists.clickOnCheckbox('User generated');
+        Lists.selectCreatedByFilter(userData.username);
+        Lists.selectUpdatedByFilter(userData.username);
         Lists.selectRecordTypeFilter(Lists.recordTypes.users);
 
         // Verify the fields are populated with appropriate values
         Lists.verifyCheckboxChecked('Active');
         Lists.verifyCheckboxChecked('Shared');
         Lists.verifyCheckboxChecked('User generated');
+        Lists.verifyUserSelectedinFilter('Created by', userFullName);
+        Lists.verifyUserSelectedinFilter('Updated by', userFullName);
         Lists.verifyRecordTypeSelectedinFilter([Lists.recordTypes.users]);
 
         // Verify according lists are displayed in the main pane
         Lists.verifyListsFilteredByStatus(['Active']);
         Lists.verifyListsFilteredByVisibility(['Shared']);
         Lists.verifyListsFilteredBySource(['User generated']);
+        Lists.verifyListsFilteredByUser([userData.username]);
         Lists.verifyListsFilteredByRecordType(Lists.recordTypes.users);
 
         // Step 2: Navigate to Bulk edit app
@@ -81,6 +88,8 @@ describe('Lists', () => {
         Lists.verifyCheckboxChecked('Active');
         Lists.verifyCheckboxChecked('Shared');
         Lists.verifyCheckboxChecked('User generated');
+        Lists.verifyUserSelectedinFilter('Created by', userFullName);
+        Lists.verifyUserSelectedinFilter('Updated by', userFullName);
         Lists.verifyRecordTypeSelectedinFilter([Lists.recordTypes.users]);
 
         // Step 4: Click on the created list
@@ -93,7 +102,13 @@ describe('Lists', () => {
         Lists.verifyCheckboxChecked('Active');
         Lists.verifyCheckboxChecked('Shared');
         Lists.verifyCheckboxChecked('User generated');
+        Lists.verifyUserSelectedinFilter('Created by', userFullName);
+        Lists.verifyUserSelectedinFilter('Updated by', userFullName);
         Lists.verifyRecordTypeSelectedinFilter([Lists.recordTypes.users]);
+
+        // Verify "Created by" and "Updated by" accordions are expanded
+        Lists.verifyAccordionExpandedInFilter('Created by');
+        Lists.verifyAccordionExpandedInFilter('Updated by');
       },
     );
   });

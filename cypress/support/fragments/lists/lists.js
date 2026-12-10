@@ -1099,20 +1099,18 @@ const UI = {
     ]);
   },
 
-  verifyFindUserAccordionDefaultContent(accordionName) {
+  verifyUserFilterAccordionDefaultContent(accordionName) {
     const accordion = filterPane.find(Accordion(accordionName));
     cy.expect([
-      accordion.find(TextField()).has({ value: '' }),
-      accordion.find(Button('Find User')).exists(),
+      accordion.find(MultiSelect({ selectedCount: 0 })).exists(),
+      accordion.find(clearFilterButton).absent(),
     ]);
   },
 
   verifyRecordTypesAccordionDefaultContent() {
     cy.expect([
-      recordTypesAccordion.find(Checkbox('Items')).has({ checked: false }),
-      recordTypesAccordion.find(Checkbox('Loans')).has({ checked: false }),
-      recordTypesAccordion.find(Checkbox('Users')).has({ checked: false }),
-      recordTypesAccordion.find(Checkbox('Purchase order lines')).has({ checked: false }),
+      recordTypesAccordion.find(MultiSelect({ selectedCount: 0 })).exists(),
+      recordTypesAccordion.find(clearFilterButton).absent(),
     ]);
   },
 
@@ -1223,6 +1221,12 @@ const UI = {
 
   verifyRecordTypeSelectedinFilter(type) {
     cy.expect(recordTypesAccordion.find(MultiSelect()).has({ selected: type }));
+  },
+
+  verifyUserSelectedinFilter(accordionName, userName) {
+    const accordion = accordionName === 'Created by' ? createdByAccordion : updatedByAccordion;
+    const selected = Array.isArray(userName) ? userName : [userName];
+    cy.expect(accordion.find(MultiSelect()).has({ selected }));
   },
 
   verifyRecordTypeFilterDropdownContainsOptions(options) {
@@ -1608,6 +1612,25 @@ const UI = {
       .then(() => {
         cells.forEach((cell) => {
           cy.expect(cell).to.be.oneOf(filters);
+        });
+      });
+  },
+
+  verifyListsFilteredByUser: (filter) => {
+    const filters = Array.isArray(filter) ? filter : [filter];
+    const cells = [];
+    cy.get('div[class^="mclRowContainer--"]')
+      .find('[data-row-index]')
+      .each(($row) => {
+        cy.get('[class*="mclCell-"]:nth-child(5)', { withinSubject: $row })
+          .invoke('text')
+          .then((cellValue) => {
+            cells.push(cellValue);
+          });
+      })
+      .then(() => {
+        cells.forEach((cell) => {
+          cy.expect(filters.some((user) => cell.includes(user))).to.equal(true);
         });
       });
   },

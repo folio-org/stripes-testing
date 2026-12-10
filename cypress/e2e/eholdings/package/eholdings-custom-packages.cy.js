@@ -12,6 +12,7 @@ import getRandomPostfix from '../../../support/utils/stringTools';
 import { EHOLDINGS_PACKAGE_CONTENT_TYPES } from '../../../support/constants';
 import {
   FILTER_STATUSES,
+  PACKAGE_ACCESS,
   PACKAGE_TYPES,
 } from '../../../support/fragments/eholdings/eholdingsConstants';
 
@@ -21,15 +22,16 @@ describe('eHoldings', () => {
     const testData = {
       customPackageName: `C692_package_${randomPostfix}`,
       customPackageAlternateName: `C692_package_alternate_${randomPostfix}`,
-      nonexistentPackageName: `C692_package_nonexistent_${randomPostfix}`,
       packageDisplayName: `C692_package_displayname_${randomPostfix}`,
+      packageUrl: `https://www.examplepackage.com/info/${randomPostfix}`,
+      customDescription: `C692_package_description_${randomPostfix}`,
       contentType: EHOLDINGS_PACKAGE_CONTENT_TYPES.E_BOOK,
-      providerName: 'API DEV CORPORATE CUSTOMER',
       startDate: '10/10/2023',
       endDate: '12/31/2032',
       accessStatusTypeName: `C692_AccessType_${randomPostfix}`,
       createdAccessStatusType: false,
       accessStatusTypeId: null,
+      proxy: 'Inherited',
     };
 
     before('Creating user, data, logging in', () => {
@@ -83,66 +85,87 @@ describe('eHoldings', () => {
         EHoldingsNewCustomPackage.waitLoading();
         EHoldingsNewCustomPackage.verifyNewCustomPackageFormFields();
 
+        // Step 3: Info icon next to "Package access"
+        EHoldingsNewCustomPackage.verifyPackageAccessInfoPopover();
+
+        // Step 4: Info icon next to "Package display name"
         EHoldingsNewCustomPackage.verifyPackageDisplayNameInfoPopover();
 
-        // Step 4: Hover/click the info icon next to "Custom alternate names" and verify tooltip
+        // Step 5: Info icon next to "Custom alternate names"
         EHoldingsNewCustomPackage.verifyCustomAlternateNamesInfoPopover();
 
-        // Step 5: Fill Name field; Save & close becomes enabled
+        // Step 6: Info icon next to "Custom description"
+        EHoldingsNewCustomPackage.verifyCustomDescriptionInfoPopover();
+
+        // Step 7: Fill Name field; Save & close becomes enabled
         EHoldingsNewCustomPackage.fillInRequiredProperties(testData.customPackageName);
         EHoldingsNewCustomPackage.verifySaveButtonEnabled();
 
-        // Step 6: Select content type
+        // Step 8: Select content type
         EHoldingsNewCustomPackage.chooseContentType(testData.contentType);
 
-        // Step 7: Select access status type
+        // Step 9: Select access status type
         EHoldingsNewCustomPackage.chooseAccessStatusType(testData.accessStatusTypeName);
-
-        // Steps 8-9: Add and fill custom alternate name
-        EHoldingsNewCustomPackage.addAlternateName(testData.customPackageAlternateName);
 
         // Step 10: Fill package display name
         EHoldingsNewCustomPackage.fillPackageDisplayName(testData.packageDisplayName);
 
-        // Steps 11-12: Add and fill date range
+        // Step 11: Fill package URL
+        EHoldingsNewCustomPackage.fillPackageUrl(testData.packageUrl);
+
+        // Steps 12-13: Add and fill custom alternate name
+        EHoldingsNewCustomPackage.addAlternateName(testData.customPackageAlternateName);
+
+        // Step 14: Fill custom description
+        EHoldingsNewCustomPackage.fillCustomDescription(testData.customDescription);
+
+        // Steps 15-16: Add and fill date range
         EHoldingsNewCustomPackage.addDateRange();
         EHoldingsNewCustomPackage.verifyDateRangeFieldsExist();
         EHoldingsNewCustomPackage.fillDateRange(testData.startDate, testData.endDate);
 
-        // Step 13: Save & close; verify created package detail view
+        // Step 17: Save & close; verify created package detail view
         cy.intercept('eholdings/packages').as('createPackage');
         EHoldingsNewCustomPackage.saveAndClose();
         EHoldingsNewCustomPackage.checkPackageCreatedCallout();
         cy.wait('@createPackage').then(() => {
           EHoldingsPackageView.waitLoading();
+
+          // Step 18: Check fields layout of saved package
           EHoldingsPackageView.verifyPackageDetailViewIsOpened(
             testData.customPackageName,
             0,
             FILTER_STATUSES.SELECTED,
           );
-          EHoldingsPackageView.verifyProvider(testData.providerName);
+          EHoldingsPackageView.verifyProvider();
           EHoldingsPackages.verifyContentType(testData.contentType);
           EHoldingsPackageView.verifyPackageType(PACKAGE_TYPES.CUSTOM);
-          EHoldingsPackageView.verifyTotalTitles(0);
           EHoldingsPackageView.verifyTitlesSelected(0);
-          EHoldingsPackageView.verifyPackageDisplayName(testData.packageDisplayName);
-          EHoldingsPackageView.verifyCustomAlternateNames(testData.customPackageAlternateName);
+          EHoldingsPackageView.verifyTotalTitles(0);
+          EHoldingsPackageView.verifyPackageAccess(PACKAGE_ACCESS.CONTROLLED);
           EHoldingsPackageView.verifyExclusionOptions();
-          // EHoldingsPackageView.verifyAccessStatusType(testData.accessStatusTypeName);
+          EHoldingsPackages.verifyPackageRecordProxy(testData.proxy);
+
+          EHoldingsPackageView.verifyAccessStatusType(testData.accessStatusTypeName);
+          EHoldingsPackageView.verifyPackageDisplayName(testData.packageDisplayName);
+          EHoldingsPackageView.verifyPackageUrlLink(testData.packageUrl);
+          EHoldingsPackageView.verifyCustomAlternateNames(testData.customPackageAlternateName);
+          EHoldingsPackageView.verifyCustomDescription(testData.customDescription);
           EHoldingsPackageView.verifyCoverageDatesSet(testData.startDate, testData.endDate);
 
-          // Step 14: Close package detail view; Packages tab is selected
+          // Step 19: Package URL opens in a new browser tab
+          EHoldingsPackageView.verifyPackageUrlOpensInNewTab(testData.packageUrl);
+
+          // Step 20: Close package detail view; Packages tab is selected
           EHoldingsPackageView.close();
           EHoldingSearch.switchToPackages();
 
-          // Steps 15-16: Search created package by name and by alternate name
+          // Steps 21-22: Search created package by name and by alternate name
           EHoldingsPackages.verifyPackageExistsViaAPI(testData.customPackageName, true, 60);
           EHoldingsPackagesSearch.byName(testData.customPackageName);
           EHoldingsPackages.verifyPackageInResults(
             `${testData.customPackageName} (${testData.packageDisplayName})`,
           );
-          EHoldingsPackagesSearch.byName(testData.nonexistentPackageName);
-          EHoldingsPackages.checkNoResultsFound(testData.nonexistentPackageName);
           EHoldingsPackagesSearch.byName(testData.customPackageAlternateName);
           EHoldingsPackages.verifyPackageInResults(
             `${testData.customPackageName} (${testData.packageDisplayName})`,
