@@ -3,6 +3,7 @@ import EHoldingsPackages from '../../../support/fragments/eholdings/eHoldingsPac
 import EHoldingsPackagesSearch from '../../../support/fragments/eholdings/eHoldingsPackagesSearch';
 import EHoldingSearch from '../../../support/fragments/eholdings/eHoldingsSearch';
 import EHoldingsTitlesSearch from '../../../support/fragments/eholdings/eHoldingsTitlesSearch';
+import { SELECTION_STATUS_GROUPED_OPTIONS } from '../../../support/fragments/eholdings/eholdingsConstants';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
 
@@ -55,7 +56,10 @@ describe('eHoldings', () => {
           testData.customDisplayName,
         );
         EHoldingsPackages.verifyPackageExistsInResults(testData.searchQueryNotSelectedPackage);
-        EHoldingsPackagesSearch.bySelectionStatus(testData.selectedStatus);
+        EHoldingsPackagesSearch.bySelectionStatusWithGroupedOptionsCheck(
+          testData.selectedStatus,
+          SELECTION_STATUS_GROUPED_OPTIONS,
+        );
         EHoldingsPackages.verifyOnlySelectedPackagesInResults();
       },
     );
