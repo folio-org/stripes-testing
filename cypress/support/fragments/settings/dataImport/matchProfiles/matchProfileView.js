@@ -40,8 +40,8 @@ export default {
 
   closeViewMode: () => cy.do(viewPane.find(Button({ icon: 'times' })).click()),
 
-  verifyExistingInstanceRecordField: () => {
-    cy.expect(viewPane.find(HTML(including('Admin data: Instance UUID'))).exists());
+  verifyExistingInstanceRecordField: (option = 'Admin data: Instance UUID') => {
+    cy.expect(viewPane.find(HTML(including(option))).exists());
   },
   verifyMatchProfileOpened: () => {
     cy.expect(Pane({ id: 'pane-results' }).exists());

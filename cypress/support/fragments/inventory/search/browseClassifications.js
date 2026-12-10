@@ -104,6 +104,24 @@ export default {
     });
   },
 
+  // Reads the classification number shown `offset` rows after the given one in the result list
+  // (the list rows are in the browse order)
+  getClassificationNumberAfter(classificationNumber, offset) {
+    return cy.get('#browse-inventory-results-pane-content div[class^="mclRow-"]').then(($rows) => {
+      const values = [...$rows].map((row) => {
+        return row.querySelector('div[class*="mclCell-"]')?.textContent?.trim();
+      });
+      const index = values.indexOf(classificationNumber);
+
+      expect(index, `row with "${classificationNumber}"`).to.be.greaterThan(-1);
+      expect(values.length, `rows after "${classificationNumber}"`).to.be.greaterThan(
+        index + offset,
+      );
+
+      return values[index + offset];
+    });
+  },
+
   checkNumberOfTitlesInRow(callNumber, numberOfTitles) {
     cy.do(
       MultiColumnListCell(callNumber).perform((element) => {

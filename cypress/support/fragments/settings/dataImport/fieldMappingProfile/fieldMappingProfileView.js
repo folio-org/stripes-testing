@@ -12,9 +12,11 @@ import {
   MultiColumnListCell,
   MultiColumnListHeader,
   MultiColumnListRow,
+  MultiSelect,
   Pane,
   PaneHeader,
   Section,
+  Select,
   TextField,
   Layer,
 } from '../../../../../../interactors';
@@ -31,6 +33,8 @@ const actionProfilesSection = mappingProfileView.find(
 const instancesTagsSection = Section({ id: including('Tags') });
 const actionsButton = mappingProfileView.find(Button('Actions'));
 const deleteButton = Button('Delete');
+const collapseAllButton = Button('Collapse all');
+const expandAllButton = Button('Expand all');
 const fullScreenView = Pane({ id: 'full-screen-view' });
 const associatedList = MultiColumnList({ id: 'associated-actionProfiles-list' });
 const overrideProtectedSectionAccordion = Accordion({
@@ -163,13 +167,14 @@ export default {
     this.checkFieldsConditions({ fields, section: orderDetailsViews.eResourceDetails });
   },
   collapseAll() {
-    cy.do(Button('Collapse all').click());
+    cy.do(collapseAllButton.click());
     cy.wrap(['Order information', 'Order line information']).each((accordion) => {
       cy.expect(Button(accordion).has({ ariaExpanded: 'false' }));
     });
+    cy.expect([collapseAllButton.absent(), expandAllButton.exists()]);
   },
   expandAll() {
-    cy.do(Button('Expand all').click());
+    cy.do(expandAllButton.click());
     cy.wrap(['Order information', 'Order line information']).each((accordion) => {
       cy.expect(Button(accordion).has({ ariaExpanded: 'true' }));
     });
@@ -180,6 +185,9 @@ export default {
   },
   checkSummaryFieldsConditions(fields = []) {
     this.checkFieldsConditions({ fields, section: summarySection });
+  },
+  checkInvoiceVendorInformationFieldsConditions(fields = []) {
+    this.checkFieldsConditions({ fields, section: invoiceDetailsViews.vendorInformation });
   },
   checkOrderFieldsConditions(fields = []) {
     this.checkFieldsConditions({ fields, section: orderDetailsViews.orderInformation });
@@ -299,6 +307,38 @@ export default {
   },
 
   verifyProfileName: (profileName) => cy.expect(PaneHeader(profileName).exists()),
+  verifyHeaderIcon: () => {
+    cy.expect(fullScreenView.find(HTML({ className: including('appIcon') })).exists());
+  },
+  verifyViewIsReadOnly: () => {
+    cy.expect([
+      summarySection.find(TextField()).absent(),
+      summarySection.find(Select()).absent(),
+      detailsSection.find(TextField()).absent(),
+      detailsSection.find(Select()).absent(),
+    ]);
+  },
+  verifyRecordLastUpdatedCollapsed: () => {
+    cy.expect(
+      summarySection
+        .find(Button(matching(/^Record last updated: \d{1,2}\/\d{1,2}\/\d{2,4}/)))
+        .has({ ariaExpanded: 'false' }),
+    );
+  },
+  verifyTagsMultiSelect: () => {
+    cy.expect(MultiSelect({ id: 'input-tag' }).exists());
+  },
+  verifyDetailsSubtitle: (recordType) => {
+    cy.expect(
+      detailsSection.find(HTML(matching(new RegExp(`Field mapping.{1,3}${recordType}`)))).exists(),
+    );
+  },
+  verifyAssociatedActionProfilesSearchBox: () => {
+    cy.expect([
+      actionProfilesSection.find(TextField()).exists(),
+      actionProfilesSection.find(Button('Search')).has({ disabled: true }),
+    ]);
+  },
   verifyValueBySection: (sectionName, value) =>
     cy.expect(KeyValue(sectionName).has({ value: `"${value}"` })),
   verifyValueByAccordionAndSection: (accordion, sectionName, value) => {
