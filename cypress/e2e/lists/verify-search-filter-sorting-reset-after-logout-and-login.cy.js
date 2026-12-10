@@ -7,6 +7,7 @@ import getRandomPostfix from '../../support/utils/stringTools';
 describe('Lists', () => {
   describe('Lists landing page', () => {
     let userData;
+    let userFullName;
     const listName = `AT_C506689_List_${getRandomPostfix()}`;
 
     before('Create test data', () => {
@@ -19,6 +20,7 @@ describe('Lists', () => {
         Permissions.uiUsersViewLoans.gui,
       ]).then((userProperties) => {
         userData = userProperties;
+        userFullName = `${userData.personal.lastName}, ${userData.personal.firstName}`;
 
         cy.getUserToken(userData.username, userData.password);
         Lists.createViaApi({
@@ -52,6 +54,8 @@ describe('Lists', () => {
         Lists.verifyCheckboxChecked('Active');
         Lists.clickOnCheckbox('Shared');
         Lists.clickOnCheckbox('User generated');
+        Lists.selectCreatedByFilter(userData.username);
+        Lists.selectUpdatedByFilter(userData.username);
         Lists.selectRecordTypeFilter(Lists.recordTypes.users);
         Lists.fillInSearchField(listName);
         Lists.clickOnSearchButton();
@@ -61,6 +65,8 @@ describe('Lists', () => {
         Lists.verifyCheckboxChecked('Active');
         Lists.verifyCheckboxChecked('Shared');
         Lists.verifyCheckboxChecked('User generated');
+        Lists.verifyUserSelectedinFilter('Created by', userFullName);
+        Lists.verifyUserSelectedinFilter('Updated by', userFullName);
         Lists.verifyRecordTypeSelectedinFilter([Lists.recordTypes.users]);
         Lists.verifySearchFieldValue(listName);
         Lists.verifyLandingPageColumnSortIcon('List name', 'descending');
@@ -69,6 +75,7 @@ describe('Lists', () => {
         Lists.verifyListsFilteredByStatus(['Active']);
         Lists.verifyListsFilteredByVisibility(['Shared']);
         Lists.verifyListsFilteredBySource(['User generated']);
+        Lists.verifyListsFilteredByUser([userData.username]);
         Lists.verifyListsFilteredByRecordType(Lists.recordTypes.users);
 
         // Step 2: Log out via profile dropdown
@@ -82,7 +89,9 @@ describe('Lists', () => {
         Lists.verifyStatusAccordionDefaultContent();
         Lists.verifyVisibilityAccordionDefaultContent();
         Lists.verifySourceAccordionDefaultContent();
-        Lists.verifyRecordTypeSelectedinFilter([]);
+        Lists.verifyUserFilterAccordionDefaultContent('Created by');
+        Lists.verifyUserFilterAccordionDefaultContent('Updated by');
+        Lists.verifyRecordTypesAccordionDefaultContent();
         Lists.verifySearchFieldEmpty();
         Lists.verifyLandingPageColumnSortIcon('List name', 'ascending');
         Lists.verifyResetAllButtonDisabled();

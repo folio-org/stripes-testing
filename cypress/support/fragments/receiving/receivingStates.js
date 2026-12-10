@@ -13,13 +13,17 @@ export default {
 
   // field validation messages
   requiredFieldError: 'Required!',
+  shouldBePositiveError: 'Should be positive',
   sequenceNumberOutOfRange(maxSequenceNumber) {
     return `Please enter a number between 1 and ${maxSequenceNumber}.`;
   },
   dateMustBeLaterThanCurrentDate: 'Selected date must be later than the current date',
 
   // errors
+  pieceNotSaved: 'The piece was not saved',
+  pieceNotDeleted: 'The piece  was not deleted',
   barcodeIsNotUnique: 'Barcode must be unique, piece and item data could not be updated.',
+  pieceMustBeLate: 'The piece must have "Late" status to process.',
   lastSynchronizedPieceNotDeleted:
     'The piece was not deleted because you cannot delete all pieces when ordering and receiving quantity are synchronized.',
 

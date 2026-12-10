@@ -9,6 +9,7 @@ import {
 } from '../../../../interactors';
 import { VOUCHER_LINES_TABLE_COLUMN_HEADERS } from '../../constants';
 
+const actionsButton = Button('Actions');
 const voucherPane = Section({ id: 'pane-voucher' });
 const voucherPaneHeader = PaneHeader({ id: 'paneHeaderpane-voucher' });
 const voucherInformationSection = voucherPane.find(Section({ id: 'voucher' }));
@@ -17,6 +18,12 @@ const voucherLinesSection = voucherPane.find(Section({ id: 'voucherLines' }));
 export default {
   waitLoading() {
     cy.expect(voucherPane.exists());
+  },
+  verifyHeader({ invoiceNumber, voucherNumber }) {
+    cy.expect([
+      voucherPaneHeader.has({ title: including(`Vendor invoice number - ${invoiceNumber}`) }),
+      voucherPaneHeader.has({ subtitle: including(`Voucher number - ${voucherNumber}`) }),
+    ]);
   },
   checkVoucherDetails({
     voucherInformation = [],
@@ -91,6 +98,9 @@ export default {
         );
       }
     });
+  },
+  openEditForm() {
+    cy.do([voucherPaneHeader.find(actionsButton).click(), Button('Edit').click()]);
   },
   closeVoucher() {
     cy.do(voucherPaneHeader.find(Button({ icon: 'times' })).click());

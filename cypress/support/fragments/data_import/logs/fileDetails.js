@@ -689,6 +689,33 @@ export default {
       });
   },
 
+  // Records of the log are requested again at every sort ("...?limit=100&order=asc&sortBy=<column>");
+  // the request has to succeed (not 5xx). Call before the sort is clicked, the alias is
+  // checked by verifySortRequestsSucceeded
+  interceptRecordsRequests() {
+    cy.intercept('GET', /\/metadata-provider\/jobLogEntries\/[\w-]+\?.*sortBy=/).as(
+      'logEntriesRequest',
+    );
+  },
+
+  // The header of a column of the result list is clicked; the columns that are out of sight
+  // (e.g. "Authority", "Order", "Error") are scrolled into view first.
+  // sortState - 'ascending' | 'descending': the state of the header after the click
+  sortResultsListByColumn(columnHeader, sortState) {
+    cy.do(resultsList.scrollHeaderIntoView(columnHeader));
+    cy.do(resultsList.find(MultiColumnListHeader(columnHeader)).click());
+    cy.expect(
+      resultsList.find(MultiColumnListHeader({ content: columnHeader, sort: sortState })).exists(),
+    );
+  },
+
+  // Waits for the next request of the records and checks that it has not failed on the server
+  verifySortRequestsSucceeded() {
+    cy.wait('@logEntriesRequest').then(({ response }) => {
+      expect(response.statusCode, 'status of the log records request').to.be.lessThan(500);
+    });
+  },
+
   verifyLogDetailsPageIsOpened: (fileName) => {
     const newFileName = fileName.replace('.mrc', '');
 
@@ -700,6 +727,17 @@ export default {
       resultsList
         .find(MultiColumnListCell({ row: rowNumber, columnIndex: 3 }))
         .find(Link(itmStatus))
+        .exists(),
+    );
+  },
+
+  // Checks that the status in a cell of the result list is a hotlink (e.g. columnIndex 4 - Holdings,
+  // 5 - Item, the same indexes openHoldingsInInventory / openItemInInventory click)
+  verifyStatusIsHotlinkInColumn: (itemStatus, columnIndex, rowNumber = 0) => {
+    cy.expect(
+      resultsList
+        .find(MultiColumnListCell({ row: rowNumber, columnIndex }))
+        .find(Link(itemStatus))
         .exists(),
     );
   },
@@ -735,6 +773,26 @@ export default {
       });
       return extractedValues;
     });
+  },
+
+  // The second row of the header: "Job <ID> • <N> records found" ("1 record found" for one record)
+  verifyJobIdAndRecordsNumberInHeader: (jobId, recordsNumber) => {
+    const records = recordsNumber === 1 ? '1 record' : `${recordsNumber} records`;
+
+    cy.expect(paneHeader.find(HTML(including(`Job ${jobId} • ${records} found`))).exists());
+  },
+
+  // The row below the header: "Job profile: <name>", the name is a link to the job profile view
+  verifyJobProfileHotlink: (jobProfileName) => {
+    cy.expect(
+      Pane({ id: 'pane-results' })
+        .find(Link(jobProfileName))
+        .has({ href: including('/settings/data-import/job-profiles/view/') }),
+    );
+  },
+
+  clickJobProfileHotlink: (jobProfileName) => {
+    cy.do(Pane({ id: 'pane-results' }).find(Link(jobProfileName)).click());
   },
 
   verifyHeader: (fileName, recordsNumber) => {

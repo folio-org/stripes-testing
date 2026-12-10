@@ -205,6 +205,16 @@ export default {
         .find(MultiColumnListCell({ content: code }))
         .exists(),
     ),
+  // The type and the name are in their own columns of the statistical codes table
+  checkStatisticalCodeTypeAndName: (type, name) =>
+    cy.expect([
+      MultiColumnList({ id: 'list-statistical-codes' })
+        .find(MultiColumnListCell({ column: 'Statistical code type', content: type }))
+        .exists(),
+      MultiColumnList({ id: 'list-statistical-codes' })
+        .find(MultiColumnListCell({ column: 'Statistical code name', content: name }))
+        .exists(),
+    ]),
   checkHoldingsNote: (value, row = 0) =>
     cy.expect(
       MultiColumnList({ id: `list-holdings-notes-${row}` })

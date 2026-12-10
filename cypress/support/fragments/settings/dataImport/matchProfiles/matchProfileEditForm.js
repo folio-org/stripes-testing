@@ -99,13 +99,11 @@ export default {
   selectIncomingRecordType(incomingRecordType) {
     cy.do(detailsSectionFields.recordSelectorDropdown.choose(incomingRecordType));
   },
-  changeExistingInstanceRecordField() {
+  changeExistingInstanceRecordField(option = 'Admin data: Instance UUID') {
     cy.do(Button({ id: 'criterion-value-type' }).click());
     cy.wait(1500);
     cy.expect(criterionValueTypeSelectionList.exists());
-    cy.do(
-      criterionValueTypeSelectionList.find(SelectionOption('Admin data: Instance UUID')).click(),
-    );
+    cy.do(criterionValueTypeSelectionList.find(SelectionOption(option)).click());
     // need to wait until value will be selected
     cy.wait(1000);
   },

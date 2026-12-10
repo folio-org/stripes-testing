@@ -91,6 +91,10 @@ const Adjustments = {
     ]);
   },
 
+  openEditForm: () => {
+    cy.do([actionsButton.click(), editButton.click()]);
+  },
+
   checkActionsMenu: () => {
     cy.do(actionsButton.click());
     cy.expect([editButton.exists(), deleteButton.exists()]);

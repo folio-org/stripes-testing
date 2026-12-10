@@ -22,11 +22,12 @@ const save = () => cy.do(Button('Save as profile & Close').click());
 
 export default {
   save,
-  unlinkFieldMappingProfile: () => cy.do(
-    MultiColumnList({ id: 'edit-associated-mappingProfiles-list' })
-      .find(Button({ title: 'Unlink this profile' }))
-      .click(),
-  ),
+  unlinkFieldMappingProfile: () =>
+    cy.do(
+      MultiColumnList({ id: 'edit-associated-mappingProfiles-list' })
+        .find(Button({ title: 'Unlink this profile' }))
+        .click(),
+    ),
   linkMappingProfile: (specialMappingProfileName) => {
     cy.do(profileLinkButton.click());
     SelectMappingProfile.searchProfile(specialMappingProfileName);
@@ -46,7 +47,8 @@ export default {
 
   fieldMappingProfileAbsent: () => cy.expect(Button('Link Profile').exists()),
   verifyScreenName: (profileName) => cy.expect(Form(including(`Edit ${profileName}`)).exists()),
-  changeAction: (action = ACTION_NAMES_IN_ACTION_PROFILE.UPDATE) => cy.do(selectActionProfile.choose(action)),
+  changeAction: (action = ACTION_NAMES_IN_ACTION_PROFILE.UPDATE) =>
+    cy.do(selectActionProfile.choose(action)),
 
   changesNotSaved: () => {
     cy.expect(TextField({ name: 'profile.name' }).exists());
@@ -58,4 +60,24 @@ export default {
   },
 
   changeRecordType: (type) => cy.do(recordTypeSelect.choose(type)),
+
+  verifyRecordTypeSelected: (type) => {
+    cy.expect(recordTypeSelect.has({ content: including(type) }));
+  },
+
+  verifyActionOptions: (options) => {
+    options.forEach((option) => {
+      cy.expect(selectActionProfile.has({ allOptionsText: including(option) }));
+    });
+  },
+
+  verifyActionOptionsAbsent: (options) => {
+    options.forEach((option) => {
+      cy.expect(selectActionProfile.find(Option(including(option))).absent());
+    });
+  },
+
+  verifyActionSelected: (option) => {
+    cy.expect(selectActionProfile.has({ checkedOptionText: option }));
+  },
 };

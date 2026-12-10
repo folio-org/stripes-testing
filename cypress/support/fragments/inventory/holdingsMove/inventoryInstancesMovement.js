@@ -1,9 +1,11 @@
 import {
   KeyValue,
   Button,
+  Checkbox,
   DropdownMenu,
   Modal,
   MultiColumnListCell,
+  MultiColumnListRow,
   Pane,
   HTML,
   Section,
@@ -51,6 +53,24 @@ export default {
   closeInRightForm() {
     cy.do(inventoryInstancesMovementPaneTo.find(Button({ icon: 'times' })).click());
   },
+  // Expands the holdings in the left (source) pane, selects the item and opens the "Move to"
+  // dropdown without choosing a destination
+  selectItemAndOpenMoveToInLeftForm(holdingName, { itemIndex = 0 } = {}) {
+    const holdingsAccordion = inventoryInstancesMovementPaneFrom.find(
+      Accordion({ label: including(`Holdings: ${holdingName}`) }),
+    );
+
+    cy.do(holdingsAccordion.clickHeader());
+    cy.expect(holdingsAccordion.has({ open: true }));
+    cy.do(
+      holdingsAccordion
+        .find(MultiColumnListRow({ index: itemIndex }))
+        .find(Checkbox())
+        .click(),
+    );
+    cy.do(holdingsAccordion.find(Button('Move to')).click());
+    cy.expect(DropdownMenu().exists());
+  },
   openDestinationHolding(holdingName) {
     const targetAccordion = inventoryInstancesMovementPaneTo.find(
       Accordion({ label: including(`Holdings: ${holdingName}`) }),
@@ -79,8 +99,8 @@ export default {
     const targetAccordion =
       typeof instancePaneIndex === 'number'
         ? [inventoryInstancesMovementPaneFrom, inventoryInstancesMovementPaneTo][
-          instancePaneIndex
-        ].find(holdingsAccordion)
+            instancePaneIndex
+          ].find(holdingsAccordion)
         : holdingsAccordion;
     cy.expect(targetAccordion.find(Badge()).has({ text: itemCount }));
   },

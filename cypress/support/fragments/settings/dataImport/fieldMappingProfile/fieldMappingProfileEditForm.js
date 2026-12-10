@@ -258,6 +258,9 @@ const formButtons = {
 const formFields = {
   'Order information -> Bill to address': orderInformationFields.billToAddress,
   'Order information -> Ship to address': orderInformationFields.shipToAddress,
+  'PO line details -> POL number': orderLineDetails.poLineDetails.find(KeyValue('POL number')),
+  'PO line details -> Created on': orderLineDetails.poLineDetails.find(KeyValue('Created on')),
+  'PO line details -> Source': orderLineDetails.poLineDetails.find(KeyValue('Source')),
   'Physical resource details -> Material type': orderLineInformationFields.pMaterialType,
   'Cost details -> Electronic unit price': orderLineInformationFields.electronicUnitPrice,
   'Cost details -> Quantity electronic': orderLineInformationFields.quantityElectronic,

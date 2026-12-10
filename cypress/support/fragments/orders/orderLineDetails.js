@@ -142,6 +142,10 @@ export default {
   expandActionsDropdown() {
     cy.do(paneHeaderOrderLinesDetailes.find(actionsButton).click());
   },
+  checkReexportOptionDisabled() {
+    this.expandActionsDropdown();
+    cy.expect(Button('Reexport').has({ disabled: true }));
+  },
   cancelOrderLine({ orderLineNumber, confirm = true } = {}) {
     this.expandActionsDropdown();
     cy.do(Button('Cancel').click());
@@ -226,12 +230,14 @@ export default {
   checkWarningMessage(message) {
     cy.expect(orderLineDetailsSection.find(Warning()).has({ message }));
   },
-  checkPurchaseOrderClosedWarning({ reason } = {}) {
-    cy.expect(
-      orderLineDetailsSection
-        .find(Warning({ message: including(OrderStates.purchaseOrderClosedWarning({ reason })) }))
-        .exists(),
-    );
+  checkPurchaseOrderClosedWarning({ reason, isDisplayed = true } = {}) {
+    const message = OrderStates.purchaseOrderClosedWarning({ reason });
+
+    if (isDisplayed) {
+      cy.expect(orderLineDetailsSection.find(Warning({ message: including(message) })).exists());
+    } else {
+      cy.expect(orderLineDetailsSection.find(HTML(including(message))).absent());
+    }
   },
   checkContributorsSectionContent(contributors = []) {
     contributors.forEach(({ name, type }) => {

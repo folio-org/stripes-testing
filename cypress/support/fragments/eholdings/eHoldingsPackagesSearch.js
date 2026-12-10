@@ -67,6 +67,29 @@ export default {
     cy.wait('@getFilteredPackages');
     eHoldingsPackages.waitLoading();
   },
+  // The dropdown must be open. groupedOptions: { [groupLabel]: [optionText, ...] }
+  verifyGroupedOptions: (groupedOptions) => {
+    Object.entries(groupedOptions).forEach(([group, options]) => {
+      cy.expect(
+        SelectionList()
+          .find(ListItem({ className: including('groupLabel'), text: group }))
+          .exists(),
+      );
+      options.forEach((option) => {
+        cy.expect(SelectionList().find(SelectionOption(option)).exists());
+      });
+    });
+  },
+  // Same flow as bySelectionStatus(), but checks the grouped options while the dropdown is open
+  bySelectionStatusWithGroupedOptionsCheck(selectionStatus, groupedOptions) {
+    cy.intercept('GET', /\/eholdings\/packages\?/).as('getFilteredPackages');
+    cy.do(selectionStatusAccordion.clickHeader());
+    cy.do(selectionStatusSelection.open());
+    this.verifyGroupedOptions(groupedOptions);
+    cy.do(SelectionList().find(SelectionOption(selectionStatus)).click());
+    cy.wait('@getFilteredPackages');
+    eHoldingsPackages.waitLoading();
+  },
   // Opens the accordion, checks the given options, then closes it again so a following
   // bySelectionStatus() call (which always toggles the header open) still works as expected
   verifySelectionStatusOptions: (options) => {

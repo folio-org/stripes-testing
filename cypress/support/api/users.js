@@ -23,6 +23,7 @@ Cypress.Commands.add('bulkDeleteUsersViaApi', (searchParams) => {
     method: 'DELETE',
     path: 'users',
     searchParams,
+    isDefaultSearchParamsRequired: false,
     failOnStatusCode: false,
   });
 });
@@ -203,7 +204,8 @@ Cypress.Commands.add('createTempUserParameterized', (userModel, permissions = []
           }
         });
 
-        if (permissions.length && !permissionNames.length) cy.log('Warning: permissions not found in list!');
+        if (permissions.length && !permissionNames.length)
+          cy.log('Warning: permissions not found in list!');
 
         if (permissionNames.length) {
           cy.okapiRequest({

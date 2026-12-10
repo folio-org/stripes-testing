@@ -43,6 +43,7 @@ const infoSectionFields = {
   poNumberPrefix: orderInfoSection.find(Select({ name: 'poNumberPrefix' })),
   poNumberSuffix: orderInfoSection.find(Select({ name: 'poNumberSuffix' })),
   poNumber: orderInfoSection.find(KeyValue('PO number')),
+  poNumberInput: orderInfoSection.find(TextField({ name: 'poNumber' })),
   vendor: orderInfoSection.find(TextField({ name: 'vendor', disabled: true })),
   orderType: orderInfoSection.find(Select({ name: 'orderType' })),
   orderTypeValue: orderInfoSection.find(KeyValue('Order type')),
@@ -165,6 +166,31 @@ export default {
   },
   getOrderNumber() {
     return cy.then(() => infoSectionFields.poNumber.value());
+  },
+  fillPONumber(poNumber) {
+    cy.wait(3000);
+    cy.do(infoSectionFields.poNumberInput.fillIn(poNumber));
+    cy.expect(infoSectionFields.poNumberInput.has({ value: poNumber }));
+  },
+  verifyPONumber(poNumber) {
+    cy.expect(infoSectionFields.poNumberInput.has({ value: poNumber }));
+  },
+  selectPONumberPrefix(prefix) {
+    cy.do(infoSectionFields.poNumberPrefix.choose(prefix));
+  },
+  clearPONumberPrefix() {
+    cy.do(infoSectionFields.poNumberPrefix.choose(''));
+  },
+  selectPONumberSuffix(suffix) {
+    cy.do(infoSectionFields.poNumberSuffix.choose(suffix));
+  },
+  verifyPONumberError(errorMessage) {
+    cy.wait(1000);
+    cy.expect(infoSectionFields.poNumberInput.has({ error: errorMessage }));
+  },
+  verifyPONumberNoError() {
+    cy.wait(1000);
+    cy.expect(infoSectionFields.poNumberInput.has({ error: undefined }));
   },
   fillOrderFields({ orderInfo }) {
     if (orderInfo) {

@@ -557,7 +557,7 @@ export default {
   },
 
   verifyPackageRecordProxy: (proxyName) =>
-    cy.expect(KeyValue('Proxy', { value: proxyName }).exists()),
+    cy.expect(KeyValue('Proxy', { value: including(proxyName) }).exists()),
 
   verifyDetailsPaneAbsent: (packageName) => {
     cy.expect(Pane(including(packageName)).absent());

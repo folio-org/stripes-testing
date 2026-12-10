@@ -98,6 +98,9 @@ const titlesSelectedKeyValue = KeyValue('Titles selected');
 const totalTitlesKeyValue = KeyValue('Total titles');
 const packageDisplayNameKeyValue = KeyValue('Package display name');
 const customAlternateNamesKeyValue = KeyValue('Custom alternate names');
+const packageAccessKeyValue = KeyValue('Package access');
+const packageUrlKeyValue = KeyValue('Package URL');
+const customDescriptionKeyValue = KeyValue('Custom description');
 const recordsFoundKeyValue = KeyValue('Records found');
 const customCoverageDatesKeyValue = KeyValue('Custom coverage dates');
 const noNotesFoundText = HTML('No notes found');
@@ -271,7 +274,11 @@ export default {
   },
 
   verifyProvider(providerName) {
-    cy.expect(packageInformationSection.find(providerKeyValue).has({ value: providerName }));
+    if (providerName) {
+      cy.expect(packageInformationSection.find(providerKeyValue).has({ value: providerName }));
+    } else {
+      cy.expect(packageInformationSection.find(providerKeyValue).exists());
+    }
   },
 
   verifyTitlesSelected(count) {
@@ -288,6 +295,26 @@ export default {
 
   verifyCustomAlternateNames(alternateName) {
     cy.expect(customAlternateNamesKeyValue.has({ value: including(alternateName) }));
+  },
+
+  verifyPackageAccess(access) {
+    cy.expect(packageAccessKeyValue.has({ value: access }));
+  },
+
+  verifyCustomDescription(description) {
+    cy.expect(customDescriptionKeyValue.has({ value: including(description) }));
+  },
+
+  verifyPackageUrlLink(url) {
+    cy.expect(packageUrlKeyValue.find(Link({ href: url })).exists());
+  },
+
+  verifyPackageUrlOpensInNewTab(url) {
+    cy.do(
+      packageUrlKeyValue.find(Link({ href: url })).perform((el) => {
+        expect(el.getAttribute('target')).to.eq('_blank');
+      }),
+    );
   },
 
   verifyLinkedAgreement(agreementName) {

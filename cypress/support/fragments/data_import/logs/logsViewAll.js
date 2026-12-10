@@ -515,6 +515,55 @@ export default {
 
   verifyCheckboxForMarkingLogsAbsent: () => cy.expect(selectAllCheckbox.absent()),
 
+  // Subtitle of the logs pane: "<found> logs found · <selected> logs selected"
+  verifyLogsFoundAndSelected: (found, selected) => {
+    const pluralize = (number) => (number === 1 ? 'log' : 'logs');
+
+    cy.expect([
+      Pane({ id: 'pane-results' })
+        .find(HTML(including(`${found} ${pluralize(found)} found`)))
+        .exists(),
+      Pane({ id: 'pane-results' })
+        .find(HTML(including(`${selected} ${pluralize(selected)} selected`)))
+        .exists(),
+    ]);
+  },
+
+  // Nothing is selected: the checkboxes (of the header and of the first rows) are unmarked and the
+  // subtitle of the logs pane has no "logs selected" part
+  verifyNoLogsSelected: (rowsCount) => {
+    cy.expect([
+      selectAllCheckbox.has({ checked: false }),
+      Pane({ id: 'pane-results' })
+        .find(HTML(including('log selected')))
+        .absent(),
+      Pane({ id: 'pane-results' })
+        .find(HTML(including('logs selected')))
+        .absent(),
+    ]);
+    for (let i = 0; i < rowsCount; i++) {
+      cy.expect(getCheckboxByRow(i).has({ checked: false }));
+    }
+  },
+
+  verifyErrorsInImportFilterSelected: (isSelected = true) => {
+    cy.expect(
+      errorsInImportAccordion
+        .find(Checkbox({ id: 'clickable-filter-statusAny-error' }))
+        .has({ checked: isSelected }),
+    );
+  },
+
+  // The "User" accordion is collapsed after returning to the page: it's expanded to see the value
+  verifyUserFilterSelected: (userName) => {
+    cy.do(Accordion({ id: 'userId' }).clickHeader());
+    cy.expect(
+      Accordion({ id: 'userId' })
+        .find(Selection({ value: including(userName) }))
+        .exists(),
+    );
+  },
+
   verifyQuantityOfLogs: (quantity) => {
     cy.expect(
       Pane({ id: 'pane-results' })
@@ -617,6 +666,19 @@ export default {
       }),
     );
   },
+  // The row is found and its status is checked in one lookup: the list refreshes by itself, so row
+  // numbers can't be relied on between two lookups
+  verifyLogStatus: (fileName, status) => {
+    const newFileName = fileName.replace(/\.mrc$/i, '');
+
+    cy.expect(
+      dataImportList
+        .find(MultiColumnListRow({ content: including(newFileName), isContainer: false }))
+        .find(MultiColumnListCell({ content: status }))
+        .exists(),
+    );
+  },
+
   verifyJobStatus: (fileName, status) => {
     const newFileName = fileName.replace(/\.mrc$/i, '');
 

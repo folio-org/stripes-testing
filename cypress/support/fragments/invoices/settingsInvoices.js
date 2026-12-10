@@ -20,6 +20,7 @@ const deleteButton = Button('Delete');
 const trashIconButton = Button({ icon: 'trash' });
 const editIconButton = Button({ icon: 'edit' });
 const showCredentialsButton = Button('Show credentials');
+const directoryField = TextField('Directory');
 
 function getEditableListRow(rowNumber) {
   return EditableListRow({ index: +rowNumber.split('-')[1] });
@@ -128,11 +129,12 @@ export default {
     ]);
   },
 
-  setConfigurationBatchGroup: (body) => cy.okapiRequest({
-    method: 'POST',
-    path: 'batch-voucher/export-configurations',
-    body,
-  }),
+  setConfigurationBatchGroup: (body) =>
+    cy.okapiRequest({
+      method: 'POST',
+      path: 'batch-voucher/export-configurations',
+      body,
+    }),
 
   waitApprovalsLoading: () => {
     cy.expect(PaneHeader('Approvals').exists());
@@ -208,6 +210,20 @@ export default {
 
   selectBatchGroup(batchGroupname) {
     cy.do([Select('Batch group*').choose(batchGroupname)]);
+  },
+
+  fillBatchGroupConfigurationDirectory(directory) {
+    cy.do(directoryField.fillIn(directory));
+    this.checkBatchGroupConfigurationDirectory(directory);
+  },
+
+  saveBatchGroupConfiguration() {
+    cy.do(saveButton.click());
+    cy.wait(2000);
+  },
+
+  checkBatchGroupConfigurationDirectory(directory) {
+    cy.expect(directoryField.has({ value: directory }));
   },
 
   checkVisibilityOfUsernameAndPassword() {

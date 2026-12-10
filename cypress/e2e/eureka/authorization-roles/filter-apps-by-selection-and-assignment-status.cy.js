@@ -2,8 +2,8 @@ import Users from '../../../support/fragments/users/users';
 import TopMenu from '../../../support/fragments/topMenu';
 import getRandomPostfix, { capitalize } from '../../../support/utils/stringTools';
 import AuthorizationRoles, {
-  selectAppFilterOptions,
-  selectAppAssignmentOptions,
+  SELECT_APP_FILTER_OPTIONS,
+  SELECT_APP_ASSIGNMENT_OPTIONS,
 } from '../../../support/fragments/settings/authorization-roles/authorizationRoles';
 import CapabilitySets from '../../../support/dictionary/capabilitySets';
 
@@ -101,11 +101,11 @@ describe('Eureka', () => {
           });
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appA,
-            selectAppAssignmentOptions.UNASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.UNASSIGNED,
           );
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appB,
-            selectAppAssignmentOptions.UNASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.UNASSIGNED,
           );
 
           // Step 2: Collapse then expand "Application selection status" facet
@@ -113,25 +113,27 @@ describe('Eureka', () => {
           AuthorizationRoles.toggleAppSelectionStatusAccordion(true);
 
           // Step 3: Select "Selected" filter → 0 applications found
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.SELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.SELECTED);
           AuthorizationRoles.checkApplicationCountInModal(0);
 
           // Step 4: Uncheck "Selected", check App A, recheck "Selected" → only App A (Unassigned)
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppFilterOptions.SELECTED,
+            SELECT_APP_FILTER_OPTIONS.SELECTED,
             false,
           );
           AuthorizationRoles.selectApplicationInModal(testData.appA);
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.SELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.SELECTED);
           AuthorizationRoles.checkApplicationCountInModal(1);
           AuthorizationRoles.checkApplicationShownInModal(testData.appA, true, true);
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appA,
-            selectAppAssignmentOptions.UNASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.UNASSIGNED,
           );
 
           // Step 5: Also check "Unselected" → all apps returned
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.UNSELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(
+            SELECT_APP_FILTER_OPTIONS.UNSELECTED,
+          );
           AuthorizationRoles.checkApplicationCountInModal(allTenantApplications.length);
 
           // Step 6: Click x on "Application selection status" filter → reset, all apps still shown
@@ -140,22 +142,22 @@ describe('Eureka', () => {
 
           // Step 7: Check "Assigned" → 0 applications found
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppAssignmentOptions.ASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.ASSIGNED,
           );
           AuthorizationRoles.checkApplicationCountInModal(0);
 
           // Step 8: Uncheck "Assigned", check "Unassigned" → all apps returned
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppAssignmentOptions.ASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.ASSIGNED,
             false,
           );
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppAssignmentOptions.UNASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.UNASSIGNED,
           );
           AuthorizationRoles.checkApplicationCountInModal(allTenantApplications.length);
 
           // Step 9: With "Unassigned" still active, also check "Selected" → only App A
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.SELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.SELECTED);
           AuthorizationRoles.checkApplicationCountInModal(1);
           AuthorizationRoles.checkApplicationShownInModal(testData.appA, true, true);
 
@@ -180,12 +182,12 @@ describe('Eureka', () => {
           AuthorizationRoles.checkApplicationShownInModal(testData.appA, true, true);
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appA,
-            selectAppAssignmentOptions.ASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.ASSIGNED,
           );
           AuthorizationRoles.checkApplicationShownInModal(testData.appB, true, true);
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appB,
-            selectAppAssignmentOptions.ASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.ASSIGNED,
           );
 
           // Step 12: Uncheck App A → checkbox unchecked, Status column still shows "Assigned"
@@ -193,36 +195,38 @@ describe('Eureka', () => {
           AuthorizationRoles.checkApplicationShownInModal(testData.appA, true, false);
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appA,
-            selectAppAssignmentOptions.ASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.ASSIGNED,
           );
 
           // Step 13: Select "Selected" filter → App B present and checked, App A absent
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.SELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.SELECTED);
           AuthorizationRoles.checkApplicationShownInModal(testData.appB, true, true);
           AuthorizationRoles.checkApplicationShownInModal(testData.appA, false);
 
           // Step 14: Switch to "Unselected" → App A present (Assigned, unchecked), App B absent
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppFilterOptions.SELECTED,
+            SELECT_APP_FILTER_OPTIONS.SELECTED,
             false,
           );
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.UNSELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(
+            SELECT_APP_FILTER_OPTIONS.UNSELECTED,
+          );
           AuthorizationRoles.checkApplicationShownInModal(testData.appA, true, false);
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appA,
-            selectAppAssignmentOptions.ASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.ASSIGNED,
           );
           AuthorizationRoles.checkApplicationShownInModal(testData.appB, false);
 
           // Step 15: Also check "Assigned" → only App A (unselected + assigned)
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppAssignmentOptions.ASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.ASSIGNED,
           );
           AuthorizationRoles.checkApplicationCountInModal(1);
           AuthorizationRoles.checkApplicationShownInModal(testData.appA, true, false);
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appA,
-            selectAppAssignmentOptions.ASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.ASSIGNED,
           );
 
           // Step 16: Save & close modal → Continue on warning → only App B capabilities remain
@@ -239,7 +243,7 @@ describe('Eureka', () => {
           });
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appA,
-            selectAppAssignmentOptions.ASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.ASSIGNED,
           );
 
           // Step 18: Close modal, save role, re-edit, re-open → App A Unassigned, App B Assigned
@@ -253,11 +257,11 @@ describe('Eureka', () => {
           AuthorizationRoles.clickSelectApplication();
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appA,
-            selectAppAssignmentOptions.UNASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.UNASSIGNED,
           );
           AuthorizationRoles.checkApplicationStatusInModal(
             testData.appB,
-            selectAppAssignmentOptions.ASSIGNED,
+            SELECT_APP_ASSIGNMENT_OPTIONS.ASSIGNED,
           );
         },
       );

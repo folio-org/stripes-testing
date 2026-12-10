@@ -169,6 +169,18 @@ export default {
         );
       }
 
+      if (record.poStatus) {
+        cy.expect(
+          invoiceLinesSection
+            .find(
+              MultiColumnListCell({
+                row: index,
+                column: INVOICE_LINES_TABLE_COLUMN_HEADERS.PO_STATUS,
+              }),
+            )
+            .has({ content: including(record.poStatus) }),
+        );
+      }
       if (record.receiptStatus) {
         cy.expect(
           invoiceLinesSection
@@ -645,6 +657,14 @@ export default {
 
   verifyStatus: (status) => {
     cy.expect(Pane({ id: 'pane-invoiceDetails' }).find(KeyValue('Status')).has({ value: status }));
+  },
+
+  checkVoucherExportDetailsAccordion() {
+    cy.expect(voucherExportDetailsSection.exists());
+  },
+
+  downloadBatchVoucherFile() {
+    cy.do(voucherExportDetailsSection.find(Button({ icon: 'download' })).click());
   },
 
   downloadDocument: () => {

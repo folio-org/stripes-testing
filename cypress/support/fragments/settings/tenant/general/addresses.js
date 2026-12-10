@@ -60,8 +60,22 @@ export default {
         .click(),
     );
   },
-  fillInEditAddressName(newName) {
-    cy.get('input[name$=".name"]').clear().type(newName);
+  fillInEditAddressName(newName, previousName) {
+    if (previousName) {
+      cy.get('input[name$=".name"]')
+        .filter(`[value="${previousName}"]`)
+        .invoke('attr', 'name')
+        .then((inputName) => {
+          const rowIndex = inputName.match(/\[(\d+)\]/)[1];
+          cy.do(
+            MultiColumnListRow({ indexRow: `row-${rowIndex}` }, { isContainer: false })
+              .find(TextField({ name: inputName }))
+              .fillIn(newName),
+          );
+        });
+    } else {
+      cy.get('input[name$=".name"]').clear().type(newName);
+    }
   },
   fillInEditAddressDetails(newAddress) {
     cy.get('textarea[name$=".address"]').clear().type(newAddress);
@@ -78,6 +92,27 @@ export default {
   },
   verifyAddressIsNotInEditMode() {
     cy.get('input[name$=".name"]').should('not.exist');
+  },
+  clearEditAddressDetails() {
+    cy.get('textarea[name$=".address"]').clear();
+  },
+  verifyNameFieldValue(name) {
+    cy.get('input[name$=".name"]').should('have.value', name);
+  },
+  verifyNameInUseError() {
+    cy.wait(1000);
+    cy.expect(HTML('This address name is already in use.').exists());
+  },
+  verifySaveButtonDisabled() {
+    cy.expect(Button({ id: including('clickable-save-addresses') }).has({ disabled: true }));
+  },
+  verifyCalloutForAddressCreationAppears(name) {
+    cy.expect(Callout({ textContent: including(name) }).exists());
+    cy.expect(Callout({ textContent: including('was successfully created') }).exists());
+  },
+  verifyCalloutForAddressUpdateAppears(name) {
+    cy.expect(Callout({ textContent: including(name) }).exists());
+    cy.expect(Callout({ textContent: including('was successfully updated') }).exists());
   },
   openLastUpdated(name) {
     cy.do(
