@@ -2,7 +2,7 @@ import Users from '../../../support/fragments/users/users';
 import TopMenu from '../../../support/fragments/topMenu';
 import getRandomPostfix from '../../../support/utils/stringTools';
 import AuthorizationRoles, {
-  selectAppFilterOptions,
+  SELECT_APP_FILTER_OPTIONS,
 } from '../../../support/fragments/settings/authorization-roles/authorizationRoles';
 import CapabilitySets from '../../../support/dictionary/capabilitySets';
 import Capabilities from '../../../support/dictionary/capabilities';
@@ -86,7 +86,7 @@ describe('Eureka', () => {
           // Step 4: Select several applications, then click "Unselected" filter
           AuthorizationRoles.selectApplicationInModal(testData.selectedApplications[0]);
           AuthorizationRoles.selectApplicationInModal(testData.selectedApplications[1]);
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.UNSELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.UNSELECTED);
           AuthorizationRoles.checkApplicationCountInModal(allTenantApplications.length);
           AuthorizationRoles.checkApplicationShownInModal(
             testData.selectedApplications[0],
@@ -122,7 +122,7 @@ describe('Eureka', () => {
           AuthorizationRoles.checkApplicationShownInModal(additionalApplications[0], true, false);
 
           // Step 6: Click on "Selected" variant
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.SELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.SELECTED);
           AuthorizationRoles.checkApplicationCountInModal(0);
           AuthorizationRoles.checkClearFilterButtonInSelectAppModal();
 
@@ -165,7 +165,7 @@ describe('Eureka', () => {
           );
 
           // Step 10: Click on "Unselected" variant
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.UNSELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.UNSELECTED);
           AuthorizationRoles.checkApplicationCountInModal(unselectedAppsFirst.length);
           AuthorizationRoles.checkApplicationShownInModal(additionalApplications[0], true, false);
           AuthorizationRoles.checkClearFilterButtonInSelectAppModal();
@@ -193,7 +193,7 @@ describe('Eureka', () => {
           // Step 12: Select several more applications > Click on "Selected" variant
           AuthorizationRoles.selectApplicationInModal(additionalApplications[0]);
           AuthorizationRoles.selectApplicationInModal(additionalApplications[1]);
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.SELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.SELECTED);
           AuthorizationRoles.checkApplicationCountInModal(testData.selectedApplications.length);
           AuthorizationRoles.checkApplicationShownInModal(
             testData.selectedApplications[0],
@@ -251,7 +251,7 @@ describe('Eureka', () => {
           );
 
           // Step 17: Click on "Unselected" variant
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.UNSELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.UNSELECTED);
           AuthorizationRoles.checkApplicationCountInModal(unselectedAppsSecond.length);
           unselectedAppsSecond.forEach((app) => {
             AuthorizationRoles.checkApplicationShownInModal(app);
@@ -262,7 +262,7 @@ describe('Eureka', () => {
 
           // Step 18: Click "Unselected" variant again
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppFilterOptions.UNSELECTED,
+            SELECT_APP_FILTER_OPTIONS.UNSELECTED,
             false,
           );
           AuthorizationRoles.checkApplicationCountInModal(allTenantApplications.length);
@@ -276,7 +276,7 @@ describe('Eureka', () => {
           AuthorizationRoles.checkClearFilterButtonInSelectAppModal(false);
 
           // Step 19: Click "Selected" variant
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.SELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.SELECTED);
           AuthorizationRoles.checkClearFilterButtonInSelectAppModal();
           AuthorizationRoles.checkButtonsEnabledInSelectAppModal({ resetAll: true, search: false });
           AuthorizationRoles.checkApplicationCountInModal(1);
@@ -288,7 +288,7 @@ describe('Eureka', () => {
 
           // Step 20: Click "Selected" variant again
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppFilterOptions.SELECTED,
+            SELECT_APP_FILTER_OPTIONS.SELECTED,
             false,
           );
           AuthorizationRoles.checkApplicationCountInModal(allTenantApplications.length);

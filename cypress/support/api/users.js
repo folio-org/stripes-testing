@@ -23,6 +23,7 @@ Cypress.Commands.add('bulkDeleteUsersViaApi', (searchParams) => {
     method: 'DELETE',
     path: 'users',
     searchParams,
+    isDefaultSearchParamsRequired: false,
     failOnStatusCode: false,
   });
 });

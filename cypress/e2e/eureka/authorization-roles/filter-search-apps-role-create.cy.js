@@ -2,7 +2,7 @@ import Users from '../../../support/fragments/users/users';
 import TopMenu from '../../../support/fragments/topMenu';
 import getRandomPostfix from '../../../support/utils/stringTools';
 import AuthorizationRoles, {
-  selectAppFilterOptions,
+  SELECT_APP_FILTER_OPTIONS,
 } from '../../../support/fragments/settings/authorization-roles/authorizationRoles';
 import CapabilitySets from '../../../support/dictionary/capabilitySets';
 import Capabilities from '../../../support/dictionary/capabilities';
@@ -78,7 +78,7 @@ describe('Eureka', () => {
           AuthorizationRoles.clickSelectApplication();
 
           AuthorizationRoles.verifySelectApplicationModal();
-          AuthorizationRoles.toggleFilterOptionInSelectAppModal(selectAppFilterOptions.SELECTED);
+          AuthorizationRoles.toggleFilterOptionInSelectAppModal(SELECT_APP_FILTER_OPTIONS.SELECTED);
           AuthorizationRoles.checkApplicationShownInModal(
             testData.originalApplications[0],
             true,
@@ -103,7 +103,7 @@ describe('Eureka', () => {
           AuthorizationRoles.checkClearFilterButtonInSelectAppModal();
 
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppFilterOptions.SELECTED,
+            SELECT_APP_FILTER_OPTIONS.SELECTED,
             false,
           );
           AuthorizationRoles.checkButtonsEnabledInSelectAppModal({ resetAll: true, search: true });
@@ -121,7 +121,7 @@ describe('Eureka', () => {
           AuthorizationRoles.checkClearFilterButtonInSelectAppModal(false);
 
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppFilterOptions.UNSELECTED,
+            SELECT_APP_FILTER_OPTIONS.UNSELECTED,
             true,
           );
           AuthorizationRoles.checkButtonsEnabledInSelectAppModal({ resetAll: true, search: true });
@@ -134,7 +134,7 @@ describe('Eureka', () => {
           AuthorizationRoles.checkClearFilterButtonInSelectAppModal();
 
           AuthorizationRoles.toggleFilterOptionInSelectAppModal(
-            selectAppFilterOptions.UNSELECTED,
+            SELECT_APP_FILTER_OPTIONS.UNSELECTED,
             false,
           );
           AuthorizationRoles.checkButtonsEnabledInSelectAppModal({ resetAll: true, search: true });
