@@ -42,8 +42,16 @@ describe('Orders', () => {
             );
 
             now.set('second', now.second() + 60);
-            const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY'];
-            const currentDay = dayNames[now.day()];
+            const dayNames = [
+              'SUNDAY',
+              'MONDAY',
+              'TUESDAY',
+              'WEDNESDAY',
+              'THURSDAY',
+              'FRIDAY',
+              'SATURDAY',
+            ];
+            const currentDay = dayNames[now.clone().utc().day()];
             testData.integration = Integrations.getDefaultIntegration({
               vendorId: organization.id,
               acqMethodId: acqMethod.id,

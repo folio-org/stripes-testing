@@ -337,6 +337,29 @@ export default {
       .then(({ body }) => body);
   },
 
+  getCurrentFiscalYearOrCreateViaApi() {
+    const year = new Date().getFullYear();
+
+    return this.getViaApi({
+      query: `code=="${DateTools.getCurrentFiscalYearCode()}"`,
+    }).then(({ fiscalYears }) => {
+      if (fiscalYears?.length) {
+        return fiscalYears[0];
+      }
+
+      return this.createViaApi({
+        id: uuid(),
+        name: `Fiscal Year ${year}`,
+        code: DateTools.getCurrentFiscalYearCode(),
+        currency: 'USD',
+        periodStart: `${year}-01-01T00:00:00.000+00:00`,
+        periodEnd: `${year}-12-31T23:59:59.000+00:00`,
+        description: `Fiscal year for ${year}`,
+        series: 'FY',
+      });
+    });
+  },
+
   getFiscalYearIdByName(fiscalYearName) {
     return this.getViaApi({ query: `name=="${fiscalYearName}"` }).then((response) => {
       if (response.fiscalYears && response.fiscalYears.length > 0) {
