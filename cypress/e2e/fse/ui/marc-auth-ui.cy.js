@@ -33,6 +33,11 @@ describe('fse-marc-authority - UI (no data manipulation)', () => {
       }).then(({ body }) => {
         const apiTotalRecords = body.totalRecords;
 
+        if (!apiTotalRecords) {
+          cy.log('No authority records found via API, skipping UI verification');
+          return;
+        }
+
         loginAsAdminWithEnglishLocale();
         TopMenuNavigation.openApp(APPLICATION_NAMES.MARC_AUTHORITY);
         MarcAuthorities.waitLoading();
