@@ -8,16 +8,19 @@ It uses three pieces:
 1. A Cypress Docker image, built from a `DockerfileCypressLocal_*` file.
 2. `scripts/parallel-run.js` — selects tests by tag and splits them into chunks,
    writing the result to `parallelWorkers.json`.
-3. `scripts/run-workers.sh` — reads `parallelWorkers.json` and launches one
-   `docker run` per chunk, each in its own Terminal/iTerm window.
+3. `scripts/run-workers-macos.sh` (macOS) or `scripts/run-workers.ps1` (Windows) —
+   reads `parallelWorkers.json` and launches one `docker run` per chunk, each in
+   its own terminal window.
 
 ## Prerequisites
 
 - Docker installed and running.
-- Bash 4+. macOS ships with bash 3.2, which is too old for `run-workers.sh`.
-  Install a newer version with `brew install bash` (commonly installed at
-  `/opt/homebrew/bin/bash`), and invoke the script with that binary explicitly
-  (see step 4).
+- **macOS**: Bash 4+. macOS ships with bash 3.2, which is too old for
+  `run-workers-macos.sh`. Install a newer version with `brew install bash`
+  (commonly installed at `/opt/homebrew/bin/bash`), and invoke the script with
+  that binary explicitly (see step 4).
+- **Windows**: PowerShell 5.1+ (ships with Windows) or PowerShell 7+ (`pwsh`).
+  No extra install needed for `run-workers.ps1`.
 
 ## 1. Build the Docker image
 
@@ -79,8 +82,9 @@ expressed as spec file lists).
 
 ## 3. Configure `.local/localrun.env`
 
-`run-workers.sh` reads its settings from `.local/localrun.env` (create it if it
-doesn't exist — it's git-ignored, machine-specific config):
+Both `run-workers-macos.sh` and `run-workers.ps1` read their settings from
+`.local/localrun.env` (create it if it doesn't exist — it's git-ignored,
+machine-specific config):
 
 ```
 ENGINE=docker
@@ -99,6 +103,13 @@ TESTRAIL_RUN_ID=
   `--no-testrail`; otherwise fill them in and drop that flag.
 
 ## 4. Launch the workers: `run-workers-macos.sh` (macOS) / `run-workers.ps1` (Windows)
+
+Both scripts read the same `.local/localrun.env`, accept equivalent flags, and
+open one window per entry in `parallelWorkers.json`'s `workers` array — so the
+number of windows always matches the number of chunks you generated in step 2
+(`threads=<N>`, without `useOriginalTags`).
+
+### macOS
 
 ```bash
 /opt/homebrew/bin/bash scripts/run-workers-macos.sh [--dry-run] [--no-testrail] [--env-file <path>]
@@ -122,15 +133,42 @@ Typical usage:
 /opt/homebrew/bin/bash scripts/run-workers-macos.sh --no-testrail
 ```
 
-Each window runs something like:
+Windows are opened via `osascript`, preferring iTerm2 if it's installed and
+falling back to Terminal.app otherwise.
+
+### Windows
+
+```powershell
+powershell -File scripts\run-workers.ps1 [-DryRun] [-NoTestrail] [-EnvFile <path>]
+```
+
+Flags:
+
+- `-DryRun` — print the `docker run` command for every worker and save them
+  to a log file under `.local\run-logs\`, without launching anything.
+- `-NoTestrail` — skip TestRail entirely; no `TESTRAIL_*` settings required
+  and no `-e TESTRAIL_*` flags are passed to the containers.
+- `-EnvFile <path>` — use a settings file other than `.local\localrun.env`.
+
+Typical usage:
+
+```powershell
+# 1. preview the commands first
+powershell -File scripts\run-workers.ps1 -DryRun -NoTestrail
+
+# 2. actually run them — opens one PowerShell window per worker in parallelWorkers.json
+powershell -File scripts\run-workers.ps1 -NoTestrail
+```
+
+Windows are opened via `Start-Process powershell.exe -NoExit`, one per worker.
+
+### Resulting containers
+
+Each window (on either platform) runs something like:
 
 ```bash
 docker run -it --rm -v "<repo>:/e2e" -w /e2e <IMAGE_NAME> cypress run --browser chrome --env "grepTags='...'"
 ```
-
-one per entry in `parallelWorkers.json`'s `workers` array — so the number of
-windows always matches the number of chunks you generated in step 2
-(`threads=<N>`, without `useOriginalTags`).
 
 ## 5. View the combined Allure report
 
@@ -148,7 +186,12 @@ from parallel containers don't collide and nothing needs to be merged manually.
 > starting a new run, so you don't mix results from a previous run in with the
 > current one:
 > ```bash
+> # macOS:
 > rm -rf allure-results allure-report
+> ```
+> ```powershell
+> # Windows:
+> Remove-Item -Recurse -Force allure-results, allure-report -ErrorAction SilentlyContinue
 > ```
 
 Once **all** worker windows have finished (check each window — the container
@@ -156,8 +199,9 @@ exits and the window drops back to a shell prompt), generate and open the HTML
 report from the repo root:
 
 ```bash
-# one-time setup: Allure's CLI needs Java; easiest via Homebrew
-brew install allure
+# one-time setup: Allure's CLI needs Java
+brew install allure        # macOS
+choco install allure       # Windows (or: scoop install allure)
 
 # generate a static HTML report from allure-results/, then open it
 allure generate allure-results --clean -o allure-report
@@ -173,20 +217,41 @@ in your browser — it only works from a local server, so don't try to open
 
 ## End-to-end example
 
+Steps 1-2 and the final Allure report are the same on both platforms; only the
+worker-launch step (3) differs.
+
 ```bash
-# build the image (once, or whenever deps/Dockerfile change)
+# build the image (once, or whenever deps/Dockerfile change) — same on both platforms
 docker build -f DockerfileCypressLocal_12 -t stripes-testing-cypress-local:12 .
 
+# select "smoke" tests that are NOT "nonParallel", split into 5 chunks — same on both platforms
+node scripts/parallel-run.js threads=5 tags='smoke --nonParallel'
+```
+
+**macOS:**
+
+```bash
 # start clean so this run's Allure results aren't mixed with a previous run
 rm -rf allure-results allure-report
-
-# select "smoke" tests that are NOT "nonParallel", split into 5 chunks
-node scripts/parallel-run.js threads=5 tags='smoke --nonParallel'
 
 # preview, then launch 5 parallel containers, no TestRail reporting
 /opt/homebrew/bin/bash scripts/run-workers-macos.sh --dry-run --no-testrail
 /opt/homebrew/bin/bash scripts/run-workers-macos.sh --no-testrail
+```
 
-# once all 5 worker windows have finished, view the combined report
+**Windows:**
+
+```powershell
+# start clean so this run's Allure results aren't mixed with a previous run
+Remove-Item -Recurse -Force allure-results, allure-report -ErrorAction SilentlyContinue
+
+# preview, then launch 5 parallel containers, no TestRail reporting
+powershell -File scripts\run-workers.ps1 -DryRun -NoTestrail
+powershell -File scripts\run-workers.ps1 -NoTestrail
+```
+
+Once all 5 worker windows have finished, view the combined report (same on both platforms):
+
+```bash
 allure generate allure-results --clean -o allure-report && allure open allure-report
 ```
