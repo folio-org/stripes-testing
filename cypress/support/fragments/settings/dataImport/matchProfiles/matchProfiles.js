@@ -96,6 +96,24 @@ export default {
     waitCreatingMatchProfile();
   },
 
+  // The "Tags" column (3rd) of the profile's row in the list (the list is searched by the
+  // profile name, so the profile is in the first row)
+  verifyProfileTagsInList(profileName, { present = [], absent = [] } = {}) {
+    const tagsCell = (tag) => {
+      return matchProfilesList.find(
+        MultiColumnListCell({ row: 0, columnIndex: 2, content: including(tag) }),
+      );
+    };
+
+    cy.expect(
+      matchProfilesList
+        .find(MultiColumnListCell({ row: 0, columnIndex: 0, content: including(profileName) }))
+        .exists(),
+    );
+    present.forEach((tag) => cy.expect(tagsCell(tag).exists()));
+    absent.forEach((tag) => cy.expect(tagsCell(tag).absent()));
+  },
+
   checkMatchProfilePresented(profileName) {
     search(profileName);
     cy.expect(MultiColumnListCell(profileName).exists());
