@@ -414,6 +414,63 @@ export default {
       });
   },
 
+  // The ID shown in the logs list (the HRID of the job execution, as a string) of the newest job of
+  // the file; split files: the logs list shows the child job, not the parent one
+  // The finished (child) job of the log shown in the logs list: { id, storedFileName }. Not the
+  // "uploaded" parent job that stays in the FILE_UPLOADED status. The stored name has a timestamp
+  // prefix ("<timestamp>-<file name>_1.mrc") that the logs list doesn't show, but the search covers
+  getLogByFileNameViaApi: (fileName) => {
+    return cy
+      .okapiRequest({
+        path: 'metadata-provider/jobExecutions',
+        searchParams: {
+          fileName: `*${fileName.replace(/\.mrc$/i, '')}*`,
+          sortBy: 'completed_date,desc',
+          subordinationTypeNotAny: 'COMPOSITE_PARENT',
+          limit: 10,
+        },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ body }) => {
+        const finishedJob = body.jobExecutions.find(({ status }) =>
+          ['COMMITTED', 'ERROR', 'CANCELLED'].includes(status),
+        );
+
+        return { id: String(finishedJob.hrId), storedFileName: finishedJob.fileName };
+      });
+  },
+
+  // All rows of the logs list, read in one go (the list refreshes by itself, so row-by-row lookups
+  // can mix two states): [{ fileName, status, endedRunning, id }]. Yields [] when nothing is found
+  getLogRowsSnapshot: () => {
+    // one pass over the whole list (perform runs in a single go), so the rows are from the same state
+    return cy.wrap(
+      Pane('Logs').perform((pane) => {
+        return [...pane.querySelectorAll('#list-data-import div[data-row-inner]')].map((row) => {
+          const cells = [...row.querySelectorAll('div[class*=mclCell-]')].map((cell) =>
+            cell.textContent.trim(),
+          );
+
+          // the cells: File name, Status, Records, Job parts, Job profile, Started running,
+          // Ended running, Run by, ID
+          return {
+            fileName: cells[0],
+            status: cells[1],
+            endedRunning: cells[6],
+            id: cells[8],
+          };
+        });
+      }),
+    );
+  },
+
+  // The column headers of the "View all" list (the checkbox column has no text)
+  verifyColumns: (expectedColumns) => {
+    cy.then(() => dataImportList.columns()).then((columns) => {
+      expect(columns.filter(Boolean)).to.deep.equal(expectedColumns);
+    });
+  },
+
   viewAllIsOpened: () => {
     cy.expect(searchFilterPane.exists());
     cy.expect(Pane('Logs').find(dataImportList).exists());

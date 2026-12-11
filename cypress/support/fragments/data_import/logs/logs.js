@@ -65,6 +65,19 @@ export default {
   selectAllLogs,
   deleteLogsButtonClick,
 
+  // The column headers of the logs list on the landing page (the checkbox column has no text)
+  verifyLandingPageColumns: (expectedColumns) => {
+    cy.then(() => MultiColumnList({ id: 'job-logs-list' }).columns()).then((columns) => {
+      expect(columns.filter(Boolean)).to.deep.equal(expectedColumns);
+    });
+  },
+
+  verifyLandingPageRowsCountNotMoreThan: (maxRows) => {
+    cy.then(() => MultiColumnList({ id: 'job-logs-list' }).rowCount()).then((rowCount) => {
+      expect(rowCount).to.be.within(1, maxRows);
+    });
+  },
+
   clickOnLogsListColumnHeader: (columnName) => {
     // The last columns ("Run by", "ID") are out of sight until the list is scrolled to them
     cy.do(MultiColumnList({ id: 'job-logs-list' }).scrollHeaderIntoView(columnName));

@@ -4,6 +4,8 @@ import {
   HTML,
   MultiColumnListCell,
   Section,
+  StyledHTML,
+  StyledLink,
   TextField,
   including,
   not,
@@ -44,6 +46,25 @@ export default {
   clearSearchField() {
     cy.do(searchInput.clear());
     cy.expect(searchInput.has({ value: '' }));
+  },
+
+  // The profile name in the list is plain text (was a bold button before: buttonStyle = link)
+  verifyProfileNameIsNormalText(profileName) {
+    cy.expect(
+      resultsPane
+        .find(StyledHTML({ className: including('label-'), text: profileName }))
+        .has({ fontWeight: '400', textDecorationLine: 'none' }),
+    );
+  },
+
+  // A link to an associated profile in the view pane is a textLink: normal weight (not bold),
+  // underlined. The colour is not checked: "faint underline" has no defined value
+  verifyAssociatedProfileIsTextLink(associatedList, profileName) {
+    cy.expect(
+      associatedList
+        .find(StyledLink(profileName))
+        .has({ fontWeight: '400', textDecorationLine: 'underline' }),
+    );
   },
 
   // The profiles lists are sorted by the backend ("sortBy name"), so the order is compared the
