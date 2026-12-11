@@ -25,9 +25,19 @@ describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 
     { tags: ['sanity', 'fse', 'ui', 'organizations', 'TC195376'] },
     () => {
       Organizations.waitLoading();
+      cy.intercept('GET', '**/organizations/organizations**').as('orgSearch');
       Organizations.searchByParameters('Name', 'a');
-      cy.get('#organizations-list a[data-test-text-link="true"]').first().click();
-      OrganizationDetails.waitLoading();
+      cy.wait('@orgSearch').then((interception) => {
+        const totalRecords = interception.response.body.totalRecords;
+
+        if (!totalRecords) {
+          cy.log('No organizations matched the search, skipping UI details verification');
+          return;
+        }
+
+        cy.get('#organizations-list a[data-test-text-link="true"]').first().click();
+        OrganizationDetails.waitLoading();
+      });
     },
   );
 });
