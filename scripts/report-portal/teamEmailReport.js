@@ -24,7 +24,7 @@ function buildEmailBody(teamName, runs) {
 
   for (const run of runs) {
     lines.push(`• ${run.label}: ${run.count} tests "To Investigate"`);
-    lines.push(`  ${run.url}`);
+    lines.push(` ${run.url}`);
     lines.push('');
   }
 
@@ -44,7 +44,9 @@ function buildMailtoLink(teamName, subject, body) {
   return `mailto:${to}?subject=${encode(subject)}${ccPart}&body=${encode(body)}`;
 }
 
-function printTeamEmail(teamName, allRunData) {
+function buildTeamReport(teamName, allRunData) {
+  const { to = '', cc = '' } = TEAM_EMAILS[teamName] || {};
+
   const teamRuns = allRunData
     .filter((run) => {
       const teamEntry = run.teamCounts.find((t) => t.name === teamName);
@@ -59,20 +61,32 @@ function printTeamEmail(teamName, allRunData) {
       ),
     }));
 
-  console.log(`\n============================== ${teamName} ==============================\n`);
-
   if (teamRuns.length === 0) {
-    console.log('No failed tests to report.');
-    return;
+    return null;
   }
 
   const subject = EMAIL_CONTENT.subject(teamName);
   const body = buildEmailBody(teamName, teamRuns);
-  const mailto = buildMailtoLink(teamName, subject, body);
 
-  console.log(`Subject: ${subject}`);
+  return {
+    to,
+    cc,
+    subject,
+    greeting: EMAIL_CONTENT.greeting(teamName),
+    intro: EMAIL_CONTENT.intro,
+    body,
+    outro: EMAIL_CONTENT.outro,
+    signoff: EMAIL_CONTENT.signoff,
+  };
+}
+
+function printTeamEmailText(teamName, report) {
+  const mailto = buildMailtoLink(teamName, report.subject, report.body);
+
+  console.log(`\n============================== ${teamName} ==============================\n`);
+  console.log(`Subject: ${report.subject}`);
   console.log('\nBody:');
-  console.log(body);
+  console.log(report.body);
   console.log('\nMailto link:');
   console.log(mailto);
   console.log('\n\n\n\n\n');
@@ -80,7 +94,7 @@ function printTeamEmail(teamName, allRunData) {
 
 /**
  * Parse command line arguments
- * Supports: --team value
+ * Supports: --key value
  */
 function parseArgs() {
   const args = {};
@@ -99,7 +113,8 @@ function parseArgs() {
 }
 
 async function main() {
-  const { team: targetTeam } = parseArgs();
+  const { team: targetTeam, format: rawFormat } = parseArgs();
+  const format = rawFormat === 'mail' ? 'mail' : 'json';
 
   const allTeams = Object.values(TEAM_NAMES);
 
@@ -132,8 +147,22 @@ async function main() {
 
   const teamsToProcess = targetTeam ? [targetTeam] : allTeams;
 
+  const reports = {};
+
   for (const teamName of teamsToProcess) {
-    printTeamEmail(teamName, allRunData);
+    const report = buildTeamReport(teamName, allRunData);
+
+    if (report && report.body) {
+      reports[teamName] = report;
+    }
+  }
+
+  if (format === 'json') {
+    console.log(JSON.stringify(reports, null, 2));
+  } else {
+    for (const [teamName, report] of Object.entries(reports)) {
+      printTeamEmailText(teamName, report);
+    }
   }
 }
 

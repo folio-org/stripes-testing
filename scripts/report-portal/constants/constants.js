@@ -10,7 +10,7 @@ let TEAM_EMAILS = {};
 try {
   // eslint-disable-next-line global-require, import/extensions
   TEAM_EMAILS = require('../team-emails/team-emails');
-} catch (e) {
+} catch {
   // team-emails.js is gitignored and optional
 }
 const TEAM_NAMES = {
