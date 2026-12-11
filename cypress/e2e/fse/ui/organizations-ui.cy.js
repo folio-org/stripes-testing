@@ -25,21 +25,13 @@ describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 
     { tags: ['sanity', 'fse', 'ui', 'organizations', 'TC195376'] },
     () => {
       Organizations.waitLoading();
-      cy.allure().logCommandSteps(false);
-      cy.getUserToken(Cypress.env('diku_login'), Cypress.env('diku_password'));
-      cy.okapiRequest({
-        method: 'GET',
-        path: 'organizations/organizations',
-        searchParams: { query: 'cql.allRecords=1', limit: 1 },
-        isDefaultSearchParamsRequired: false,
-      }).then((response) => {
-        cy.allure().logCommandSteps();
-        const apiTotalRecords = response.body.totalRecords;
+      cy.intercept('GET', '**/organizations/organizations**').as('orgSearch');
+      Organizations.searchByParameters('Name', 'a');
+      cy.wait('@orgSearch').then((interception) => {
+        const totalRecords = interception.response.body.totalRecords;
 
-        Organizations.searchByParameters('Name', 'a');
-
-        if (!apiTotalRecords) {
-          cy.log('No organizations found via API, skipping UI details verification');
+        if (!totalRecords) {
+          cy.log('No organizations matched the search, skipping UI details verification');
           return;
         }
 
