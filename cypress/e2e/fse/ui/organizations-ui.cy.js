@@ -26,7 +26,7 @@ describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 
     () => {
       Organizations.waitLoading();
       cy.allure().logCommandSteps(false);
-      cy.getAdminToken();
+      cy.getUserToken(Cypress.env('diku_login'), Cypress.env('diku_password'));
       cy.okapiRequest({
         method: 'GET',
         path: 'organizations/organizations',
@@ -40,7 +40,6 @@ describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 
 
         if (!apiTotalRecords) {
           cy.log('No organizations found via API, skipping UI details verification');
-          Organizations.waitLoading();
           return;
         }
 
