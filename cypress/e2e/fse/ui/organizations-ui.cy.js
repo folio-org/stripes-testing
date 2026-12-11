@@ -25,9 +25,28 @@ describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 
     { tags: ['sanity', 'fse', 'ui', 'organizations', 'TC195376'] },
     () => {
       Organizations.waitLoading();
-      Organizations.searchByParameters('Name', 'a');
-      cy.get('#organizations-list a[data-test-text-link="true"]').first().click();
-      OrganizationDetails.waitLoading();
+      cy.allure().logCommandSteps(false);
+      cy.getAdminToken();
+      cy.okapiRequest({
+        method: 'GET',
+        path: 'organizations/organizations',
+        searchParams: { query: 'name="*a*"', limit: 1 },
+        isDefaultSearchParamsRequired: false,
+      }).then((response) => {
+        cy.allure().logCommandSteps();
+        const apiTotalRecords = response.body.totalRecords;
+
+        Organizations.searchByParameters('Name', 'a');
+
+        if (!apiTotalRecords) {
+          cy.log('No organizations found via API, skipping UI details verification');
+          Organizations.waitLoading();
+          return;
+        }
+
+        cy.get('#organizations-list a[data-test-text-link="true"]').first().click();
+        OrganizationDetails.waitLoading();
+      });
     },
   );
 });
