@@ -30,7 +30,7 @@ describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 
       cy.okapiRequest({
         method: 'GET',
         path: 'organizations/organizations',
-        searchParams: { query: 'name="*a*"', limit: 1 },
+        searchParams: { query: 'cql.allRecords=1', limit: 1 },
         isDefaultSearchParamsRequired: false,
       }).then((response) => {
         cy.allure().logCommandSteps();

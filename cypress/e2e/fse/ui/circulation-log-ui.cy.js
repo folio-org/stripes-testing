@@ -19,6 +19,7 @@ describe('fse-circulation-log - UI (no data manipulation)', () => {
     () => {
       CirculationLog.waitLoading();
       cy.allure().logCommandSteps(false);
+      cy.getAdminToken();
       cy.getByLoan('Checked in').then((response) => {
         cy.allure().logCommandSteps();
         const apiTotalRecords = response.body.totalRecords;
