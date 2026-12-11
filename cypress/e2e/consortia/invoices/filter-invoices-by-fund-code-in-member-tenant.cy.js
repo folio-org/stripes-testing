@@ -52,21 +52,26 @@ describe('Invoices', () => {
       cy.clearLocalStorage();
 
       // Preconditions 1-7: data is created in the member tenant
+      cy.getAdminToken();
       cy.setTenant(Affiliations.College);
-      cy.getCollegeAdminToken();
+
       AcquisitionUnits.createAcquisitionUnitViaApi(testData.acquisitionUnit);
       Organizations.createOrganizationViaApi(testData.organization);
       FiscalYears.getCurrentFiscalYearOrCreateViaApi().then((fiscalYear) => {
-        const createInvoice = ({ fundDistributions, subTotal = 10 }) => Invoices.createInvoiceWithInvoiceLineViaApi({
-          vendorId: testData.organization.id,
-          fiscalYearId: fiscalYear.id,
-          fundDistributions,
-          subTotal,
-          accountingCode: testData.organization.erpCode,
-        });
+        const createInvoice = ({ fundDistributions, subTotal = 10 }) => {
+          return Invoices.createInvoiceWithInvoiceLineViaApi({
+            vendorId: testData.organization.id,
+            fiscalYearId: fiscalYear.id,
+            fundDistributions,
+            subTotal,
+            accountingCode: testData.organization.erpCode,
+          });
+        };
 
         Ledgers.createViaApi({ ...testData.ledger, fiscalYearOneId: fiscalYear.id });
-        [testData.fundA, testData.fundB, testData.fundC].forEach((fund) => Funds.createViaApi(fund));
+        [testData.fundA, testData.fundB, testData.fundC].forEach((fund) => {
+          Funds.createViaApi(fund);
+        });
         testData.budgets.forEach((budget) => {
           Budgets.createViaApi({ ...budget, fiscalYearId: fiscalYear.id });
         });
@@ -141,8 +146,10 @@ describe('Invoices', () => {
     });
 
     after('Delete test data', () => {
+      cy.resetTenant();
+      cy.getAdminToken();
       cy.setTenant(Affiliations.College);
-      cy.getCollegeAdminToken();
+
       [
         testData.invoice1,
         testData.invoice2,
