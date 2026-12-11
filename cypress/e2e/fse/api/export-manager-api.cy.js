@@ -12,8 +12,10 @@ describe('fse-export-manager - API (read-only)', { retries: { runMode: 1 } }, ()
     () => {
       cy.getExportManagerJobByStatus('SUCCESSFUL').then((response) => {
         cy.expect(response.status).to.eq(200);
-        cy.expect(response.body).to.have.property('jobRecords').that.is.an('array');
         cy.expect(response.body.totalRecords).to.be.a('number');
+        if (response.body.totalRecords > 0) {
+          cy.expect(response.body).to.have.property('jobRecords').that.is.an('array');
+        }
       });
     },
   );

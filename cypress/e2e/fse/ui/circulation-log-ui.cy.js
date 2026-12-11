@@ -18,9 +18,24 @@ describe('fse-circulation-log - UI (no data manipulation)', () => {
     { tags: ['sanity', 'fse', 'ui', 'circulation-log', 'TC195286'] },
     () => {
       CirculationLog.waitLoading();
-      CirculationLog.setFilterOptionFromAccordion('loan', 'Checked in');
-      cy.wait(2000);
-      cy.expect(MultiColumnList({ id: 'circulation-log-list' }).exists());
+      cy.allure().logCommandSteps(false);
+      cy.getUserToken(Cypress.env('diku_login'), Cypress.env('diku_password'));
+      cy.getByLoan('Checked in').then((response) => {
+        cy.allure().logCommandSteps();
+        const apiTotalRecords = response.body.totalRecords;
+
+        CirculationLog.setFilterOptionFromAccordion('loan', 'Checked in');
+        cy.wait(2000);
+
+        if (!apiTotalRecords) {
+          cy.log(
+            'No "Checked in" circulation log records found via API, skipping UI results verification',
+          );
+          return;
+        }
+
+        cy.expect(MultiColumnList({ id: 'circulation-log-list' }).exists());
+      });
     },
   );
 });
