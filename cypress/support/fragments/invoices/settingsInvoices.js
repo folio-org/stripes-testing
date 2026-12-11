@@ -162,9 +162,18 @@ export default {
     cy.get('#clickable-save-config').then(($btn) => {
       if (!$btn.is(':disabled') && $btn.attr('aria-disabled') !== 'true') {
         cy.wrap($btn).click();
+        InteractorsTools.checkCalloutMessage('Setting was successfully updated.');
       }
     });
     cy.wait(2000);
+  },
+
+  checkApproveAndPayCheckboxState(isChecked) {
+    cy.expect(Checkbox({ name: 'isApprovePayEnabled' }).has({ checked: isChecked }));
+  },
+
+  selectApprovals: () => {
+    cy.do(NavListItem('Approvals').click());
   },
 
   selectAdjustments: () => {

@@ -117,6 +117,7 @@ const paneHeaderOrderLinesDetailes = PaneHeader({ id: 'paneHeaderorder-lines-det
 const orderLineDetailsPane = Pane({ id: 'order-lines-details' });
 const physicalResourceDetailsAccordion = Accordion('Physical resource details');
 const eResourcesDetails = Accordion('E-resources details');
+const linkedInstanceAccordion = Accordion('Linked instance');
 const fundDistributionAccordion = Accordion({ id: 'FundDistribution' });
 const polListingAccordion = Section({ id: 'POListing' });
 const breakInstanceConnectionModal = Modal({ id: 'break-instance-connection-confirmation' });
@@ -2283,13 +2284,11 @@ export default {
     ]);
   },
 
-  openLinkedInstance() {
-    cy.do(Accordion('Linked instance').clickHeader());
-    cy.do(
-      Accordion('Linked instance')
-        .find(Link({ href: including('/inventory/view') }))
-        .click(),
-    );
+  openLinkedInstance({ shouldExpand = true } = {}) {
+    if (shouldExpand) {
+      cy.do(linkedInstanceAccordion.clickHeader());
+    }
+    cy.do(linkedInstanceAccordion.find(Link({ href: including('/inventory/view') })).click());
   },
 
   getAssignedPOLNumber: () => cy.then(() => Accordion('Purchase order line').find(KeyValue('POL number')).value()),
