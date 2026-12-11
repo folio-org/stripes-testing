@@ -1394,6 +1394,45 @@ export default {
       });
   },
 
+  // MARC modifications profile (MARC Bibliographic -> MARC Bibliographic) with a "Delete" action for
+  // each of profile.deleteFields (tags, e.g. ['977', '978']); indicators and subfield of the rows
+  // are "*" (all) - the shape was captured from the UI form (fillModificationSectionWithDelete)
+  createDeleteFieldsMarcBibMappingProfileViaApi: (profile) => {
+    return cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'data-import-profiles/mappingProfiles',
+        body: {
+          profile: {
+            name: profile.name,
+            incomingRecordType: INCOMING_RECORD_NAMES.MARC_BIBLIOGRAPHIC,
+            existingRecordType: EXISTING_RECORD_NAMES.MARC_BIBLIOGRAPHIC,
+            mappingDetails: {
+              name: 'marcBib',
+              recordType: 'MARC_BIBLIOGRAPHIC',
+              marcMappingDetails: profile.deleteFields.map((tag, index) => ({
+                order: index,
+                field: {
+                  subfields: [{ subaction: null, position: null, data: null, subfield: '*' }],
+                  indicator1: '*',
+                  indicator2: '*',
+                  field: tag,
+                },
+                action: 'DELETE',
+              })),
+              marcMappingOption: 'MODIFY',
+            },
+          },
+          addedRelations: [],
+          deletedRelations: [],
+        },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ response }) => {
+        return response;
+      });
+  },
+
   createInstanceMappingProfileViaApi: (profile) => {
     return cy
       .okapiRequest({

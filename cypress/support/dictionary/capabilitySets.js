@@ -222,6 +222,11 @@ export default {
     resource: 'UI-Consortia-Settings Settings Membership',
     action: CAPABILITY_ACTIONS.EDIT,
   },
+  uiConsortiaSettingsSettingsNetworkOrderingView: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Consortia-Settings Settings NetworkOrdering',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
 
   // Data capability sets
   capabilities: {
@@ -543,6 +548,11 @@ export default {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Inventory Instance',
     action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiInventoryInstanceOrderCreate: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Inventory Instance Order',
+    action: CAPABILITY_ACTIONS.CREATE,
   },
   uiOrdersOrdersCreate: {
     type: CAPABILITY_TYPES.DATA,

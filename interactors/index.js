@@ -90,6 +90,7 @@ export { default as Selection, SelectionList, SelectionOption } from './selectio
 export { default as Spinner } from './spinner';
 export { default as TableRow } from './tableRow';
 export { TableCell } from './tableRow';
+export { StyledHTML, StyledLink } from './styled-text';
 export { default as TextField, TextFieldIcon } from './text-field';
 export { default as TextArea } from './textarea';
 export { Tooltip, TooltipProximity } from './tooltip';
