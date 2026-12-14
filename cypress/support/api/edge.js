@@ -15,12 +15,10 @@ Cypress.Commands.add('postEdgeErm', () => {
 });
 
 Cypress.Commands.add('getEdgeRtac', (instanceId) => {
-  cy.log('Edge API call: GET /prod/rtac/folioRTAC');
+  cy.log(`Edge API call: GET /rtac/${instanceId}`);
   cy.request({
     method: 'GET',
-    url: `${Cypress.env('EDGE_HOST')}/prod/rtac/folioRTAC?apikey=${Cypress.env(
-      'EDGE_API_KEY',
-    )}&mms_id=${instanceId}`,
+    url: `${Cypress.env('EDGE_HOST')}/rtac/${instanceId}?apiKey=${Cypress.env('EDGE_API_KEY')}`,
     headers: {
       'user-agent': 'FSE_AQA_Suite',
       'Content-type': 'application/json',

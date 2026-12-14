@@ -165,10 +165,9 @@ describe('fse-edge', () => {
     },
   );
 
-  // TODO: add back 'edge-rtac', 'app-edge-complete' tags after fixing the test stability issue
   it(
     `TC195415 - edge-rtac verification for ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['fse', 'api', 'TC195415'] },
+    { tags: ['fse', 'api', 'TC195415', 'edge-rtac', 'app-edge-complete'] },
     () => {
       cy.allure().logCommandSteps(false);
       cy.getUserToken(Cypress.env('diku_login'), Cypress.env('diku_password'));
