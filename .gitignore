@@ -32,7 +32,7 @@ mcp.json
 parallelWorkers.json
 cypress/e2e/failed.cy.js
 environments.js
-CLAUDE.md
+CLAUDE.local.md
 .claude
 .opencode
 .codemie
