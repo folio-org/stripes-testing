@@ -47,3 +47,5 @@ skills-lock.json
 
 .playwright-mcp
 cypress/e2e/_manual-run/
+
+CLAUDE.local.md

@@ -64,3 +64,12 @@ Functions, grouped thematically:
 - `openRequesterByBarcode(barcode='')` clicks the requester barcode link
 - `viewRequestsInQueue()` clicks the "Position in queue" link
 - `verifyPositionInQueue(value)` asserts the "Position in queue" value contains `value`
+
+**Staff notes (state-independent and extra checks)**:
+- `openStaffNotesAccordion()` opens the Staff notes accordion if it is closed (unlike the toggling `expandStaffNotesSection`)
+- `closeStaffNotesAccordion()` closes the Staff notes accordion if it is open
+- `verifyStaffNotesCountIndicator(count)` asserts the accordion is closed and the count badge equals `count`
+- `verifyAssignUnassignButtonExists()` asserts the "Assign / Unassign" button in the Staff notes accordion
+- `clickAssignUnassignButton()` clicks "Assign / Unassign" in the Staff notes accordion
+- `verifyNoteNotInList(noteTitle)` asserts no staff note row contains the title
+- `verifyNoteRowInList({ title, details, type })` asserts a staff note row: date (locale format), title, details and note type

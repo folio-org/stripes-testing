@@ -24,3 +24,14 @@ Functions:
 - `verifyNoteCheckbox(noteTitle, isChecked = false)` assert the note checkbox checked state
 - `verifyNoteCheckboxDisabled(noteTitle)` assert the note checkbox is disabled
 - `verifyNotesSortedByTitle(sortOrder)` assert the Title column sort order
+- `verifyModalIsClosed()` asserts the modal is absent
+- `verifyModalElements()` asserts search field, Search, Reset all, Note type and status filters, "No notes found", Cancel and Save
+- `selectUnassignedNoteStatusCheckbox()` checks the Unassigned status filter
+- `unselectUnassignedNoteStatusCheckbox()` unchecks the Unassigned status filter
+- `unselectAssignedNoteStatusCheckbox()` unchecks the Assigned status filter
+- `verifyStatusFilters({ assigned, unassigned })` asserts the checked state of both status filters
+- `verifyResultsColumns()` asserts the Title, Status and "# of assignments" columns
+- `verifyNoteNotShown(noteTitle)` waits for the list to finish loading, then asserts the note row is absent
+- `verifyAssignmentsCount(noteTitle, count)` asserts the "# of assignments" cell of the note row
+- `closeModalWithX()` dismisses the modal with the "x" button
+- `searchForNote(title)` now scopes the search field and Search button to the modal

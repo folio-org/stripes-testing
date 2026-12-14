@@ -10,3 +10,8 @@ Functions:
 - `verifyNewNoteIsDisplayed()` asserts the New Note form is visible
 - `verifyNewNoteIsNotDisplayed()` asserts the New Note form is absent
 - `close()` closes the form without saving
+- `verifyFormHeader(headerTitle)` asserts the pane header title (e.g. "New staff note")
+- `verifyFormFields()` asserts Note type, Note title, Details, Cancel and "Save & close"
+- `verifyNoteTypeOptions(noteTypes)` asserts the note type dropdown contains the given types
+- `clickCancel()` clicks Cancel and asserts the form closes
+- `clickClose()` clicks "X" and asserts the form closes

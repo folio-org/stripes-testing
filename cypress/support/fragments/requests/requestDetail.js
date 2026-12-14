@@ -1,4 +1,4 @@
-import { HTML, including, TextField } from '@interactors/html';
+import { HTML, including, matching, TextField } from '@interactors/html';
 import {
   Accordion,
   Button,
@@ -24,6 +24,7 @@ const requestInfoSection = Section({ id: 'request-info' });
 const requesterInfoSection = Section({ id: 'requester-info' });
 const staffNotesInfoSection = Section({ id: 'staff-notes' });
 const staffNotesAccordionToggleButton = Button({ id: 'accordion-toggle-button-staffNotes' });
+const staffNotesAccordion = Accordion({ id: 'staff-notes' });
 const actionsButton = requestDetailsSection.find(Button('Actions'));
 const moveRequestButton = Button('Move request');
 const duplicateRequestButton = Button('Duplicate');
@@ -170,7 +171,8 @@ export default {
     InteractorsTools.checkKeyValue(requestInfoSection, 'Position in queue', data.position);
     InteractorsTools.checkKeyValue(requestInfoSection, 'Request level', data.level);
     InteractorsTools.checkKeyValue(requestInfoSection, 'Patron comments', data.comments);
-    if (data.reason) InteractorsTools.checkKeyValue(requestInfoSection, 'Cancellation reason', data.reason);
+    if (data.reason)
+      InteractorsTools.checkKeyValue(requestInfoSection, 'Cancellation reason', data.reason);
   },
 
   checkItemBarcode: (barcode) => {
@@ -368,11 +370,15 @@ export default {
     notYetFilledAccordionOption = true,
   ) {
     if (inProgressAccordionOption) {
-      this.requestQueueColumns.forEach(({ title }) => cy.expect(fulfillmentInProgressAccordion.find(MultiColumnListHeader(title)).exists()));
+      this.requestQueueColumns.forEach(({ title }) =>
+        cy.expect(fulfillmentInProgressAccordion.find(MultiColumnListHeader(title)).exists()),
+      );
     }
     if (notYetFilledAccordionOption) {
       this.requestQueueColumns.splice(1, 1);
-      this.requestQueueColumns.forEach(({ title }) => cy.expect(notYetFilledAccordion.find(MultiColumnListHeader(title)).exists()));
+      this.requestQueueColumns.forEach(({ title }) =>
+        cy.expect(notYetFilledAccordion.find(MultiColumnListHeader(title)).exists()),
+      );
     }
   },
 
@@ -484,7 +490,11 @@ export default {
   },
 
   verifyStaffNotesSectionCount(count) {
-    cy.expect(staffNotesInfoSection.find(Button({ id: 'accordion-toggle-button-staffNotes' })).has({ text: including(String(count)) }));
+    cy.expect(
+      staffNotesInfoSection
+        .find(Button({ id: 'accordion-toggle-button-staffNotes' }))
+        .has({ text: including(String(count)) }),
+    );
   },
 
   verifyNewNoteButtonExists() {
@@ -509,5 +519,58 @@ export default {
     cy.do(
       staffNotesInfoSection.find(MultiColumnListCell({ content: including(noteTitle) })).click(),
     );
+  },
+
+  // Unlike expandStaffNotesSection (a toggle), these do not depend on the current state:
+  // the Staff notes accordion is open by default when the request details are displayed
+  openStaffNotesAccordion() {
+    cy.do(staffNotesAccordion.expand());
+    cy.expect(staffNotesAccordion.has({ open: true }));
+  },
+
+  closeStaffNotesAccordion() {
+    cy.do(
+      staffNotesAccordion.perform((el) => {
+        const trigger = el.querySelector('button[class^=defaultCollapseButton-]');
+
+        if (trigger.getAttribute('aria-expanded') === 'true') trigger.click();
+      }),
+    );
+    cy.expect(staffNotesAccordion.has({ open: false }));
+  },
+
+  // The count indicator (badge) is displayed only while the accordion is closed
+  verifyStaffNotesCountIndicator(count) {
+    cy.expect(staffNotesAccordion.has({ open: false, counter: String(count) }));
+  },
+
+  verifyAssignUnassignButtonExists() {
+    cy.expect(staffNotesInfoSection.find(Button({ id: 'note-assign-button' })).exists());
+  },
+
+  clickAssignUnassignButton() {
+    cy.do(staffNotesInfoSection.find(Button({ id: 'note-assign-button' })).click());
+  },
+
+  verifyNoteNotInList(noteTitle) {
+    cy.expect(
+      staffNotesInfoSection.find(MultiColumnListCell({ content: including(noteTitle) })).absent(),
+    );
+  },
+
+  // Row of an assigned note: date (locale format), title, details and note type
+  verifyNoteRowInList({ title, details, type }) {
+    cy.expect([
+      staffNotesInfoSection
+        .find(MultiColumnListCell({ content: matching(/^\d{1,2}\/\d{1,2}\/\d{4}$/) }))
+        .exists(),
+      staffNotesInfoSection
+        .find(MultiColumnListCell({ content: including(`Title: ${title}`) }))
+        .exists(),
+      staffNotesInfoSection
+        .find(MultiColumnListCell({ content: including(`Details: ${details}`) }))
+        .exists(),
+      staffNotesInfoSection.find(MultiColumnListCell({ content: type })).exists(),
+    ]);
   },
 };

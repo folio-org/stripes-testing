@@ -46,7 +46,7 @@ const defaultUser = {
   barcode: undefined,
   personal: {
     preferredFirstName: 'preferredName',
-    preferredContactTypeIds: ['002'],
+    preferredContactTypeId: '002',
     firstName: 'testPermFirst',
     middleName: 'testMiddleName',
     lastName: defaultUserName,

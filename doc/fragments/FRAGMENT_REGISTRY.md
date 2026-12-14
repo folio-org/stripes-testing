@@ -434,6 +434,7 @@ details/notes__existingNoteView.md -> Encapsulates the existing note view (read-
 details/notes__modal__assign-unassign-notes.md -> Encapsulates the Assign/Unassign notes modal used to link notes to records
 details/notes__modal__deleteConfirmationModal.md -> Encapsulates the Delete note confirmation modal
 details/notes__newNote.md -> Encapsulates the New Note creation form in the Notes app
+details/notes__noteAssignedAccordion.md -> Encapsulates the "Assigned" accordion of the note create/view/edit form (referred Request record, links, assignments count)
 details/notes__notes.md -> API helpers and metadata assertion utilities for Notes
 details/notes__notesEholdings.md -> Encapsulates the Notes accordion in eHoldings resource views
 
