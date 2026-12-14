@@ -40,7 +40,7 @@ export default function temporaryStaffUser({
               return Users.getUsers(userSearch);
             })
             .then((remainingUsers) => {
-              expect(remainingUsers, 'temporary user lookup after deletion').to.be.empty;
+              expect(remainingUsers, 'temporary user lookup after deletion').to.have.lengthOf(0);
             });
         });
     },
