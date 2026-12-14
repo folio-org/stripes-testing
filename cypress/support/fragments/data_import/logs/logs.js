@@ -1,4 +1,5 @@
 import { HTML, including } from '@interactors/html';
+import { recurse } from 'cypress-recurse';
 import {
   Accordion,
   Button,
@@ -37,6 +38,65 @@ export const LOGS_LIST_COLUMNS = {
 
 // How the landing page sorts every column: by the text (case-insensitive, by character code),
 // by the number or by the date
+const JOB_LOG_WAIT_PREFIX = '[job log wait]';
+
+// "authority C1/U0/D0/X0/E0" for every entity summary present in a jobSummary response
+const formatJobSummary = (summary) =>
+  Object.entries(summary || {})
+    .filter(([key, value]) => key.endsWith('Summary') && value && typeof value === 'object')
+    .map(
+      ([key, s]) =>
+        `${key.replace(/Summary$/, '')} C${s.totalCreatedEntities}/U${s.totalUpdatedEntities}` +
+        `/D${s.totalDeletedEntities}/X${s.totalDiscardedEntities}/E${s.totalErrors}`,
+    )
+    .join(', ');
+
+// "record 0: SRS DISCARDED, authority DISCARDED" (first records only, to keep the log line short)
+const formatJobLogEntries = (entries) =>
+  entries
+    .slice(0, 3)
+    .map((entry) => {
+      const related = Object.entries(entry)
+        .filter(([key, value]) => key.startsWith('related') && value?.actionStatus)
+        .map(
+          ([key, value]) =>
+            `${key.replace(/^related|Info$/g, '').toLowerCase()} ${value.actionStatus}`,
+        );
+      return [`record ${entry.sourceRecordOrder}: SRS ${entry.sourceRecordActionStatus || '-'}`]
+        .concat(related)
+        .join(', ');
+    })
+    .join('; ');
+
+// Checks the two requests the log details page loads: the record list and the summary table
+const checkJobLogDetails = (job) => {
+  const jobState = `job ${job.id} (${job.subordinationType}, ${job.status}/${job.uiStatus})`;
+  return cy
+    .okapiRequest({
+      path: `metadata-provider/jobLogEntries/${job.id}`,
+      searchParams: { limit: 100 },
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode: false,
+    })
+    .then(({ status: logStatus, body: log }) => {
+      const entries = log?.entries || [];
+      return cy
+        .okapiRequest({
+          path: `metadata-provider/jobSummary/${job.id}`,
+          isDefaultSearchParamsRequired: false,
+          failOnStatusCode: false,
+        })
+        .then(({ status: summaryStatus, body: summary }) => ({
+          ready: entries.length > 0 && summaryStatus === 200,
+          text:
+            `${jobState}: jobLogEntries ${logStatus}, ${entries.length} entries` +
+            (entries.length ? ` [${formatJobLogEntries(entries)}]` : '') +
+            `; jobSummary ${summaryStatus}` +
+            (summaryStatus === 200 ? ` [${formatJobSummary(summary)}]` : ''),
+        }));
+    });
+};
+
 const logsListColumnTypes = {
   [LOGS_LIST_COLUMNS.FILE_NAME]: 'string',
   [LOGS_LIST_COLUMNS.STATUS]: 'string',
@@ -64,6 +124,19 @@ export default {
   viewAllLogsButtonClick,
   selectAllLogs,
   deleteLogsButtonClick,
+
+  // The column headers of the logs list on the landing page (the checkbox column has no text)
+  verifyLandingPageColumns: (expectedColumns) => {
+    cy.then(() => MultiColumnList({ id: 'job-logs-list' }).columns()).then((columns) => {
+      expect(columns.filter(Boolean)).to.deep.equal(expectedColumns);
+    });
+  },
+
+  verifyLandingPageRowsCountNotMoreThan: (maxRows) => {
+    cy.then(() => MultiColumnList({ id: 'job-logs-list' }).rowCount()).then((rowCount) => {
+      expect(rowCount).to.be.within(1, maxRows);
+    });
+  },
 
   clickOnLogsListColumnHeader: (columnName) => {
     // The last columns ("Run by", "ID") are out of sight until the list is scrolled to them
@@ -386,6 +459,61 @@ export default {
     cy.get('#job-logs-list [class*="mclCell-"]:nth-child(1) a')
       .eq(0)
       .should('have.css', 'color', visitedLinkColor);
+  },
+
+  /**
+   * Waits until the log details of an imported file can be shown: the record log (jobLogEntries)
+   * has entries and the summary (jobSummary) exists. Both can lag behind the "Completed" status in
+   * the logs list; the details page then shows "The list contains no items" (C423578).
+   * Every attempt is logged as "[job log wait] ..." with the job status, the record statuses and
+   * the summary counters, so a failure in the report shows what was missing.
+   * @param {string} fileName - name of the imported file (with or without .mrc)
+   * @param {number} timeout - ms
+   */
+  waitJobLogDetailsReady: (fileName, timeout = 30_000) => {
+    const name = fileName.replace(/\.mrc$/i, '');
+    return recurse(
+      () =>
+        cy
+          .okapiRequest({
+            path: 'metadata-provider/jobExecutions',
+            searchParams: { fileName: `*${name}*`, limit: 10 },
+            isDefaultSearchParamsRequired: false,
+          })
+          .then(({ body }) => {
+            const jobsList = body.jobExecutions || [];
+            // the details page shows the record-level job: split chunks, or the single job without splitting
+            const children = jobsList.filter((job) => job.subordinationType === 'COMPOSITE_CHILD');
+            const jobs = children.length
+              ? children
+              : jobsList.filter((job) => job.subordinationType === 'PARENT_SINGLE');
+            if (!jobs.length) {
+              return {
+                ready: false,
+                text: `no record-level job yet (${jobsList.length} job(s) for the file)`,
+              };
+            }
+            const results = [];
+            jobs.forEach((job) => checkJobLogDetails(job).then((result) => results.push(result)));
+            return cy.then(() => ({
+              ready: results.every((result) => result.ready),
+              text: results.map((result) => result.text).join(' || '),
+            }));
+          }),
+      (result) => result.ready,
+      {
+        timeout,
+        delay: 1_000,
+        log: (result, { iteration, elapsedDuration }) => {
+          cy.log(
+            `${JOB_LOG_WAIT_PREFIX} ${name}: attempt ${iteration}, ${elapsedDuration}: ${result.text}`,
+          );
+        },
+        error:
+          `Log details of "${name}" are not ready after ${timeout / 1000} s ` +
+          `(see the "${JOB_LOG_WAIT_PREFIX}" lines above)`,
+      },
+    );
   },
 
   // timeout (ms): for long imports - waits longer than the global interactor timeout

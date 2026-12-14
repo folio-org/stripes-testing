@@ -10,14 +10,27 @@ import {
   KeyValue,
   Callout,
 } from '../../../../../../interactors';
+import ResultsPane from '../resultsPane';
 
 const viewPane = Pane({ id: 'view-action-profile-pane' });
 const resultsPane = Pane({ id: 'pane-results' });
 const actionsButton = Button('Actions');
 const closeButton = Button({ icon: 'times' });
 const associatedMappingProfilesList = MultiColumnList({ id: 'associated-mappingProfiles-list' });
+const associatedJobProfilesList = MultiColumnList({ id: 'associated-jobProfiles-list' });
 
 export default {
+  verifyAssociatedMappingProfileIsTextLink: (mappingProfileName) => {
+    ResultsPane.verifyAssociatedProfileIsTextLink(
+      associatedMappingProfilesList,
+      mappingProfileName,
+    );
+  },
+
+  verifyAssociatedJobProfileIsTextLink: (jobProfileName) => {
+    ResultsPane.verifyAssociatedProfileIsTextLink(associatedJobProfilesList, jobProfileName);
+  },
+
   waitLoading: () => {
     cy.wait(2000);
   },

@@ -31,12 +31,12 @@ scripts/update_permission_names/permissions_backups/*
 parallelWorkers.json
 cypress/e2e/failed.cy.js
 scripts/report-portal/team-responsible-ones/team-responsible-ones.js
+scripts/report-portal/team-emails/team-emails.js
 environments.js
 
 .opencode
 .codemie
 cypress.local.js
-
 .agents/*
 skills-lock.json
 .local/*
