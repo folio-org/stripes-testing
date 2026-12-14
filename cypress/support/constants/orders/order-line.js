@@ -181,6 +181,7 @@ export const POLINE_DETAILS_FIELDS = {
   LOCATION_NAME: 'Name (code)',
   MATERIAL_TYPE: 'Material type',
   PHYSICAL_UNIT_PRICE: 'Physical unit price',
+  UNIT_PRICE: 'Unit price',
   QUANTITY: 'Quantity',
   QUANTITY_PHYSICAL: 'Quantity physical',
   RECEIPT_DATE: 'Receipt date',
