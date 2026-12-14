@@ -11,7 +11,6 @@ import {
 
 export default class ExistingNoteEdit {
   static #rootCss = 'section[id=noteForm]';
-  static #nameCss = `${this.#rootCss} input[name=title]`;
   static #detailsCss = `${this.#rootCss} div[class*=contenteditable]>p`;
 
   static #noteTypeSelect = Select('Note type');

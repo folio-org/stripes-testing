@@ -3,6 +3,8 @@
 
 /**
  * fix-param-mismatches.js
+ * 
+ * USED FOR FRAGMENT_REGISTRY MAINTENANCE ONLY (./doc/fragments) — NOT PART OF NORMAL TESTING!!!
  *
  * Applies targeted signature fixes to detail files based on the audit JSON.
  * Categories handled:
@@ -20,8 +22,8 @@
 const fs   = require('fs');
 const path = require('path');
 
-const ROOT         = path.join(__dirname, '..');
-const RESULTS_PATH = path.join(ROOT, 'doc', 'fragments', 'audit-results-v2.json');
+const ROOT         = path.join(__dirname, '..', '..');
+const RESULTS_PATH = path.join(ROOT, 'doc', 'fragments', 'audit-results.json');
 
 const DRY_RUN = !process.argv.includes('--apply');
 if (DRY_RUN) console.log('DRY RUN — pass --apply to write\n');
@@ -67,7 +69,7 @@ for (const r of data.results) {
 function replaceSig(text, name, newSig) {
   // Build a regex that matches name( ... ) with any content between parens
   // We escape the name and match balanced-ish parens (single-line, non-greedy)
-  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
   // Pattern: optional backtick, then name(anything up to balanced close paren)
   // We use a simple approach: find `name(` then find the matching `)`

@@ -3,6 +3,8 @@
 
 /**
  * Fragment Registry Audit v2
+ * 
+ * USED FOR FRAGMENT_REGISTRY MAINTENANCE ONLY (./doc/fragments) — NOT PART OF NORMAL TESTING!!!
  *
  * Improvements over v1:
  *  - Structure-aware source parser: only surfaces methods that sit directly
@@ -18,7 +20,7 @@
 const fs   = require('fs');
 const path = require('path');
 
-const ROOT          = path.join(__dirname, '..');
+const ROOT          = path.join(__dirname, '..', '..');
 const REGISTRY_PATH = path.join(ROOT, 'doc', 'fragments', 'FRAGMENT_REGISTRY.md');
 const DETAILS_DIR   = path.join(ROOT, 'doc', 'fragments', 'details');
 const FRAGMENTS_DIR = path.join(ROOT, 'cypress', 'support', 'fragments');
@@ -191,7 +193,7 @@ function tryExtractMethodLine(trimmed, context) {
 
   // 1. Shorthand async/sync method: [async] name(params) {
   //    No colon before the parens.
-  m = trimmed.match(/^(?:async\s+)?(\w+)\s*\(([^)]*)\)\s*[\{,]?/);
+  m = trimmed.match(/^(?:async\s+)?(\w+)\s*\(([^)]*)\)\s*[{,]?/);
   if (m && !SKIP_NAMES.has(m[1])) {
     // Reject if there's a colon immediately before the paren group
     // (that would be a property: (params) => pattern handled below)
@@ -674,7 +676,7 @@ const output = {
   results,
 };
 
-const jsonPath = path.join(ROOT, 'doc', 'fragments', 'audit-results-v2.json');
+const jsonPath = path.join(ROOT, 'doc', 'fragments', 'audit-results.json');
 fs.writeFileSync(jsonPath, JSON.stringify(output), 'utf8');
 
 const bytes = fs.statSync(jsonPath).size;

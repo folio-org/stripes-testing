@@ -48,3 +48,4 @@ cypress/e2e/_manual-run/
 
 CLAUDE.local.md
 .claude/settings.local.json
+doc/fragments/audit-results.json

@@ -3,6 +3,8 @@
 
 /**
  * add-missing-to-detail.js
+ * 
+ * USED FOR FRAGMENT_REGISTRY MAINTENANCE ONLY (./doc/fragments) — NOT PART OF NORMAL TESTING!!!
  *
  * For each fragment detail file that has confirmed-public methods missing,
  * appends those methods at the end of the existing Functions: section.
@@ -20,8 +22,8 @@
 const fs   = require('fs');
 const path = require('path');
 
-const ROOT        = path.join(__dirname, '..');
-const RESULTS_PATH = path.join(ROOT, 'doc', 'fragments', 'audit-results-v2.json');
+const ROOT        = path.join(__dirname, '..', '..');
+const RESULTS_PATH = path.join(ROOT, 'doc', 'fragments', 'audit-results.json');
 
 const args     = process.argv.slice(2);
 const DRY_RUN  = !args.includes('--apply');
@@ -157,10 +159,10 @@ for (const r of targets) {
     const listItems = inlineToListItems(lines[fnLineIdx]);
     // Names already covered by the converted list items
     const convertedNames = new Set(
-      listItems.map(li => { const m = li.match(/^-\s+`?(\w+)\s*[\(\s]/); return m ? m[1] : null; }).filter(Boolean)
+      listItems.map(li => { const m = li.match(/^-\s+`?(\w+)\s*[(\s]/); return m ? m[1] : null; }).filter(Boolean)
     );
     const newEntriesFiltered = newEntries.filter(e => {
-      const m = e.match(/^-\s+`?(\w+)\s*[\(\s]/);
+      const m = e.match(/^-\s+`?(\w+)\s*[(\s]/);
       return m ? !convertedNames.has(m[1]) : true;
     });
 
