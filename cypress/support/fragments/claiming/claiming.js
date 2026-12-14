@@ -14,14 +14,21 @@ import {
   TextArea,
 } from '../../../../interactors';
 import {
+  CLAIMING_ACTIONS_MENU_LABELS,
+  CLAIMING_FILTER_LABELS,
+  CLAIMING_FILTER_SECTION_IDS,
+  CLAIMING_MODAL_TITLES,
   COMMON_BUTTON_LABELS,
   ORDER_LINE_FILTER_LABELS,
+  ORGANIZATION_LOOKUP_LABELS,
+  RECEIVING_PIECE_FORM_ACTIONS_LABELS,
   RESULTS_PANE_NOT_FOUND_MESSAGE,
 } from '../../constants';
 import DateTools from '../../utils/dateTools';
 import FiltersPaneHelper from '../filtersPane';
 import MultiColumnListHelper from '../multiColumnList';
 import SelectLocationModal from '../orders/modals/selectLocationModal';
+import SelectOrganizationModal from '../orders/modals/selectOrganizationModal';
 
 const LOCATIONS_LOOKUP_TRIGGER = 'Location look-up';
 
@@ -30,6 +37,7 @@ const filtersPane = Pane({ id: 'claiming-filters-pane' });
 const actionsButton = Button('Actions');
 const claimingList = MultiColumnList({ id: 'claiming-list' });
 const sendClaimModal = Modal(including('Send claim'));
+const unreceivableModal = Modal(including(CLAIMING_MODAL_TITLES.MARK_UNRECEIVABLE));
 const delayClaimModal = Modal(including('Delay claim'));
 const delayToField = delayClaimModal.find(Datepicker());
 const searchField = SearchField();
@@ -187,6 +195,49 @@ export default {
     cy.do(filtersPane.find(Button(LOCATIONS_LOOKUP_TRIGGER)).click());
     SelectLocationModal.waitLoading();
     SelectLocationModal.selectMultipleLocations(locationNames);
+  },
+
+  /* Claiming piece actions and Vendor filter look-up */
+  clickUnreceivableOption() {
+    cy.do(Button(RECEIVING_PIECE_FORM_ACTIONS_LABELS.UNRECEIVABLE).click());
+  },
+
+  clickSaveAndCloseInUnreceivableModal() {
+    cy.do(unreceivableModal.find(saveAndCloseButton).click());
+    cy.expect(unreceivableModal.absent());
+  },
+
+  clickGroupByOrganizationOption() {
+    cy.do(Button(CLAIMING_ACTIONS_MENU_LABELS.GROUP_BY_ORGANIZATION).click());
+  },
+
+  assertRowsChecked(checkedRowIndexes = [], totalRows = 0) {
+    Array.from({ length: totalRows }, (_, rowIndex) => rowIndex).forEach((rowIndex) => {
+      cy.expect(
+        claimingList
+          .find(MultiColumnListRow({ index: rowIndex }))
+          .find(Checkbox())
+          .has({ checked: checkedRowIndexes.includes(rowIndex) }),
+      );
+    });
+  },
+
+  clickVendorLookUp() {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, CLAIMING_FILTER_LABELS.VENDOR);
+    // Trigger of the Vendor filter plugin (stripes-acq-components PluggableOrganizationFilter)
+    cy.get(`section[id="${CLAIMING_FILTER_SECTION_IDS.VENDOR}"]`)
+      .contains('button', ORGANIZATION_LOOKUP_LABELS.LOOK_UP_BUTTON)
+      .scrollIntoView()
+      .click();
+  },
+
+  searchOrganizationInLookUp(organizationName) {
+    SelectOrganizationModal.fillSearchField(organizationName);
+    SelectOrganizationModal.clickSearch();
+  },
+
+  verifyOrganizationNotInLookUpResults(organizationName) {
+    SelectOrganizationModal.verifyNoResultsFound(organizationName, organizationName);
   },
 
   /* Assertions */
