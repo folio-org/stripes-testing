@@ -127,7 +127,8 @@ When asking, show a compact plan: tags, file path, preconditions → API calls, 
 - `after('Delete test data', …)`: `cy.getAdminToken()` (ECS: `cy.resetTenant()` first), then delete everything created, newest first, user included. Never delete default records: service points, locations, material/loan types and institutions you didn't create.
 - Names: `AT_C######_<Thing>_${getRandomPostfix()}`. Use lowercase for usernames, tags and codes, and respect field length limits (conventions.md § Test data).
 - Per TestRail step: `// Step N: <step text, shortened>`, then the action, then the assertions for that step's expected result. Keep TestRail's numbering. A step you can't automate as written still gets its comment with the reason, plus whatever substitute you agreed on.
-- If a needed method is missing, add it to the right fragment (`export default { … }`, naming in conventions.md), reusing that file's existing interactor constants. Then add one line to `doc/fragments/details/<name>.md` under `Functions:`. Never duplicate a method that exists under another name.
+- If a needed method is missing, add it to the right fragment (`export default { … }`, naming in conventions.md), reusing that file's existing interactor constants. Never duplicate a method that exists under another name.
+- Keep the docs in step with every fragment change. Method added, changed, renamed or removed: update its line under `Functions:` in `doc/fragments/details/<name>.md`. Fragment file added, renamed or removed, or its purpose changed: also create, move or delete the detail file and update its line in `doc/fragments/FRAGMENT_REGISTRY.md`.
 - Don't add `cy.wait(<ms>)` unless nothing else can synchronise; if you must, add a comment saying why. No `.only`, `cy.pause()` or `console.log`.
 
 **Batch of similar cases:** write and check the first (most representative) case fully. Then derive the siblings from it, changing only what differs: data, the option under test, expected values, title and tags. Keep each sibling's own TestRail step text, and re-read each case, because "similar" cases often differ in one step.
@@ -167,4 +168,5 @@ End with a short list of follow-ups the user may want (set TestRail Execution Ty
 - [ ] permissions use `.gui`; capabilities only where the case is Eureka-specific
 - [ ] one `// Step N:` block per TestRail step, with the expected result asserted
 - [ ] no raw selector where a fragment or interactor exists; no new `cy.wait(<ms>)` without a reason; no `.only` / `cy.pause()`
+- [ ] every changed fragment has matching docs (detail file; registry line for added, renamed or removed files)
 - [ ] `check-spec.js`, prettier and stripes-lint clean; `git status --short` shows only intended files

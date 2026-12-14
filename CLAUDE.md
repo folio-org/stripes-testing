@@ -431,7 +431,7 @@ after('Delete role, users', () => { cy.getAdminToken(); cy.deleteAuthorizationRo
 | Currents | `currents.config.js` + `cloudPlugin` in config | needs `cypress-cloud run --record --parallel` (not invoked in repo) |
 | Grep | `registerCypressGrep()` (support) + plugin (config) | `--env grepTags=…` / `grep=…` |
 
-**`scripts/` (all manual `node scripts/<file>` unless noted):** TestRail/Jira tooling (`collect-failed-tests.js`, `grep-tests-from-test-run.js`, `calculate-test-passrate.js`, `generate.report.js`, `get-automated-tests.js`, `find-not-marked-automated.js`, `check-dev-ticket-tests.js`, `refine.test.results.js`, `copy-defect-results-to-run.js`, `update.testgroup.tags.js`), destructive TestRail ops (`reset-test-run.js`, `remove-not-applicable-tests.js`; both have an abort countdown), environment prep (`prepare.js`, `update_permission_names/updatePermissionNames.js`), `report-portal/*`, `helpers/*`. Credentials come from a gitignored `.env` (`TESTRAIL_API_USER`, `TESTRAIL_API_KEY`, `JIRA_API_KEY`, `TESTRAIL_RUN_ID`). The untracked `audit-fragment-registry*.js`, `add-missing-to-detail.js`, `fix-param-mismatches.js` maintain the fragment registry in `doc/fragments/` (see §6); they are not wired to any npm script or CI (`add-missing-to-detail.js` and `fix-param-mismatches.js` are dry-run unless `--apply` is passed).
+**`scripts/` (all manual `node scripts/<file>` unless noted):** TestRail/Jira tooling (`collect-failed-tests.js`, `grep-tests-from-test-run.js`, `calculate-test-passrate.js`, `generate.report.js`, `get-automated-tests.js`, `find-not-marked-automated.js`, `check-dev-ticket-tests.js`, `refine.test.results.js`, `copy-defect-results-to-run.js`, `update.testgroup.tags.js`), destructive TestRail ops (`reset-test-run.js`, `remove-not-applicable-tests.js`; both have an abort countdown), environment prep (`prepare.js`, `update_permission_names/updatePermissionNames.js`), `report-portal/*`, `helpers/*`. Credentials come from a gitignored `.env` (`TESTRAIL_API_USER`, `TESTRAIL_API_KEY`, `JIRA_API_KEY`, `TESTRAIL_RUN_ID`). `audit-fragment-registry*.js`, `add-missing-to-detail.js`, `fix-param-mismatches.js` maintain the fragment registry in `doc/fragments/` (see §6); they are not wired to any npm script or CI (`add-missing-to-detail.js` and `fix-param-mismatches.js` are dry-run unless `--apply` is passed).
 
 ---
 
@@ -441,7 +441,7 @@ after('Delete role, users', () => { cy.getAdminToken(); cy.deleteAuthorizationRo
 - Pre-commit: Husky runs `npx lint-staged`, which runs `prettier:fix` then `lint:fix` on staged `*.js`.
 - `oxlint.config.mts` and `oxfmt.config.mts` exist (both re-export `@folio/eslint-config-stripes` configs) but **no script, hook or workflow invokes oxlint/oxfmt**.
 - Nothing enforces tag count, title format, `AT_C…` naming or cleanup hooks; they are review conventions.
-- `stripes-lint` has `import/no-unresolved` off, so **a wrong relative import path passes lint** and only fails when Cypress bundles the spec. It doesn't flag `it.only`, and `no-unused-vars` / `no-dupe-keys` are only warnings, which exit 0 (use `npx stripes-lint --deny-warnings <file>` to make them fail). `node .claude/skills/generate-cypress-test/scripts/check-spec.js <files>` (local, untracked) checks imports, `.only`/`cy.pause`, title/tag shape and `after` cleanup.
+- `stripes-lint` has `import/no-unresolved` off, so **a wrong relative import path passes lint** and only fails when Cypress bundles the spec. It doesn't flag `it.only`, and `no-unused-vars` / `no-dupe-keys` are only warnings, which exit 0 (use `npx stripes-lint --deny-warnings <file>` to make them fail). `node .claude/skills/generate-cypress-test/scripts/check-spec.js <files>` checks imports, `.only`/`cy.pause`, title/tag shape and `after` cleanup.
 - On this Windows checkout (`core.autocrlf=true`) run Prettier with `--end-of-line auto`, or it flags every CRLF file.
 
 ---
@@ -500,9 +500,9 @@ after('Delete role, users', () => { cy.getAdminToken(); cy.deleteAuthorizationRo
 
 ---
 
-## 13. AI tooling (local, untracked)
+## 13. AI tooling
 
-None of this belongs in git: `.claude/`, `CLAUDE.md`, `.agents/`, `skills-lock.json`, `mcp.json`, `.playwright-mcp/` and `.codemie/` are gitignored, and `doc/fragments/` and the registry `scripts/audit-*` are untracked. Edits here don't need a PR. **`.mcp.json` is the exception: it is not gitignored, so never stage it** (add it to `.git/info/exclude`).
+`CLAUDE.md`, `.claude/skills/`, `.mcp.json` and `doc/fragments/` are committed and shared with the team, so change them through a PR like any other file. The repo is public: keep credentials and personal details out of them. **In `.mcp.json`, never write a key literally;** reference an environment variable, as the `atlassian` server does with `${ATLASSIAN_MCP_AUTH}`. `.claude/settings.local.json`, `.agents/`, `skills-lock.json`, `.playwright-mcp/` and `.codemie/` stay local and are gitignored.
 
 **Claude Code skill `generate-cypress-test`** (`.claude/skills/generate-cypress-test/`): TestRail case(s) → spec(s).
 - Arguments: case IDs (`C123456`, `123456` or a TestRail URL), `ref:<spec-or-fragment>` (pattern to follow), `jira:<KEY>`, `team:` / `group:` / `folder:` overrides, `ecs` / `eureka`, `run` (allow a Cypress run, confirmed first), `playwright` (allow live-UI inspection), `source` (check FOLIO source repos), `single-file` (bundle cases), and free-text notes.

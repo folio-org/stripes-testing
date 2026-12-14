@@ -16,7 +16,7 @@ If a server is missing, tell the user. The repo-root `mcp.json` (no leading dot)
 ```bash
 claude mcp add playwright -- npx @playwright/mcp@latest          # default scope = local (only this user, this repo)
 ```
-Servers that carry API keys (TestRail, Jira) must stay in **local or user scope**. `--scope project` writes `.mcp.json`, which this public repo does **not** gitignore.
+`--scope project` writes `.mcp.json`, which is committed to this public repo. Never put a literal API key there: reference an environment variable (`${NAME}`), or add the server in **local or user scope**.
 
 Tool schemas are often deferred: load them with `ToolSearch` (`select:mcp__testrail__getCase,mcp__testrail__getSection`) before the first call.
 
