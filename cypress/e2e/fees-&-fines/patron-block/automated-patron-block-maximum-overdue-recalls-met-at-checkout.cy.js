@@ -1,0 +1,216 @@
+import uuid from 'uuid';
+import {
+  CONDITION_AND_LIMIT_TYPES,
+  FULFILMENT_PREFERENCES,
+  REQUEST_LEVELS,
+  REQUEST_TYPES,
+} from '../../../support/constants';
+import { Permissions } from '../../../support/dictionary';
+import CheckOutActions from '../../../support/fragments/check-out-actions/check-out-actions';
+import Checkout from '../../../support/fragments/checkout/checkout';
+import CirculationRules from '../../../support/fragments/circulation/circulation-rules';
+import LoanPolicy from '../../../support/fragments/circulation/loan-policy';
+import RequestPolicy from '../../../support/fragments/circulation/request-policy';
+import InventoryInstances from '../../../support/fragments/inventory/inventoryInstances';
+import Requests from '../../../support/fragments/requests/requests';
+import Location from '../../../support/fragments/settings/tenant/locations/newLocation';
+import ServicePoints from '../../../support/fragments/settings/tenant/servicePoints/servicePoints';
+import Conditions from '../../../support/fragments/settings/users/conditions';
+import Limits from '../../../support/fragments/settings/users/limits';
+import PatronGroups from '../../../support/fragments/settings/users/patronGroups';
+import TopMenu from '../../../support/fragments/topMenu';
+import UserLoans from '../../../support/fragments/users/loans/userLoans';
+import UserEdit from '../../../support/fragments/users/userEdit';
+import Users from '../../../support/fragments/users/users';
+import UsersCard from '../../../support/fragments/users/usersCard';
+import getRandomPostfix from '../../../support/utils/stringTools';
+
+describe('Fees&Fines', () => {
+  describe('Automated Patron Blocks', () => {
+    const conditionName = CONDITION_AND_LIMIT_TYPES.MAX_OVERDUE_RECALLS;
+    const limit = 2;
+    const blockMessage = `AT_C11001_Max_overdue_recalls_${getRandomPostfix()}`;
+    const blockModalTitle = 'Patron blocked from borrowing';
+    const patronGroup = { name: `AT_C11001_Group_${getRandomPostfix()}` };
+    const loanPolicyBody = {
+      id: uuid(),
+      name: `AT_C11001_LoanPolicy_${getRandomPostfix()}`,
+      loanable: true,
+      loansPolicy: {
+        closedLibraryDueDateManagementId: 'CURRENT_DUE_DATE_TIME',
+        period: {
+          duration: 1,
+          intervalId: 'Minutes',
+        },
+        profileId: 'Rolling',
+      },
+      renewable: true,
+      renewalsPolicy: {
+        unlimited: true,
+        renewFromId: 'CURRENT_DUE_DATE',
+      },
+    };
+    const requestPolicyBody = {
+      id: uuid(),
+      name: `AT_C11001_RequestPolicy_${getRandomPostfix()}`,
+      requestTypes: [REQUEST_TYPES.RECALL],
+    };
+    const testData = {
+      requestIds: [],
+      servicePoint: ServicePoints.getDefaultServicePointWithPickUpLocation(),
+    };
+
+    before('Create test data', () => {
+      cy.getAdminToken();
+      ServicePoints.createViaApi(testData.servicePoint);
+      testData.defaultLocation = Location.getDefaultLocation(testData.servicePoint.id);
+      Location.createViaApi(testData.defaultLocation).then((location) => {
+        testData.location = location;
+      });
+      // The loan type is tied to a circulation rule that allows recalls
+      cy.createLoanType({ name: `AT_C11001_LoanType_${getRandomPostfix()}` }).then((loanType) => {
+        testData.loanTypeId = loanType.id;
+      });
+
+      cy.then(() => {
+        // Recalls block borrowing only when the number of overdue recalled items exceeds
+        // the limit, so the patron has limit + 1 overdue recalled loans
+        testData.folioInstances = InventoryInstances.generateFolioInstances({
+          count: limit + 1,
+          instanceTitlePrefix: `AT_C11001_Instance_${getRandomPostfix()}`,
+          itemsProperties: { permanentLoanType: { id: testData.loanTypeId } },
+        });
+        InventoryInstances.createFolioInstancesViaApi({
+          folioInstances: testData.folioInstances,
+          location: testData.location,
+        });
+        LoanPolicy.createViaApi(loanPolicyBody);
+        RequestPolicy.createViaApi(requestPolicyBody);
+        CirculationRules.addRuleViaApi(
+          { t: testData.loanTypeId },
+          { l: loanPolicyBody.id, r: requestPolicyBody.id },
+        ).then((newRule) => {
+          testData.addedRule = newRule;
+        });
+      });
+
+      PatronGroups.createViaApi(patronGroup.name).then((patronGroupId) => {
+        patronGroup.id = patronGroupId;
+
+        cy.createTempUser([], patronGroup.name).then((patronProperties) => {
+          testData.patron = patronProperties;
+          UserEdit.addServicePointViaApi(testData.servicePoint.id, testData.patron.userId);
+        });
+      });
+
+      // The user who places the recall requests
+      cy.createTempUser([]).then((userProperties) => {
+        testData.recallUser = userProperties;
+      });
+
+      cy.createTempUser([
+        Permissions.checkoutAll.gui,
+        Permissions.uiUsersView.gui,
+        Permissions.uiUsersPatronBlocks.gui,
+      ]).then((userProperties) => {
+        testData.staffUser = userProperties;
+        UserEdit.addServicePointViaApi(testData.servicePoint.id, testData.staffUser.userId);
+      });
+
+      cy.then(() => {
+        // Loans and recalls are created and made overdue before the condition and the limit,
+        // otherwise the API can refuse the checkouts and requests
+        testData.folioInstances.forEach((instance) => {
+          Checkout.checkoutItemViaApi({
+            itemBarcode: instance.barcodes[0],
+            servicePointId: testData.servicePoint.id,
+            userBarcode: testData.patron.barcode,
+          });
+          Requests.createNewRequestViaApi({
+            fulfillmentPreference: FULFILMENT_PREFERENCES.HOLD_SHELF,
+            holdingsRecordId: instance.holdings[0].id,
+            instanceId: instance.instanceId,
+            item: { barcode: instance.barcodes[0] },
+            itemId: instance.items[0].id,
+            pickupServicePointId: testData.servicePoint.id,
+            requestDate: new Date(),
+            requestExpirationDate: new Date(new Date().getTime() + 86400000),
+            requestLevel: REQUEST_LEVELS.ITEM,
+            requestType: REQUEST_TYPES.RECALL,
+            requesterId: testData.recallUser.userId,
+          }).then((request) => {
+            testData.requestIds.push(request.body.id);
+          });
+        });
+        // The recall changes the due date, so it is moved back only after the recalls exist
+        UserLoans.changeDueDateForAllOpenPatronLoans(testData.patron.userId, -1);
+        Conditions.getConditionsViaApi().then((conditions) => {
+          const condition = conditions.find(({ name }) => name === conditionName);
+          Conditions.updateViaApi({
+            ...condition,
+            blockBorrowing: true,
+            blockRenewals: true,
+            blockRequests: true,
+            message: blockMessage,
+          });
+          Limits.createViaApi(patronGroup.id, condition.id, limit);
+        });
+        Users.waitForAutomatedPatronBlocksForUser(testData.patron.userId, 4 * 60);
+        cy.login(testData.staffUser.username, testData.staffUser.password, {
+          path: TopMenu.checkOutPath,
+          waiter: Checkout.waitLoading,
+        });
+      });
+    });
+
+    after('Delete test data', () => {
+      cy.getAdminToken();
+      testData.requestIds.forEach((requestId) => {
+        Requests.deleteRequestViaApi(requestId);
+      });
+      testData.folioInstances.forEach((instance) => {
+        InventoryInstances.deleteInstanceViaApi({
+          instance,
+          servicePoint: testData.servicePoint,
+          shouldCheckIn: true,
+        });
+      });
+      Conditions.resetConditionViaApi(conditionName);
+      CirculationRules.deleteRuleViaApi(testData.addedRule);
+      cy.deleteLoanPolicy(loanPolicyBody.id);
+      RequestPolicy.deleteViaApi(requestPolicyBody.id);
+      cy.deleteLoanType(testData.loanTypeId);
+      UserEdit.changeServicePointPreferenceViaApi(testData.patron.userId, [
+        testData.servicePoint.id,
+      ]);
+      UserEdit.changeServicePointPreferenceViaApi(testData.staffUser.userId, [
+        testData.servicePoint.id,
+      ]);
+      Users.deleteViaApi(testData.patron.userId);
+      Users.deleteViaApi(testData.recallUser.userId);
+      Users.deleteViaApi(testData.staffUser.userId);
+      PatronGroups.deleteViaApi(patronGroup.id);
+      ServicePoints.deleteViaApi(testData.servicePoint.id);
+      Location.deleteInstitutionCampusLibraryLocationViaApi(
+        testData.defaultLocation.institutionId,
+        testData.defaultLocation.campusId,
+        testData.defaultLocation.libraryId,
+        testData.defaultLocation.id,
+      );
+    });
+
+    it(
+      'C11001 Verify behavior when automated patron block "Maximum number of overdue recalls" met for patron at checkout (vega)',
+      { tags: ['extendedPath', 'vega', 'C11001', 'nonParallel'] },
+      () => {
+        // Step 1: Open Check out and scan the barcode of the patron who has too many overdue recalls
+        CheckOutActions.checkOutUser(testData.patron.barcode);
+        Checkout.verifyModal(blockModalTitle, blockMessage);
+
+        // Step 2: Click "View block details" - the automated block is listed on the patron's page
+        Checkout.viewBlockDetails();
+        UsersCard.verifyPatronBlockDescription(1, blockMessage);
+      },
+    );
+  });
+});
