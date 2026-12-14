@@ -1,5 +1,6 @@
 import { HTML, including, or } from '@interactors/html';
 import {
+  Accordion,
   Button,
   Modal,
   MultiColumnList,
@@ -58,6 +59,10 @@ export default {
 
   verifyInstanceSearchResultsEmpty() {
     cy.expect(resultsList.has({ rowCount: 0 }));
+  },
+
+  verifyAffiliationsDropdownAbsent() {
+    cy.expect(rootModal.find(Accordion(including('Affiliation'))).absent());
   },
 
   close() {
