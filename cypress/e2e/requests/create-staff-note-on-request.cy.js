@@ -1,11 +1,8 @@
-import {
-  FULFILMENT_PREFERENCES,
-  REQUEST_LEVELS,
-  REQUEST_TYPES,
-} from '../../support/constants';
+import { FULFILMENT_PREFERENCES, REQUEST_LEVELS, REQUEST_TYPES } from '../../support/constants';
 import { Permissions } from '../../support/dictionary';
 import InventoryInstances from '../../support/fragments/inventory/inventoryInstances';
 import NewNote from '../../support/fragments/notes/newNote';
+import Notes from '../../support/fragments/notes/notes';
 import NoteTypes from '../../support/fragments/settings/notes/noteTypes';
 import RequestDetail from '../../support/fragments/requests/requestDetail';
 import Requests from '../../support/fragments/requests/requests';
@@ -13,18 +10,21 @@ import ServicePoints from '../../support/fragments/settings/tenant/servicePoints
 import TopMenu from '../../support/fragments/topMenu';
 import UserEdit from '../../support/fragments/users/userEdit';
 import Users from '../../support/fragments/users/users';
-import { randomFourDigitNumber } from '../../support/utils/stringTools';
+import getRandomPostfix, { randomFourDigitNumber } from '../../support/utils/stringTools';
 
 describe('Requests', () => {
   let testUser;
   let requestId;
   let servicePoint;
   let noteTypeId;
-  const noteType = `NoteType ${randomFourDigitNumber()}`;
-  const noteTitle = `AT_C15179_Note_${randomFourDigitNumber()}`;
-  const noteDetails = `AT_C15179_Details_${randomFourDigitNumber()}`;
+  const noteType = `AT_C15179_NoteType_${randomFourDigitNumber()}`;
+  const noteTitle = `AT_C15179_Note_${getRandomPostfix()}`;
+  const noteDetails = `AT_C15179_Details_${getRandomPostfix()}`;
   const testData = {
-    folioInstances: InventoryInstances.generateFolioInstances({ count: 1 }),
+    folioInstances: InventoryInstances.generateFolioInstances({
+      count: 1,
+      instanceTitlePrefix: `AT_C15179_Instance_${getRandomPostfix()}`,
+    }),
   };
 
   before('Create test data', () => {
@@ -43,10 +43,9 @@ describe('Requests', () => {
         });
       })
       .then(() => {
-        NoteTypes.createNoteTypeViaApi({ name: noteType })
-          .then((note) => {
-            noteTypeId = note.id;
-          });
+        NoteTypes.createNoteTypeViaApi({ name: noteType }).then((note) => {
+          noteTypeId = note.id;
+        });
       })
       .then(() => {
         cy.createTempUser([
@@ -83,6 +82,10 @@ describe('Requests', () => {
 
   after('Delete test data', () => {
     cy.getAdminToken();
+    // The note is created through the UI, so look it up by title; it must go before its note type
+    Notes.getNotesViaApi({ query: `title=="${noteTitle}"`, limit: 10 }).then(({ body }) => {
+      body.notes.forEach(({ id }) => Notes.deleteViaApi(id, true));
+    });
     Requests.deleteRequestViaApi(requestId);
     Users.deleteViaApi(testUser.userId);
     NoteTypes.deleteNoteTypeViaApi(noteTypeId);
@@ -95,38 +98,39 @@ describe('Requests', () => {
     'C15179 Create Staff note on Request (vega)',
     { tags: ['extendedPath', 'vega', 'C15179'] },
     () => {
-      // #1 Find the request and open its details
+      // Step 1: Find the request and open its details
       Requests.findCreatedRequest(testData.folioInstances[0].barcodes[0]);
       Requests.selectFirstRequest(testData.folioInstances[0].instanceTitle);
       // Staff notes accordion is displayed at the bottom of the form (under Requester information)
       RequestDetail.waitLoading('title');
 
-      // #2 When Staff notes accordion is closed, count indicator is displayed showing the total number of notes
-      // accordion starts open by default; collapse it to verify the badge
-      //RequestDetail.expandStaffNotesSection();
-      RequestDetail.verifyStaffNotesSectionCount(0);
+      // Step 2: When Staff notes accordion is closed, count indicator is displayed showing the total number of notes
+      // The accordion is open by default, so close it explicitly to show the badge
+      RequestDetail.closeStaffNotesAccordion();
+      RequestDetail.verifyStaffNotesCountIndicator(0);
 
-      // #3 When Staff notes accordion is opened, New button and Assign/Unassign button are displayed
-      RequestDetail.expandStaffNotesSection();
+      // Step 3: When Staff notes accordion is opened, New button and Assign/Unassign button are displayed
+      RequestDetail.openStaffNotesAccordion();
       RequestDetail.verifyNewNoteButtonExists();
+      RequestDetail.verifyAssignUnassignButtonExists();
       RequestDetail.verifyNoNotesMessage();
 
-      // #4 When New button is clicked, the "New note" form opens with header "New staff note",
+      // Step 4: When New button is clicked, the "New note" form opens with header "New staff note",
       // Note type dropdown, Details text area, Cancel and Save & close buttons
       RequestDetail.clickNewNoteButton();
       NewNote.verifyNewNoteIsDisplayed();
 
-      // #5 Fill in the note form and save; form closes and user is returned to request record
+      // Step 5: Fill in the note form and save; form closes and user is returned to request record
       NewNote.chooseSelectTypeByTitle(noteType);
       NewNote.fill({ title: noteTitle, details: noteDetails });
       NewNote.save();
       RequestDetail.waitLoading('title');
 
-      // #6 Created note is displayed in the open Staff notes accordion with Date, Title, Type columns
-      RequestDetail.expandStaffNotesSection();
+      // Step 6: Created note is displayed in the open Staff notes accordion with Date, Title, Type columns
+      RequestDetail.openStaffNotesAccordion();
       RequestDetail.verifyNoteInList(noteTitle);
 
-      // #7 Notes that have been created are displayed in the open Notes accordion
+      // Step 7: Notes that have been created are displayed in the open Notes accordion
       RequestDetail.clickNoteInList(noteTitle);
     },
   );

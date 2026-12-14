@@ -94,7 +94,9 @@ describe('Fees&Fines', () => {
             blockRequests: true,
             message: blockMessage,
           });
-          Limits.createViaApi(patronGroup.id, condition.id, limit);
+          Limits.createViaApi(patronGroup.id, condition.id, limit).then((limitId) => {
+            testData.limitId = limitId;
+          });
         });
         Users.waitForAutomatedPatronBlocksForUser(testData.patron.userId, 4 * 60);
         cy.login(testData.staffUser.username, testData.staffUser.password, {
@@ -122,6 +124,7 @@ describe('Fees&Fines', () => {
       ]);
       Users.deleteViaApi(testData.patron.userId);
       Users.deleteViaApi(testData.staffUser.userId);
+      Limits.deleteViaApi(testData.limitId, true);
       PatronGroups.deleteViaApi(patronGroup.id);
       UsersOwners.deleteViaApi(testData.ownerId);
       ServicePoints.deleteViaApi(testData.servicePoint.id);

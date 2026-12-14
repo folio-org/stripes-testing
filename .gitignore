@@ -39,7 +39,7 @@ cypress.local.js
 
 .agents/*
 skills-lock.json
-.local/
+.local/*
 .playwright-cli
 .write-test
 
