@@ -77,8 +77,8 @@ export default {
       path: 'eholdings/titles',
       searchParams: {
         'filter[selected]': true,
-        searchfield: subject,
-        'filter[subject]': subject,
+        q: subject,
+        'q[field]': 'subject',
         'filter[custom]': false,
       },
       isDefaultSearchParamsRequired: false,
