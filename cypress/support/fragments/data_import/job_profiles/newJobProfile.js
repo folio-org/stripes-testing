@@ -448,6 +448,53 @@ export default {
       });
   },
 
+  // Separate matches (not nested into each other), each with its action under "If matched":
+  // matchesWithActions - [{ matchProfileId, actionProfileId }, ...], in the order of the job
+  createJobProfileWithLinkedSeparateMatchAndActionProfilesViaApi: (
+    profileName,
+    matchesWithActions,
+  ) => {
+    return cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'data-import-profiles/jobProfiles',
+        body: {
+          profile: {
+            name: profileName,
+            dataType: ACCEPTED_DATA_TYPE_NAMES.MARC,
+          },
+          addedRelations: matchesWithActions.flatMap(
+            ({ matchProfileId, actionProfileId }, index) => [
+              {
+                masterProfileId: null,
+                masterWrapperId: null,
+                masterProfileType: 'JOB_PROFILE',
+                detailProfileId: matchProfileId,
+                detailWrapperId: null,
+                detailProfileType: 'MATCH_PROFILE',
+                order: index,
+              },
+              {
+                masterProfileId: matchProfileId,
+                masterWrapperId: null,
+                masterProfileType: 'MATCH_PROFILE',
+                detailProfileId: actionProfileId,
+                detailWrapperId: null,
+                detailProfileType: 'ACTION_PROFILE',
+                order: 0,
+                reactTo: 'MATCH',
+              },
+            ],
+          ),
+          deletedRelations: [],
+        },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then((response) => {
+        return response.body.id;
+      });
+  },
+
   // Nested matches: matchProfileId1 -> for matches -> matchProfileId2 -> for matches -> action
   createJobProfileWithLinkedNestedMatchAndActionProfilesViaApi: (
     profileName,

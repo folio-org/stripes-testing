@@ -2455,6 +2455,58 @@ export default {
       });
   },
 
+  // Updates ONLY the Item's administrative notes (Add these to existing) - the same shape as
+  // createHoldingsMappingProfileForUpdateViaApi, with the Item paths (the default Item mapping
+  // fields are in mappingDetails.js)
+  createItemMappingProfileForUpdateViaApi: ({ name, adminNote }) => {
+    return cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'data-import-profiles/mappingProfiles',
+        body: {
+          profile: {
+            name,
+            incomingRecordType: 'MARC_BIBLIOGRAPHIC',
+            existingRecordType: 'ITEM',
+            description: '',
+            mappingDetails: {
+              name: 'item',
+              recordType: 'ITEM',
+              mappingFields: [
+                {
+                  name: 'administrativeNotes',
+                  enabled: true,
+                  path: 'item.administrativeNotes[]',
+                  value: '',
+                  subfields: [
+                    {
+                      order: 0,
+                      path: 'item.administrativeNotes[]',
+                      fields: [
+                        {
+                          name: 'administrativeNote',
+                          enabled: true,
+                          path: 'item.administrativeNotes[]',
+                          value: `"${adminNote}"`,
+                        },
+                      ],
+                    },
+                  ],
+                  repeatableFieldAction: 'EXTEND_EXISTING',
+                },
+              ],
+            },
+          },
+          addedRelations: [],
+          deletedRelations: [],
+        },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ response }) => {
+        return response;
+      });
+  },
+
   verifySectionOverrideProtectedFields() {
     cy.expect([
       Accordion({ id: 'mapping-profile-details' }).exists(),

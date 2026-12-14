@@ -178,6 +178,11 @@ export default {
     }
   },
 
+  // the "Changed" link of the card is in bold
+  verifyChangedLinkIsBold(index = 0) {
+    cy.expect(rootSection.find(Card({ index })).has({ innerHTML: including('<b>Changed</b>') }));
+  },
+
   checkChangeForCard(index, changeText, action, isShown = true) {
     const targetCard = rootSection.find(Card({ index }));
     const bullet = `${changeText} (${action})`;
@@ -267,6 +272,15 @@ export default {
     const content = [action, field, fromFull, toFull].join('');
 
     cy.expect(changesModal.find(MultiColumnListRow({ content })).exists());
+  },
+
+  // the table of the "Changed" modal is sorted by the "Action" column
+  checkActionInModalByRowIndex(rowIndex, action) {
+    cy.expect(
+      Modal(matching(changesModalHeaderDefaultRegexp))
+        .find(MultiColumnListCell({ row: rowIndex, columnIndex: 0 }))
+        .has({ content: action }),
+    );
   },
 
   checkChangesCountInModal(changesCount) {
