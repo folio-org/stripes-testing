@@ -227,6 +227,11 @@ export default {
     resource: 'UI-Consortia-Settings Settings NetworkOrdering',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiConsortiaSettingsSettingsNetworkOrderingEdit: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Consortia-Settings Settings NetworkOrdering',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
 
   // Data capability sets
   capabilities: {
@@ -727,6 +732,11 @@ export default {
   uiInventoryItemMove: {
     type: CAPABILITY_TYPES.PROCEDURAL,
     resource: 'UI-Inventory Item',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiInventoryHoldingsMove: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Inventory Holdings',
     action: CAPABILITY_ACTIONS.EXECUTE,
   },
   uiDataImport: {

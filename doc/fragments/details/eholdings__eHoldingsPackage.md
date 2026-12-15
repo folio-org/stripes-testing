@@ -1,0 +1,53 @@
+# `cypress/support/fragments/eholdings/eHoldingsPackage.js`
+
+Encapsulates the eHoldings package detail/edit view including titles sub-list, tags, notes, proxy, and custom labels.
+
+Exported functions:
+- `waitLoading(specialPackage)`
+- `verifySectionsToggle(sectionIds)`
+- `filterTitles(selectionStatus)`
+- `checkTitleRowsShown()`
+- `verifyHoldingStatus(expectedStatus)`
+- `updateCustomLabelInSettings(labelName, labelNumber)`
+- `setFullTextFinderForLabel(labelIndex)`
+- `checkEmptyTitlesList()`
+- `removeFromHoldings()`
+- `addTag(newTag)`
+- `closePackage()`
+- `verifyExistingTags(...expectedTags)`
+- `removeExistingTags()`
+- `verifyDeletedTags(...expectedTags)`
+- `addToHoldings()`
+- `editProxyActions()`
+- `getProxyValue()`
+- `proxy()`
+- `changeProxy()`
+- `fillToken(token)`
+- `verifyToken(token)`
+- `saveAndClose()`
+- `addNote()`
+- `clickAssignNoteButton()`
+- `verifySpecialNotesRow({ title, details, type })`
+- `selectTitleSearchOption(searchOption)`
+- `verifySelectedTitleSearchOption(searchOption)`
+- `searchTitles(searchValue, searchOption)`
+- `verifyTitleFound(title)`
+- `verifyTitlesSearchQuery(query)`
+- `toggleTitlesAccordion(isOpen)`
+- `verifyNotSelectedPackage()`
+- `verifySelectedPackage()`
+- `verifyTitlesAccordion()`
+- `verifyTitlesLoadingIndicator()`
+- `waitForTitlesState({ packageId, titleName, isHidden })`
+- `verifyButtonsDisabled()`
+- `verifyButtonsEnabled()`
+- `cancelChanges()`
+- `verifyUnsavedChangesModalExists()`
+- `verifyUnsavedChangesModalNotExists()`
+- `clickKeepEditing()`
+- `clickContinueWithoutSaving()`
+- `closeEditingWindow()`
+- `openTitle(titleName)`
+- `selectAccessStatusType(accessStatusTypeName)`
+- `verifyPackageSaveCallout()`
+- `waitForSelectionStatusViaApi(isSelected = true)` poll the package (id from the URL) via API until its selection status matches

@@ -411,6 +411,23 @@ export default {
   },
 
   /**
+   * Expands a filter accordion and clicks its look-up (plugin) button, e.g. "Organization look-up".
+   *
+   * @param {Interactor} filtersPane - Interactor scoped to the filters pane.
+   * @param {string} filterLabel - The visible label of the filter's accordion section element.
+   * @param {string} lookUpButtonLabel - The label of the look-up button inside the accordion.
+   *
+   * @example
+   * FiltersPane.clickFilterLookUpButton(claimingFiltersPane, 'Vendor', 'Organization look-up');
+   */
+  clickFilterLookUpButton(filtersPane, filterLabel, lookUpButtonLabel) {
+    this.expandFilterAccordion(filtersPane, filterLabel);
+    // The look-up trigger is rendered by a plugin and is not matched by the `Button` interactor,
+    // so it is located by its visible label (retried until it is rendered).
+    cy.contains('button, a', lookUpButtonLabel).click();
+  },
+
+  /**
    * Clicks the "Reset all" button in the filters pane to clear all applied filters.
    * By default, skips clicking if the button is already disabled (i.e., no filters are active).
    *

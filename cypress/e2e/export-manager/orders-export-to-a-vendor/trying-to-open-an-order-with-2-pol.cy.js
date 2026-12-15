@@ -114,6 +114,7 @@ describe('Export Manager', () => {
           'Purchase',
           location.name,
           `${organization.accounts[0].name} (${organization.accounts[0].accountNo})`,
+          { automaticExport: true },
         );
         Orders.backToPO();
         Orders.createPOLineViaActions();
@@ -122,6 +123,7 @@ describe('Export Manager', () => {
           'Purchase',
           location.name,
           `${organization.accounts[1].name} (${organization.accounts[1].accountNo})`,
+          { automaticExport: true },
         );
       });
 

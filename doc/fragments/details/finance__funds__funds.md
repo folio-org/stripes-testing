@@ -1,0 +1,181 @@
+# `cypress/support/fragments/finance/funds/funds.js`
+
+Comprehensive fragment for the Fund list/search page covering UI creation, budget management, transaction viewing, allocation/transfer actions, location assignment, tags, and full CRUD API commands.
+
+**Exported functions:**
+- `getDefaultFund()`
+- `waitLoading()`
+- `waitLoadingTransactions()`
+- `checkSearch()`
+- `checkInvoiceInTransactionList(indexnumber, type, amount, source)`
+- `waitForFundDetailsLoading()`
+- `clickCreateNewFundButton()`
+- `createFund(fund)`
+- `save()`
+- `fillInRequiredFields(fund)`
+- `newFund()`
+- `clickRestrictByLocationsCheckbox()`
+- `addLocationToFund(locationName)`
+- `openAddLocationModal()`
+- `clickActionsButtonInLocationsModal()`
+- `toggleColumnVisibilityInLocationsModal(columnName, shouldCheck)`
+- `verifyShowColumnsMenu()`
+- `checkUnassignedLocationFilter()`
+- `selectLocationByName(locationName)`
+- `verifyTotalSelectedLocations(count)`
+- `verifyLocationNotPresentInModal(locationName)`
+- `saveLocationsModal()`
+- `verifyLocationWithDeleteIcon(locationName)`
+- `varifyLocationSectionExist()`
+- `varifyLocationInSection(locationName)`
+- `varifyLocationIsAbsentInSection(locationName)`
+- `verifyCheckboxState(checkboxLabel, expectedState)`
+- `varifyLocationSectionAbsent()`
+- `varifyLocationRequiredError()`
+- `cancelCreatingFundWithTransfers(defaultFund, defaultLedger, firstFund, secondFund)`
+- `createFundForWarningMessage(fund)`
+- `addGroupToFund(group)`
+- `addTransferTo(fund)`
+- `addTransferFrom(fund)`
+- `checkAddGroupToFund(group)`
+- `checkWarningMessageFundCodeUsed()`
+- `checkAmountInputError(errorMessage)`
+- `checkCreatedFund(fundName)`
+- `tryToCreateFundWithoutMandatoryFields(fundName)`
+- `checkBudgetQuantity(quantityValue)`
+- `checkBudgetQuantity1(quantityValue1, quantityValue2)`
+- `checkZeroSearchResultsHeader()`
+- `deleteFundViaActions()`
+- `checkEmptyBudgetSection()`
+- `addBudget(allocatedQuantity)`
+- `addPlannedBudget(allocatedQuantity, fiscalYear)`
+- `addPlannedBudgetWithoutFY(allocatedQuantity)`
+- `viewTransactions()`
+- `viewTransactionsForCurrentBudget()`
+- `checkTransactionList(fundCode)`
+- `checkTransactionDetails(indexNumber, fiscalYear, amount, source, type, fund, status)`
+- `checkPaymentInTransactionDetails(indexNumber, fiscalYear, source, fund, amount)`
+- `assertHasTagWithInteractors(tag)`
+- `checkStatusInTransactionDetails(status)`
+- `checkExpendedInTransactionDetails(expended)`
+- `checkInitialEncumbranceDetails(initialEncumbrance)`
+- `checkAwaitingPaymentDetails(awaitingPayment)`
+- `findResultRowIndexByContent(content)`
+- `checkOrderInTransactionList(fundCode, amount)`
+- `selectTransactionInList(transactionType)`
+- `selectTransactionWithAmountInList(transactionType, amount)`
+- `verifyTransactionWithAmountExist(transactionType, amount)`
+- `checkNoTransactionOfType(transactionType)`
+- `chooseTransactionType(option)`
+- `increaseAllocation(ammount)`
+- `decreaseAllocation(ammount)`
+- `openIncreaseAllocationModal()`
+- `checkIncreaseAllocationModal()`
+- `cancelIncreaseAllocationModal()`
+- `openDecreaseAllocationModal()`
+- `cancelDecreaseAllocationModal()`
+- `transfer(toFund, fromFund)`
+- `moveSimpleAllocation(fromFund, toFund, amount)`
+- `moveAllocation({ fromFund, toFund, amount, isDisabledConfirm })`
+- `openMoveAllocationModal()`
+- `closeTransferModal()`
+- `fillAllocationFields({ toFund, fromFund, amount, isDisabledConfirm })`
+- `fillInAllAllocationFields(toFund, fromFund, amount)`
+- `checkCreatedBudget(fundCode, fiscalYear)`
+- `checkFundingInformation(amountInitialAllocation, amountIncreaseInAllocation, amountDecreaseInAllocation, amountTotalAllocated, amountNetTransfers, amountTotalFunding)`
+- `checkFinancialActivityAndOverages(amountEncumbered, amountAwaitingPayment, amountExpended, amountCredited, amountUnavailable)`
+- `openTransactions()`
+- `checkTransaction(rowNumber, transaction)`
+- `checkAbsentTransaction(transaction)`
+- `transferAmount(amount, fundFrom, fundTo)`
+- `deleteBudgetViaActions()`
+- `tryToDeleteBudgetWithTransaction()`
+- `checkDeletedBudget(budgetSectionId)`
+- `resetFundFilters()`
+- `resetTransactionFilters()`
+- `closeFundDetails()`
+- `selectStatusInSearch(fundStatus)`
+- `checkFundFilters(ledgerName, fundType, fundStatus, aUnits, tags, groupName, fundName)`
+- `createFundViaUI(fund)`
+- `openBudgetDetails(fundCode, fiscalYear)`
+- `checkBudgetDetails(records)`
+- `selectBudgetDetails(rowNumber)`
+- `checkBudgetStatus(status)`
+- `checkFundStatus(status)`
+- `closeBudgetDetails()`
+- `selectPreviousBudgetDetails(rowNumber)`
+- `selectPreviousBudgetDetailsByFY(fund, fiscalYear)`
+- `selectPlannedBudgetDetails(rowNumber)`
+- `checkIsBudgetDeleted(rowNumber)`
+- `editBudget()`
+- `editFund()`
+- `selectFundType(typeName)`
+- `verifyFundType(expectedType)`
+- `removeLocation(locationName)`
+- `changeStatusOfBudget(statusName, fund, fiscalYear)`
+- `verifyFundIsSaved()`
+- `addExpensesClass(firstExpenseClassName)`
+- `addTwoExpensesClass(firstExpenseClassName, secondExpenseClassName)`
+- `changeStatusOfExpClass(rowNumber, statusName)`
+- `changeStatusOfExpClassByName(expenseClassName, statusName)`
+- `deleteExpensesClass()`
+- `deleteAllExpenseClasses()`
+- `getFundsViaApi(searchParams)`
+- `createViaApi(fundProperties, groupIds)`
+- `updateFundViaApi(fundProperties, groupIds)`
+- `deleteFundViaApi(fundId, failOnStatusCode)`
+- `deleteFundsByLedgerIdViaApi(ledgerId, failOnStatusCode)`
+- `createFundWithAU(fund, ledger, AUName)`
+- `selectTransaction(indexRowNumber)`
+- `checkEncumbrance(orderNumber)`
+- `checkPendingPayment(invoiceNumber)`
+- `checkCancelPendingPayment(invoiceNumber)`
+- `clickOnFundsTab()`
+- `searchByName(name)`
+- `selectFund(FundName)`
+- `closeMenu()`
+- `closePaneHeader()`
+- `closeTransactionDetails()`
+- `closeTransactionApp(fund, fiscalYear)`
+- `closeBudgetTransactionApp(budget)`
+- `clickInfoInTransactionDetails()`
+- `addAUToFund(AUName)`
+- `verifyAcqUnitSelectionDisabled(isDisabled)`
+- `verifyAcqUnitSelected(auName)`
+- `verifyDetailsInTransaction(fiscalYear, amount, source, type, fund)`
+- `verifyDetailsInTransactionFundTo(fiscalYear, amount, source, type, fund)`
+- `cancelUnreleaseEncumbrance()`
+- `unreleaseEncumbranceButtonAbsent()`
+- `unreleaseEncumbrance()`
+- `varifyCanNotCreatePlannedBudget()`
+- `verifyFundLinkNameExists(FundName)`
+- `openSource(linkName)`
+- `clickOnFiscalYearTab()`
+- `clickOnGroupTab()`
+- `clickOnLedgerTab()`
+- `checkNegativeAvailableAmountModal(budgetName)`
+- `clickConfirmInNegativeAvailableAmountModal()`
+- `assertAllocationToolsSubmenuAbsent()`
+- `selectTransactionInListByIndex(transactionType, index)`
+- `checkTransactionCount(transactionType, expectedCount)`
+- `clickTransactionAmountColumn()`
+- `verifyTransactionsSortedByAmount(ascending)`
+- `openActionsMenu()`
+- `verifyTransactionsTableDisplayed()`
+- `clickUnassignAllLocationsButton()`
+- `verifyUnassignAllLocationsModal()`
+- `selectActionInUnassignAllLocationsModal(action)`
+- `verifyNoLocationsFound()`
+- `verifyUnassignAllLocationsButtonState(shouldBeDisabled)`
+- `cancelEditingFund()`
+- `verifyAreYouSureModal()`
+- `closeWithoutSaving()`
+- `openTagsPane()`
+- `verifyTagsCount(count)`
+- `verifyTagsPaneElements(count, tags)`
+- `addNewTag(tagName)`
+- `selectExistingTag(tagName)`
+- `closeTagsPane()`
+- `verifySelectLocationsModalFilterAccordions()`
+- `verifySelectLocationsModalColumns()`
+- `verifySelectLocationsModalButtons()`

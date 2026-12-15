@@ -4,6 +4,7 @@ import {
   Checkbox,
   DropdownMenu,
   Modal,
+  MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
   Pane,
@@ -14,9 +15,17 @@ import {
   Badge,
 } from '../../../../../interactors';
 import InteractorsTools from '../../../utils/interactorsTools';
+import { pluralize } from '../../../utils/stringTools';
 import ItemRecordView from '../item/itemRecordView';
 
-const confirmMoveButton = Modal('Confirm move').find(Button('Continue'));
+const confirmMoveModal = Modal('Confirm move');
+const confirmMoveButton = confirmMoveModal.find(Button('Continue'));
+const cancelMoveButton = confirmMoveModal.find(Button('Cancel'));
+const purchaseOrderLineWarningText =
+  'This holdings is linked to a purchase order line. Moving this holdings to a new instance will move any other holdings and items that are linked to this purchase order line to the new instance as well. The purchase order line will also be linked to the new instance. Do you want to continue?';
+const purchaseOrderLineWarning = confirmMoveModal.find(
+  HTML(including('This holdings is linked to a purchase order line')),
+);
 export const inventoryInstancesMovementPaneFrom = Section({ id: 'movement-from-instance-details' });
 export const inventoryInstancesMovementPaneTo = Section({ id: 'movement-to-instance-details' });
 
@@ -130,11 +139,47 @@ export default {
   },
 
   verifyConfirmMovePopupDisplayed() {
-    cy.expect(Modal('Confirm move').exists());
-    cy.expect(
-      Modal('Confirm move')
-        .find(HTML(including('This holdings is linked to a purchase order line')))
-        .exists(),
+    cy.expect([
+      confirmMoveModal.exists(),
+      confirmMoveModal.find(HTML(including(purchaseOrderLineWarningText))).exists(),
+      cancelMoveButton.has({ disabled: false }),
+      confirmMoveButton.has({ disabled: false }),
+    ]);
+  },
+
+  // The holding accordions in the popup are collapsed by default, so the method expands the one checked.
+  // items: [{ barcode (optional), status }] - number of rows and the cells of each item are checked
+  verifyConfirmMovePopupHoldingItems(holdingName, items = []) {
+    const holdingAccordion = confirmMoveModal.find(
+      Accordion({ label: including(`Holdings: ${holdingName}`) }),
     );
+
+    cy.do(holdingAccordion.clickHeader());
+    cy.expect([
+      holdingAccordion.has({ open: true }),
+      holdingAccordion.find(MultiColumnList()).has({ rowCount: items.length }),
+    ]);
+    items.forEach(({ barcode, status }) => {
+      cy.expect(
+        holdingAccordion.find(MultiColumnListCell({ content: including(status) })).exists(),
+      );
+      if (barcode) {
+        cy.expect(
+          holdingAccordion.find(MultiColumnListCell({ content: including(barcode) })).exists(),
+        );
+      }
+    });
+  },
+
+  verifyConfirmMovePopupContent(holdingsCount, instanceTitle) {
+    const message = `${holdingsCount} ${pluralize(holdingsCount, 'holding')} will be moved to ${instanceTitle}`;
+
+    cy.expect([
+      confirmMoveModal.exists(),
+      confirmMoveModal.find(HTML(message)).exists(),
+      purchaseOrderLineWarning.absent(),
+      cancelMoveButton.has({ disabled: false }),
+      confirmMoveButton.has({ disabled: false }),
+    ]);
   },
 };

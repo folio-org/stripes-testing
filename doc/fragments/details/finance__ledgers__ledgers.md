@@ -1,0 +1,104 @@
+# `cypress/support/fragments/finance/ledgers/ledgers.js`
+
+Comprehensive fragment for the Ledger list/search page, covering UI creation, rollover execution (many variant methods), CSV export verification, API CRUD, and rollover log assertions.
+
+**Exported functions:**
+- `getDefaultLedger()`
+- `waitForLedgerDetailsLoading()`
+- `clickOnFiscalYearTab()`
+- `clickOnGroupTab()`
+- `clickOnFundTab()`
+- `rollover()`
+- `exportBudgetInformation()`
+- `closeRolloverInfo()`
+- `closeOpenedPage()`
+- `selectFirstCheckBox(fiscalYear)`
+- `selectFundInLedger(fund)`
+- `fillInRolloverInfo(fiscalYear)`
+- `fillInClearRolloverInfo(fiscalYear)`
+- `fillInCommonRolloverInfo(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInRolloverInfoBasedOnRolloverEncumbrances(fiscalYear, rolloverBudgetValue)`
+- `fillInRolloverInfoForAllExpendedEncumbrances(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInCommonRolloverInfoWithCloseAllBudgets(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInCommonRolloverInfoWithoutCheckboxOneTimeOrders(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInCommonRolloverInfoWithoutAllocation(fiscalYear, rolloverBudgetValue, rolloverValueAs, returnId, isTestRollover)`
+- `fillInCommonRolloverInfoWithoutCheckboxOngoingEncumbrances(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInCommonRolloverInfoWithoutCheckboxOngoingEncumbrancesLimits(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `continueRollover()`
+- `clickRollover()`
+- `clickonViewledgerDetails()`
+- `resetAll()`
+- `clearFilter(filterLabel)`
+- `clearStatusFilter()`
+- `fillInRolloverForCashBalance(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInRolloverForCashBalanceWithoutAllocations(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `selectFund()`
+- `selectSecondFund()`
+- `fillInRolloverForCashBalanceWithNotActiveAllocation(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInTestRolloverInfoCashBalance(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInTestRolloverInfoOnlyTransferCashBalance(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInTestRolloverInfoForOngoingOrdersWithoutAllocations(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInTestRolloverInfoForOngoingOrdersWithAllocations(fiscalYear, rolloverBudgetValue, rolloverValueAs, basedOn)`
+- `fillInRolloverInfoForOngoingOrdersWithoutAllocations(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInRolloverInfoForOngoingOrdersWithAllocations(fiscalYear, rolloverBudgetValue, rolloverValueAs, basedOn)`
+- `checkZeroSearchResultsHeader()`
+- `checkCreatedLedgerName(ledger)`
+- `createDefaultLedger(defaultLedger)`
+- `createLedgerWithAcquisitionUnit(ledger, acquisitionUnitName)`
+- `createLedgerWithAcquisitionUnitAndCaptureId(ledger, acquisitionUnitName)`
+- `resetFilters()`
+- `tryToCreateLedgerWithoutMandatoryFields(ledgerName)`
+- `deleteLedgerViaActions()`
+- `searchByStatusUnitsAndName(status, acquisitionUnitsName, ledgerName)`
+- `selectStatusInSearch(ledgerStatus)`
+- `createViaApi(ledgersProperties)`
+- `deleteLedgerViaApi(ledgerId, failOnStatusCode)`
+- `selectLedger(ledgerName)`
+- `selectLedgerAfterRollover(ledgerName)`
+- `rolloverLogs()`
+- `checkFinancialSummeryQuality(quantityValue1, quantityValue2)`
+- `exportRollover(dataFile)`
+- `exportRolloverError(dataFile)`
+- `checkRolloverLogs(dataFile)`
+- `checkDownloadedFile(fileName, fund, secondFiscalYear, allowableEncumbrance, allowableExpenditure, initialAllocation, totalAllocation, totalFunding, cashBalance, available)`
+- `checkDownloadedFileWithAllTansactions(fileName, fund, secondFiscalYear, allowableEncumbrance, allowableExpenditure, initialAllocation, increase, decrease, totalAllocation, transfers, totalFunding, encumberedBudget, awaitingPaymentBudget, expendedBudget, unavailable, overEncumbered, overExpended, cashBalance, available)`
+- `checkDownloadedErrorFile({ fileName, ledgerRolloverId, errorType, failedAction, errorMessage, amount, fundId, fundCode, orderId, orderLineNumber, orderLineId })`
+- `checkRolloverErrorsCsvContent({ fileName, fundIds })`
+- `deleteDownloadedFile(fileName)`
+- `checkRolloverResultCsvContent({ fileName, funds })`
+- `fillInTestRolloverInfoCashBalanceWithNotActiveAllocation(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInRolloverData(fiscalYear, restrictEncumbrance, restrictExpenditures, needCloseBudgets, rolloverAllocation, rolloverAdjustAllocation, rolloverBudgetValue, rolloverValueAs, setAllowances, allowedEncumbrance, allowedExpenditure, ongoingEncumbrances, ongoingEncumbrancesBasedOn, ongoingEncumbrancesIncreaseBy, ongoingSubscriptionEncumbrances, ongoingSubscriptionEncumbrancesBasedOn, ongoingSubscriptionEncumbrancesIncreaseBy, oneTimeEncumbrances, oneTimeEncumbrancesBasedOn, oneTimeEncumbrancesIncreaseBy)`
+- `clickRolloverAfterFillinData()`
+- `fillInRolloverWithoutCheckboxCloseBudgetsOneTimeOrders(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInRolloverForOneTimeOrdersWithAllocation(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInRolloverForOneTimeOrdersWithAllocationRemaining(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInRolloverWithAllocation(fiscalYear, rolloverBudgetValue, rolloverValueAs)`
+- `fillInRolloverForOneTimeOrdersWithoutBudgets(fiscalYear)`
+- `fillInTestRolloverForOneTimeOrdersWithAllocation(fiscalYear, rolloverBudgetValue, rolloverValueAs, returnId)`
+- `fillInRolloverForOneTimeOrdersWithAllocationAndWithoutCloseBudgets(fiscalYear, rolloverBudgetValue, rolloverValueAs, restrictEncumbrance)`
+- `fillInTestRolloverForOneTimeOrdersWithAllocationAndWithoutCloseBudgets(fiscalYear, rolloverBudgetValue, rolloverValueAs, returnId)`
+- `fillInTestRolloverAndVarifyErrorForOneTimeOrdersWithAllocation(secondFiscalYear, rolloverBudgetValue, rolloverValueAs, ledger, firstFiscalYear)`
+- `prepareExportSettings(fiscalYear, exportExpenseclasses, ledger)`
+- `closeAllVisibleCallouts()`
+- `checkPreparationExportSettings()`
+- `checkColumnNamesInDownloadedLedgerExportFile(fileName)`
+- `checkColumnNamesInDownloadedLedgerExportFileForNone(fileName)`
+- `checkColumnNamesInDownloadedLedgerExportFileWithExpClasses(fileName)`
+- `checkColumnNamesInDownloadedLedgerAllocationWorksheet(fileName)`
+- `checkColumnContentInDownloadedLedgerExportFile(fileName, fileRow, fund, secondFiscalYear, allowableEncumbrance, allowableExpenditure, initialAllocation, increase, decrease, totalAllocation, transfers, totalFunding, encumberedBudget, awaitingPaymentBudget, expendedBudget, unavailable, overEncumbered, overExpended, cashBalance, available)`
+- `checkColumnContentInDownloadedLedgerExportFileForNone(fileName, fileRow, fund, fiscalYear, allowableEncumbrance, allowableExpenditure, initialAllocation, increase, decrease, totalAllocation, transfers, totalFunding, encumberedBudget, awaitingPaymentBudget, expendedBudget, unavailable, overEncumbered, overExpended, cashBalance, available)`
+- `checkColumnContentInDownloadedLedgerExportFileWithExpClasses(fileName, expClassName, fund, fiscalYear, allowableEncumbrance, allowableExpenditure, initialAllocation, increase, decrease, totalAllocation, transfers, totalFunding, encumberedBudget, awaitingPaymentBudget, expendedBudget, unavailable, overEncumbered, overExpended, cashBalance, available, expClassCode, expClassStatus, expClassEncumbered, expClassAwaitingPayment, expClassExpended)`
+- `checkColumnContentInDownloadedLedgerExportFileWithoutBudgets(fileName, fileRow, fund)`
+- `checkLedgerExportRowsCount(fileName, rowsCount)`
+- `checkLedgerExportRow(fileName, matcher, expected)`
+- `clean(v)`
+- `parseCsvLine(line)`
+- `clickRolloverErrorsCsv(ledgerName, fyCode)`
+- `waitLoading(ms)`
+- `fillSearchInput(value)`
+- `clickSearchButton()`
+- `searchByName(name)`
+- `verifyLedgerLinkExists(name)`
+- `checkColumnContentInDownloadedLedgerExport(fileName, expenseClassName, fund, budgetNameExpected, allowableEncumbrance, allowableExpenditure, initialAllocation, increase, decrease, totalAllocation, transfers, totalFunding, encumberedBudget, awaitingPaymentBudget, expendedBudget, unavailable, overEncumbered, overExpended, cashBalance, available)`
+- `checkNoResultsMessage(absenceMessage)`
+- `clickNewLedger()`
