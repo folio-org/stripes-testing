@@ -9,7 +9,7 @@ import {
   POL_CREATE_INVENTORY_SETTINGS,
 } from '../../support/constants';
 import Permissions from '../../support/dictionary/permissions';
-import { Claiming } from '../../support/fragments/claiming';
+import Claiming  from '../../support/fragments/claiming/claiming';
 import {
   FinanceHelper,
   FiscalYears,
