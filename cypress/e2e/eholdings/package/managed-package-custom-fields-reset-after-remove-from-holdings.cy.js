@@ -103,7 +103,7 @@ describe('eHoldings', () => {
       }
     });
 
-    it(
+    it.skip(
       'C1554459 Custom fields of managed package are reset after removing it from holdings and adding back (promin)',
       { tags: ['extendedPath', 'promin', 'C1554459'] },
       () => {

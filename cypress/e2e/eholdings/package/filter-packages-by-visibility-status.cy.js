@@ -1,4 +1,3 @@
-import { recurse } from 'cypress-recurse';
 import { EHOLDINGS_PACKAGE_CONTENT_TYPES } from '../../../support/constants/constants';
 import { Permissions } from '../../../support/dictionary';
 import {
@@ -8,7 +7,7 @@ import {
 } from '../../../support/fragments/eholdings';
 import {
   FILTER_STATUSES,
-  VISIBILITY_FILTER_OPTIONS,
+  SELECTION_STATUS_GROUPED_OPTIONS,
 } from '../../../support/fragments/eholdings/eholdingsConstants';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
@@ -17,6 +16,13 @@ import getRandomPostfix from '../../../support/utils/stringTools';
 describe('eHoldings', () => {
   describe('Packages', () => {
     const namePrefix = 'AT_C1563900';
+    const [
+      visibleSomewhere,
+      hiddenSomewhere,
+      hiddenInPublicationFinder,
+      hiddenInFullTextFinderResolver,
+      excludedFromMarcExport,
+    ] = SELECTION_STATUS_GROUPED_OPTIONS['Visibility status'];
     const postfix = getRandomPostfix();
     // Custom packages are always selected; visibility settings: true = checked (hidden/excluded)
     const packages = {
@@ -90,67 +96,49 @@ describe('eHoldings', () => {
         EHoldingsSearch.switchToPackages();
 
         // Step 1: "Visible somewhere" - selected packages with at least one setting unchecked
-        EHoldingsPackagesSearch.bySelectionStatus(VISIBILITY_FILTER_OPTIONS.VISIBLE_SOMEWHERE);
-        EHoldingsPackagesSearch.verifySelectionStatusSelected(
-          VISIBILITY_FILTER_OPTIONS.VISIBLE_SOMEWHERE,
-        );
+        EHoldingsPackagesSearch.bySelectionStatus(visibleSomewhere);
+        EHoldingsPackagesSearch.verifySelectionStatusSelected(visibleSomewhere);
         // the Selection status filter stays applied after the search
         EHoldingsPackagesSearch.byName(`${namePrefix}_*`);
-        EHoldingsPackagesSearch.verifySelectionStatusSelected(
-          VISIBILITY_FILTER_OPTIONS.VISIBLE_SOMEWHERE,
-        );
+        EHoldingsPackagesSearch.verifySelectionStatusSelected(visibleSomewhere);
         verifyResults({
           displayed: [packages.complete, packages.premier],
           notDisplayed: [packages.elite],
         });
 
         // Step 2: "Hidden somewhere" - selected packages with at least one setting checked
-        EHoldingsPackagesSearch.chooseSelectionStatusOption(
-          VISIBILITY_FILTER_OPTIONS.HIDDEN_SOMEWHERE,
-        );
-        EHoldingsPackagesSearch.verifySelectionStatusSelected(
-          VISIBILITY_FILTER_OPTIONS.HIDDEN_SOMEWHERE,
-        );
+        EHoldingsPackagesSearch.chooseSelectionStatusOption(hiddenSomewhere);
+        EHoldingsPackagesSearch.verifySelectionStatusSelected(hiddenSomewhere);
         verifyResults({
           displayed: [packages.elite, packages.premier],
           notDisplayed: [packages.complete],
         });
 
         // Step 3: "Hidden in Publication Finder" - "In Publication Finder" checked
-        EHoldingsPackagesSearch.chooseSelectionStatusOption(
-          VISIBILITY_FILTER_OPTIONS.HIDDEN_IN_PUBLICATION_FINDER,
-        );
-        EHoldingsPackagesSearch.verifySelectionStatusSelected(
-          VISIBILITY_FILTER_OPTIONS.HIDDEN_IN_PUBLICATION_FINDER,
-        );
+        EHoldingsPackagesSearch.chooseSelectionStatusOption(hiddenInPublicationFinder);
+        EHoldingsPackagesSearch.verifySelectionStatusSelected(hiddenInPublicationFinder);
         verifyResults({
           displayed: [packages.elite, packages.premier],
           notDisplayed: [packages.complete],
         });
 
         // Step 4: "Hidden in Full Text Finder Resolver" - "In Full Text Finder" checked
-        EHoldingsPackagesSearch.chooseSelectionStatusOption(
-          VISIBILITY_FILTER_OPTIONS.HIDDEN_IN_FULL_TEXT_FINDER_RESOLVER,
-        );
-        EHoldingsPackagesSearch.verifySelectionStatusSelected(
-          VISIBILITY_FILTER_OPTIONS.HIDDEN_IN_FULL_TEXT_FINDER_RESOLVER,
-        );
+        EHoldingsPackagesSearch.chooseSelectionStatusOption(hiddenInFullTextFinderResolver);
+        EHoldingsPackagesSearch.verifySelectionStatusSelected(hiddenInFullTextFinderResolver);
         verifyResults({
           displayed: [packages.elite],
           notDisplayed: [packages.complete, packages.premier],
         });
 
         // Step 5: "Excluded from MARC export" - "In MARC export" checked
-        EHoldingsPackagesSearch.chooseSelectionStatusOption(
-          VISIBILITY_FILTER_OPTIONS.EXCLUDED_FROM_MARC_EXPORT,
-        );
-        EHoldingsPackagesSearch.verifySelectionStatusSelected(
-          VISIBILITY_FILTER_OPTIONS.EXCLUDED_FROM_MARC_EXPORT,
-        );
+        EHoldingsPackagesSearch.chooseSelectionStatusOption(excludedFromMarcExport);
+        EHoldingsPackagesSearch.verifySelectionStatusSelected(excludedFromMarcExport);
         verifyResults({
           displayed: [packages.elite],
           notDisplayed: [packages.complete, packages.premier],
         });
+
+        cy.wait(2000);
 
         // Step 6: reset the filter with the "x" icon - all packages are displayed again
         EHoldingsPackagesSearch.resetSelectionStatusFilter();
