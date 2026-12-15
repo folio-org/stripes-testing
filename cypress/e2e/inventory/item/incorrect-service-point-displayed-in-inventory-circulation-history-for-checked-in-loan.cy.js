@@ -123,6 +123,9 @@ describe('Inventory', () => {
       });
 
       afterEach('Delete test data', () => {
+        // leave the app first (also after a failed attempt): on a retry, beforeEach's getAdminToken
+        // clears cookies, and a still loaded page would end the new admin session (401)
+        cy.unloadApp();
         cy.getAdminToken(false).then(() => {
           UserEdit.changeServicePointPreferenceViaApi(user.userId, [
             firstServicePoint.id,
@@ -181,9 +184,6 @@ describe('Inventory', () => {
             secondServicePoint.name,
             `${user.lastName}, ${user.firstName}`,
           );
-          // log out in the UI first: on a retry, beforeEach's getAdminToken clears cookies while this
-          // page (Check in) is still open - it then logs out itself and ends the new admin session (401)
-          cy.logout();
         },
       );
     },

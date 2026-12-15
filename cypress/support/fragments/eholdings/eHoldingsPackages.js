@@ -79,32 +79,52 @@ const getdefaultPackage = () => {
   return defaultPackage;
 };
 
+// Builds the package PUT body the way ui-eholdings does (serializePackageAttributes,
+// populatePackageAttributesFromForm, deselectPackage in usePackageModel): only the editable
+// attributes, taken from the package data (GET response) with the caller's changes.
+// undefined drops a field (cy.request() uses JSON.stringify); the backend rejects empty
+// customDisplayName, customDescription and url values.
 const generatePackageBodyForUpdate = (updatedPackageData) => {
+  const packageAttributes = updatedPackageData.attributes;
+  const { isSelected, isCustom, selectedCount, titleCount } = packageAttributes;
+  const isPartiallySelected = selectedCount > 0 && selectedCount !== titleCount;
+  const attributes = {
+    name: packageAttributes.name,
+    isSelected,
+    allowKbToAddTitles: packageAttributes.allowKbToAddTitles,
+    contentType: packageAttributes.contentType,
+    customCoverage: packageAttributes.customCoverage,
+    visibility: packageAttributes.visibility,
+    isCustom,
+    proxy: packageAttributes.proxy,
+    packageToken: packageAttributes.packageToken,
+    // true selects all titles of the package
+    isFullPackage: isSelected && !isPartiallySelected,
+    accessTypeId: packageAttributes.accessTypeId,
+    customAltNames: packageAttributes.customAltNames,
+    customDisplayName: packageAttributes.customDisplayName || undefined,
+    customDescription: packageAttributes.customDescription || undefined,
+    // editable on custom packages only (a managed package PUT with them gets 403 from HoldingsIQ)
+    url: (isCustom && packageAttributes.url) || undefined,
+    isFreeAccess: isCustom ? packageAttributes.isFreeAccess : undefined,
+  };
+  if (!isSelected && !isCustom) {
+    // an unselected managed package keeps no customizations (ManagedPackagePutBodyValidator)
+    Object.assign(attributes, {
+      allowKbToAddTitles: false,
+      visibility: null,
+      customCoverage: {},
+      accessTypeId: null,
+      packageToken: undefined,
+      url: undefined,
+      isFreeAccess: undefined,
+    });
+  }
   return {
     data: {
       id: updatedPackageData.id,
       type: updatedPackageData.type,
-      attributes: {
-        name: updatedPackageData.attributes.name,
-        // backend does not allow for empty customDisplayName values
-        // undefined value drops the whole field as cy.request() uses JSON.stringify
-        customDisplayName: updatedPackageData.attributes.customDisplayName || undefined,
-        isSelected: updatedPackageData.attributes.isSelected,
-        allowKbToAddTitles:
-          updatedPackageData.attributes.isSelected && !updatedPackageData.attributes.isCustom,
-        contentType: updatedPackageData.attributes.contentType,
-        customCoverage: updatedPackageData.attributes.customCoverage,
-        customAltNames: updatedPackageData.attributes.customAltNames,
-        visibility: updatedPackageData.attributes.isSelected
-          ? updatedPackageData.attributes.visibility
-          : null,
-        isCustom: updatedPackageData.attributes.isCustom,
-        proxy: updatedPackageData.attributes.isSelected
-          ? updatedPackageData.attributes.proxy
-          : null,
-        packageToken: updatedPackageData.attributes.packageToken,
-        isFullPackage: true,
-      },
+      attributes,
     },
   };
 };
@@ -477,15 +497,23 @@ export default {
       const targetPackage = searchResponse.body.data.filter(
         (pkg) => pkg.attributes.name === packageName,
       )[0];
-      this.getPackageDataViaApi(targetPackage.id).then(({ body: { data } }) => {
-        data.attributes.isSelected = false;
-        data.attributes.visibility = null;
-        data.attributes.customCoverage = {
-          beginCoverage: '',
-          endCoverage: '',
-        };
-        this.updatePackageViaApi(data);
-      });
+      this.setPackageSelectionViaApi(targetPackage.id, false);
+    });
+  },
+
+  // Selects or deselects a package like the "Add to holdings" / "Remove from holdings" actions;
+  // a package already in that state is not updated (HoldingsIQ rejects updates of an unselected package)
+  setPackageSelectionViaApi(packageId, isSelected = true) {
+    return this.getPackageDataViaApi(packageId).then(({ body: { data } }) => {
+      if (data.attributes.isSelected === isSelected) return;
+      data.attributes.isSelected = isSelected;
+      if (isSelected) {
+        // whole package, with the KB adding its new titles (selectPackage in ui-eholdings)
+        data.attributes.selectedCount = data.attributes.titleCount;
+        data.attributes.allowKbToAddTitles = true;
+        data.attributes.customCoverage = {};
+      }
+      this.updatePackageViaApi(data);
     });
   },
 
@@ -596,6 +624,8 @@ export default {
         (pkg) => pkg.attributes.name === packageName,
       )[0];
       this.getPackageDataViaApi(targetPackage.id).then(({ body: { data } }) => {
+        // nothing to change (e.g. clearing the name of a package that has none, often unselected)
+        if ((data.attributes.customDisplayName || '') === (customDisplayName || '')) return;
         data.attributes.customDisplayName = customDisplayName;
         this.updatePackageViaApi(data);
       });

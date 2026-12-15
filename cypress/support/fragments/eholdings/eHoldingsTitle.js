@@ -6,6 +6,7 @@ import {
   including,
   Pane,
   TextField,
+  TextArea,
   KeyValue,
   Link,
   Modal,
@@ -18,7 +19,7 @@ import { FILTER_STATUSES } from './eholdingsConstants';
 
 const closeViewButton = Button({ dataTestID: 'close-details-view-button' });
 const packagesSection = Section({ id: 'titleShowPackages' });
-const titleSearchField = TextField({ id: 'eholdings-search' });
+const titleSearchField = TextArea({ id: 'eholdings-search' });
 const titleSearchButton = Button('Search');
 const actionsButton = Button('Actions');
 const editTitleButton = Button('Edit');
@@ -301,12 +302,15 @@ export default {
     }).then((response) => {
       const resourceData = response.body.data;
       if (resourceData) {
+        // an unselected managed resource must have no visibility (422 "Invalid visibility")
+        const { visibility, ...attributes } = resourceData.attributes;
         const payload = {
           data: {
             id: resourceId,
             type: 'resources',
             attributes: {
-              ...resourceData.attributes,
+              ...attributes,
+              ...(isSelected ? { visibility } : {}),
               customCoverages: [],
               isSelected,
             },

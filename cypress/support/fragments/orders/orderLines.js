@@ -1632,7 +1632,12 @@ export default {
     submitOrderLine();
   },
 
-  fillInPOLineInfoForExportWithLocationAndAccountNumber(AUMethod, location, accountNumber) {
+  fillInPOLineInfoForExportWithLocationAndAccountNumber(
+    AUMethod,
+    location,
+    accountNumber,
+    { automaticExport = false } = {},
+  ) {
     cy.wait(4000);
     cy.do([
       orderFormatSelect.choose(ORDER_FORMAT_NAMES.ELECTRONIC_RESOURCE),
@@ -1654,6 +1659,9 @@ export default {
       electronicUnitPriceTextField.has({ value: electronicUnitPrice }),
       quantityElectronicTextField.has({ value: quantityElectronic }),
     ]);
+    if (automaticExport) {
+      cy.do(Checkbox({ name: 'automaticExport' }).checkIfNotSelected());
+    }
     save();
     // If purchase order line will be dublicate, Modal with button 'Submit' will be activated
     cy.wait(2000);

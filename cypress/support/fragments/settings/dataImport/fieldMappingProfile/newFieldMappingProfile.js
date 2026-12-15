@@ -394,6 +394,26 @@ const fillHoldingsType = (type) => {
   cy.wait(1000);
   cy.do(TextField('Holdings type').fillIn(`"${type}"`));
 };
+// The form is a redux-form: in the latest Chrome it ignores the value which is set by the
+// events dispatched from the code (even "choose" of the interactors), so the option is selected
+// with the real key presses (cypress-real-events) of the focused select, like a user does it.
+// selectOrName: the name attribute of the select, or a Select interactor
+const chooseOptionWithRealKeys = (selectOrName, optionText) => {
+  const select = typeof selectOrName === 'string' ? Select({ name: selectOrName }) : selectOrName;
+
+  cy.do(select.focus());
+  cy.focused()
+    .should('match', 'select')
+    .then(($select) => {
+      const selectElement = $select[0];
+      const steps =
+        [...selectElement.options].findIndex((option) => option.label === optionText) -
+        selectElement.selectedIndex;
+
+      Cypress._.times(Math.abs(steps), () => cy.realPress(steps > 0 ? 'ArrowDown' : 'ArrowUp'));
+    });
+  cy.expect(select.has({ checkedOptionText: optionText }));
+};
 const selectAdminNotesAction = (numberOfmappingField, action = actions.addTheseToExisting) => {
   // number needs for using this method in filling fields for holdings and item profiles
   const adminNoteFieldName = `profile.mappingDetails.mappingFields[${numberOfmappingField}].repeatableFieldAction`;
@@ -405,18 +425,10 @@ const selectAdminNotesAction = (numberOfmappingField, action = actions.addTheseT
 };
 const selectActionForStatisticalCode = (number, action = actions.addTheseToExisting) => {
   // number needs for using this method in filling fields for holdings and item profiles
-  const statisticalCodeFieldName = `profile.mappingDetails.mappingFields[${number}].repeatableFieldAction`;
-  const statisticalCodeSelect = `select[name="${statisticalCodeFieldName}"]`;
-
-  cy.get(statisticalCodeSelect).should('exist').select(action);
-  cy.get(statisticalCodeSelect)
-    .find('option:selected')
-    .should(($selectedOption) => {
-      const selectedText = $selectedOption.text().trim();
-      const selectedValue = $selectedOption.val();
-
-      expect(selectedText === action || selectedValue === action).to.equal(true);
-    });
+  chooseOptionWithRealKeys(
+    `profile.mappingDetails.mappingFields[${number}].repeatableFieldAction`,
+    action,
+  );
 };
 const addStatisticalCode = (name, number, action) => {
   selectActionForStatisticalCode(number, action);
@@ -441,23 +453,6 @@ const getNoteActionSelectName = (noteSection) => {
   const fieldIndex = noteMappingFieldIndexes[noteSection];
 
   return `profile.mappingDetails.mappingFields[${fieldIndex}].repeatableFieldAction`;
-};
-// The form is a redux-form: in the latest Chrome it ignores the value which is set by the
-// events dispatched from the code (even "choose" of the interactors), so the option is selected
-// with the real key presses (cypress-real-events) of the focused select, like a user does it
-const chooseOptionWithRealKeys = (selectName, optionText) => {
-  const select = Select({ name: selectName });
-
-  cy.do(select.focus());
-  cy.get(`select[name="${selectName}"]`).then(($select) => {
-    const selectElement = $select[0];
-    const steps =
-      [...selectElement.options].findIndex((option) => option.label === optionText) -
-      selectElement.selectedIndex;
-
-    Cypress._.times(Math.abs(steps), () => cy.realPress(steps > 0 ? 'ArrowDown' : 'ArrowUp'));
-  });
-  cy.expect(select.has({ checkedOptionText: optionText }));
 };
 const addItemNotes = (noteType, note, staffOnly) => {
   const noteFieldName = 'profile.mappingDetails.mappingFields[25].repeatableFieldAction';
@@ -1038,28 +1033,22 @@ export default {
   },
 
   addSuppressFromDiscovery: (suppressFromDiscavery = 'Mark for all affected records') => {
-    cy.do([
-      suppressFromDiscoverySelect.focus(),
-      suppressFromDiscoverySelect.choose(suppressFromDiscavery),
-    ]);
+    chooseOptionWithRealKeys(suppressFromDiscoverySelect, suppressFromDiscavery);
   },
 
   addStaffSuppress: (staffSuppress) => {
-    cy.do([staffSuppressSelect.focus(), staffSuppressSelect.choose(staffSuppress)]);
+    chooseOptionWithRealKeys(staffSuppressSelect, staffSuppress);
   },
 
   addPreviouslyHeld: (previouslyHeld) => {
-    cy.do([previouslyHeldSelect.focus(), previouslyHeldSelect.choose(previouslyHeld)]);
+    chooseOptionWithRealKeys(previouslyHeldSelect, previouslyHeld);
   },
 
   addNatureOfContentTerms: (value) => {
     const contentTerms = 'profile.mappingDetails.mappingFields[22].repeatableFieldAction';
 
-    cy.do([
-      Select({ name: contentTerms }).focus(),
-      Select({ name: contentTerms }).choose(actions.addTheseToExisting),
-      Button('Add nature of content term').click(),
-    ]);
+    chooseOptionWithRealKeys(contentTerms, actions.addTheseToExisting);
+    cy.do(Button('Add nature of content term').click());
     cy.wait(1000);
     cy.do(TextField('Nature of content term').fillIn(value));
   },

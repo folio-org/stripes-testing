@@ -126,6 +126,7 @@ describe('Data Import', () => {
         JobProfiles.runImportFile();
         Logs.waitFileIsImported(marcFileForCreate);
         Logs.checkJobStatus(marcFileForCreate, JOB_STATUS_NAMES.COMPLETED);
+        Logs.waitJobLogDetailsReady(marcFileForCreate);
         Logs.openFileDetails(marcFileForCreate);
         [
           FileDetails.columnNameInResultList.srsMarc,
