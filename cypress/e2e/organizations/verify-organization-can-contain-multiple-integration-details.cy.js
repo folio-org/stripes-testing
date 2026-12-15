@@ -106,7 +106,7 @@ describe('Organizations', () => {
         sendAccountNumber: true,
         ordersMessageForVendor: true,
         accountNumber: organization.accounts[1].accountNo,
-        acquisitionMethod: 'Purchase At Vendor System',
+        acquisitionMethod: 'Purchase at vendor system',
         ediFTP: 'FTP',
         ftpWithoutCredentials: true,
         enableScheduling: true,
