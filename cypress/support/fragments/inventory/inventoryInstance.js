@@ -490,6 +490,14 @@ export default {
     cy.expect(QuickMarcEditorRow({ tagValue: tag }).find(linkIconButton).exists());
   },
 
+  clickActionsButton() {
+    cy.do(actionsButton.click());
+  },
+
+  clickMoveHoldingsToAnotherInstanceButton() {
+    cy.do(moveHoldingsToAnotherInstanceButton.click());
+  },
+
   goToEditMARCBiblRecord: () => {
     cy.do(actionsButton.click());
     cy.expect(actionsButton.has({ ariaExpanded: 'true' }));
@@ -1457,8 +1465,10 @@ export default {
     cy.wait(6000);
   },
 
-  openAccordion: (name) => {
-    cy.do(Accordion(name).clickHeader());
+  openAccordion: (name, { pane = instanceDetailsSection } = {}) => {
+    const accordionInt = pane.find(Accordion(name));
+
+    cy.do([accordionInt.perform((el) => el.scrollIntoView()), accordionInt.expand()]);
   },
 
   verifyHoldingLocation(content) {

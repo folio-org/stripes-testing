@@ -1,5 +1,6 @@
 import { HTML, including, or } from '@interactors/html';
 import {
+  Accordion,
   Button,
   Modal,
   MultiColumnList,
@@ -60,6 +61,10 @@ export default {
         .find(MultiColumnListCell(instanceTitle))
         .exists(),
     );
+  },
+
+  verifyAffiliationsDropdownAbsent() {
+    cy.expect(rootModal.find(Accordion(including('Affiliation'))).absent());
   },
 
   close() {

@@ -198,8 +198,10 @@ export default {
     cy.expect(receivingResultsSection.find(MultiColumnListCell(POL)).exists());
   },
 
-  checkTitleInReceivingList: (title) => {
-    cy.expect(receivingResultsSection.find(MultiColumnListCell(title)).exists());
+  checkTitleInReceivingList: (title, { shouldExist = true } = {}) => {
+    const titleCell = receivingResultsSection.find(MultiColumnListCell(title));
+
+    cy.expect(titleCell[shouldExist ? 'exists' : 'absent']());
   },
 
   addPiece: (displaySummary, copyNumber, enumeration, chronology) => {

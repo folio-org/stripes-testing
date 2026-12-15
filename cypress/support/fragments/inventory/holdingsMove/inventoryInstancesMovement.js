@@ -4,6 +4,7 @@ import {
   Checkbox,
   DropdownMenu,
   Modal,
+  MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
   Pane,
@@ -14,11 +15,19 @@ import {
   Badge,
 } from '../../../../../interactors';
 import InteractorsTools from '../../../utils/interactorsTools';
+import { pluralize } from '../../../utils/stringTools';
 import ItemRecordView from '../item/itemRecordView';
 
-const confirmMoveButton = Modal('Confirm move').find(Button('Continue'));
-const instancePaneFrom = Section({ id: 'movement-from-instance-details' });
-const instancePaneTo = Section({ id: 'movement-to-instance-details' });
+const confirmMoveModal = Modal('Confirm move');
+const confirmMoveButton = confirmMoveModal.find(Button('Continue'));
+const cancelMoveButton = confirmMoveModal.find(Button('Cancel'));
+const purchaseOrderLineWarningText =
+  'This holdings is linked to a purchase order line. Moving this holdings to a new instance will move any other holdings and items that are linked to this purchase order line to the new instance as well. The purchase order line will also be linked to the new instance. Do you want to continue?';
+const purchaseOrderLineWarning = confirmMoveModal.find(
+  HTML(including('This holdings is linked to a purchase order line')),
+);
+export const inventoryInstancesMovementPaneFrom = Section({ id: 'movement-from-instance-details' });
+export const inventoryInstancesMovementPaneTo = Section({ id: 'movement-to-instance-details' });
 
 export default {
   waitLoading(currentinstanceHrId, instanceHrIdNew) {
@@ -34,25 +43,29 @@ export default {
     ]);
     cy.expect(HTML({ id: 'inventory-module-display' }).exists());
   },
-  moveFromMultiple(holdingName, moveToTitle) {
+  clickConfirmMoveButton() {
+    cy.do(confirmMoveButton.click());
+  },
+  moveFromMultiple(holdingName, moveToTitle, { confirm = true } = {}) {
     cy.do([
       Accordion({ label: including(`Holdings: ${holdingName}`) })
         .find(Button('Move to'))
         .click(),
       DropdownMenu().find(Button(moveToTitle)).click(),
-      confirmMoveButton.click(),
     ]);
+
+    if (confirm) cy.do(confirmMoveButton.click());
   },
   closeInLeftForm() {
-    cy.do(instancePaneFrom.find(Button({ icon: 'times' })).click());
+    cy.do(inventoryInstancesMovementPaneFrom.find(Button({ icon: 'times' })).click());
   },
   closeInRightForm() {
-    cy.do(instancePaneTo.find(Button({ icon: 'times' })).click());
+    cy.do(inventoryInstancesMovementPaneTo.find(Button({ icon: 'times' })).click());
   },
   // Expands the holdings in the left (source) pane, selects the item and opens the "Move to"
   // dropdown without choosing a destination
   selectItemAndOpenMoveToInLeftForm(holdingName, { itemIndex = 0 } = {}) {
-    const holdingsAccordion = instancePaneFrom.find(
+    const holdingsAccordion = inventoryInstancesMovementPaneFrom.find(
       Accordion({ label: including(`Holdings: ${holdingName}`) }),
     );
 
@@ -68,7 +81,7 @@ export default {
     cy.expect(DropdownMenu().exists());
   },
   openDestinationHolding(holdingName) {
-    const targetAccordion = instancePaneTo.find(
+    const targetAccordion = inventoryInstancesMovementPaneTo.find(
       Accordion({ label: including(`Holdings: ${holdingName}`) }),
     );
 
@@ -77,7 +90,7 @@ export default {
     cy.expect(targetAccordion.has({ open: true }));
   },
   openItemInDestinationHolding(holdingName, barcode) {
-    const targetAccordion = instancePaneTo.find(
+    const targetAccordion = inventoryInstancesMovementPaneTo.find(
       Accordion({ label: including(`Holdings: ${holdingName}`) }),
     );
 
@@ -94,7 +107,9 @@ export default {
     const holdingsAccordion = Accordion({ label: including(`Holdings: ${holdingName}`) });
     const targetAccordion =
       typeof instancePaneIndex === 'number'
-        ? [instancePaneFrom, instancePaneTo][instancePaneIndex].find(holdingsAccordion)
+        ? [inventoryInstancesMovementPaneFrom, inventoryInstancesMovementPaneTo][
+          instancePaneIndex
+        ].find(holdingsAccordion)
         : holdingsAccordion;
     cy.expect(targetAccordion.find(Badge()).has({ text: itemCount }));
   },
@@ -121,5 +136,50 @@ export default {
     );
     if (isExist) cy.expect(targetAccordion.exists());
     else cy.expect(targetAccordion.absent());
+  },
+
+  verifyConfirmMovePopupDisplayed() {
+    cy.expect([
+      confirmMoveModal.exists(),
+      confirmMoveModal.find(HTML(including(purchaseOrderLineWarningText))).exists(),
+      cancelMoveButton.has({ disabled: false }),
+      confirmMoveButton.has({ disabled: false }),
+    ]);
+  },
+
+  // The holding accordions in the popup are collapsed by default, so the method expands the one checked.
+  // items: [{ barcode (optional), status }] - number of rows and the cells of each item are checked
+  verifyConfirmMovePopupHoldingItems(holdingName, items = []) {
+    const holdingAccordion = confirmMoveModal.find(
+      Accordion({ label: including(`Holdings: ${holdingName}`) }),
+    );
+
+    cy.do(holdingAccordion.clickHeader());
+    cy.expect([
+      holdingAccordion.has({ open: true }),
+      holdingAccordion.find(MultiColumnList()).has({ rowCount: items.length }),
+    ]);
+    items.forEach(({ barcode, status }) => {
+      cy.expect(
+        holdingAccordion.find(MultiColumnListCell({ content: including(status) })).exists(),
+      );
+      if (barcode) {
+        cy.expect(
+          holdingAccordion.find(MultiColumnListCell({ content: including(barcode) })).exists(),
+        );
+      }
+    });
+  },
+
+  verifyConfirmMovePopupContent(holdingsCount, instanceTitle) {
+    const message = `${holdingsCount} ${pluralize(holdingsCount, 'holding')} will be moved to ${instanceTitle}`;
+
+    cy.expect([
+      confirmMoveModal.exists(),
+      confirmMoveModal.find(HTML(message)).exists(),
+      purchaseOrderLineWarning.absent(),
+      cancelMoveButton.has({ disabled: false }),
+      confirmMoveButton.has({ disabled: false }),
+    ]);
   },
 };
