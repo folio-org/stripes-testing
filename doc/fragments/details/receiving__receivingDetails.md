@@ -1,0 +1,53 @@
+# `cypress/support/fragments/receiving/receivingDetails.js`
+
+Encapsulates the Receiving title details pane: title/order-line info, expected/received/unreceivable piece accordions, routing lists, and bound items.
+Functions:
+- `waitLoading(ms)` waits for the receiving details section
+- `checkTitlePaneIsDisplayed(title)` asserts the pane header title
+- `checkButtonsConditions(fields)` asserts button conditions (Actions, Edit, Collapse all)
+- `checkReceivingDetails({information, orderLineDetails, expected, received})` asserts complete details pane content
+- `expandTitleInformationAccordion()` expands the title information accordion
+- `verifyAcquisitionUnitInTitleInformation(acquisitionUnitName, shouldExist)` asserts ACQ unit value
+- `verifyAcquisitionUnitNotSpecified()` asserts no ACQ unit is set
+- `closeDetailsPane()` closes the receiving details pane
+- `verifyExpectedRecordsCount(expectedCount)` asserts number of expected pieces
+- `verifyReceivedRecordsCount(receivedCount)` asserts number of received pieces
+- `verifyUnreceivableRecordsCount(unreceivableCount)` asserts number of unreceivable pieces
+- `checkApiErrorResponse(interception, {expectedStatus, expectedErrorCode, expectedErrorMessage})` asserts an intercepted API error response
+- `assertExpectedPiecesTotalCount(totalCount)` asserts the expected pieces list's total count
+- `assertReceivedPiecesTotalCount(totalCount)` asserts the received pieces list's total count
+- `checkExpectedTableContent(records)` asserts expected table rows by field values
+- `checkReceivedTableContent(records)` asserts received table rows by field values
+- `checkUnreceivableTableContent(records)` asserts unreceivable table rows by field values
+- `openEditPieceModal({row, section})` clicks a cell to open the edit piece modal, returns `EditPieceModal`
+- `openEditPieceModalByFormat(pieceFormat)` opens the edit piece modal for a piece by its format cell, returns `EditPieceModal`
+- `openReceivingEditForm()` opens the receiving title via Actions → Edit, returns `ReceivingEditForm`
+- `editReceivingItem()` clicks Edit and waits for `ReceivingEditForm`
+- `verifyEditButtonIsInactive()` asserts the Edit action is disabled
+- `verifyAddPieceButtonAbsent()` asserts "Add piece" is absent from the expected section's Actions menu
+- `openReceiveListEditForm({isOrderClosed})` opens the receive-pieces list form, returns `ReceivingsListEditForm`
+- `openInstanceDetails()` opens the linked inventory instance, returns `InventoryInstance`
+- `openOrderLineDetails()` opens the linked order line, returns `OrderLineDetails`
+- `checkRoutingListSectionExpanded(isExpanded)` asserts the routing list accordion's expanded state
+- `expandRoutingListAccordion()` expands the routing list accordion
+- `checkRoutingListSectionCounter(count)` asserts the routing list badge count
+- `checkAccordionPosition({previousAccordionLabel, targetAccordionLabel, nextAccordionLabel})` asserts relative accordion ordering
+- `checkRoutingListTableContent(records)` asserts routing list table rows (name, notes, users)
+- `assertBoundItemsListCount(expectedCount)` asserts the bound items list row count
+- `assertBoundItemsListColumns()` asserts bound items list columns and barcode link
+- `assertBoundItemsPaginationControlsDisabled({previous, next})` asserts bound items pagination control states
+- `filterReceivedPiecesByOptions(optionLabels, {...})` checks given filter checkboxes in the received section's Actions menu
+- `checkReceivedAccordionActionsMenuOptions(optionLabels, {shouldExist})` asserts presence/absence of received-section Actions menu options
+- `clickReceivedAccordionActionsMenuOption(optionLabel)` clicks a received-section Actions menu option
+- `setAccordionColumnsVisibility({accordion, columns, checked})` toggles show-columns checkboxes for expected/received/unreceivable accordions
+- `checkAccordionColumnsDisplayed({accordion, columns, displayed})` asserts whether given columns are displayed in an accordion's list
+- `clickNextPageButtonInBoundItemsAccordion()` / `clickPreviousPageButtonInBoundItemsAccordion()` paginate bound items
+- `clickBoundItemBarcodeLink(barcode)` opens an item record from the bound items list, waits for `ItemRecordView`
+- `assertReceivedPiecesFilterOptions(options = [])` open Actions in the Received section and assert the filter options
+- `checkBoundItemsTableContent(records = [])` assert bound items table rows (barcode, status, display summary, call number)
+- `checkExpectedPieceStatus(displaySummary, status)` assert the status of the expected piece row
+- `checkReceivedPiecesPresent(barcodes = [])` assert each barcode is present in the received pieces list
+- `getExpectedRowIndexByContent(rowContent)` return the index of the expected-section row by its content
+- `openInstanceDetailsByTitle(instanceTitle)` click the instance title link and wait for inventory instance to load
+- `toggleMetadataAccordion(isOpen = true)` open/close the metadata accordion in title information
+- `verifyMetadataContent(metadata = {})` assert the title information metadata section contains each non-empty value for its key

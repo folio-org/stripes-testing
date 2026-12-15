@@ -1,0 +1,211 @@
+# `cypress/support/fragments/bulk-edit/bulk-edit-actions.js`
+
+Encapsulates the Bulk Edit in-app edit form (actions accordion, row management, field updates).
+
+Functions (100+):
+- `openStartBulkEditLocalForm()` / `openStartBulkEditFolioInstanceForm()` / `openStartBulkEditMarcInstanceForm()` / `openStartBulkEditForm()` open edit forms
+- `clickStartBulkDeleteButton()` / `clickSelectBulkEditProfile(recordType)` / `verifySelectBulkEditProfileButtonExists(recordType)` bulk delete
+- `verifyStartBulkEditOptions()` / `startBulkEditAbsent()` / `closeBulkEditInAppForm()` form visibility
+- `verifyConfirmButtonDisabled(isDisabled)` confirm button state
+- `selectOption(optionName, rowIndex)` / `selectAction(actionName, rowIndex)` / `verifyActionSelected(option, rowIndex)` / `selectSecondAction(actionName, rowIndex)` row option/action selection
+- `verifyRowIcons(isMarcInstanceAccordion)` / `verifyPlusButtonAbsentInRow(isAbsent, rowIndex)` / `verifyDeleteButtonExistsInRow(isExists, rowIndex)` row icon assertions
+- `verifyLocationValue(value, rowIndex)` / `deleteRow(rowIndex)` / `deleteRowInBulkEditMarcInstancesAccordion(rowIndex)` / `deleteRowBySelectedOption(option)` row management
+- `verifyAreYouSureForm(count, cellContent)` / `verifyCellWithContentAbsentsInAreYouSureForm(...cellContent)` / `verifyChangesInAreYouSureForm(column, changes)` / `verifyChangesInAreYouSureFormByRow(column, changes, row)` preview form assertions
+- `verifyItemStatusOptions(rowIndex)` item status dropdown options
+- `downloadPreview()` / `downloadPreviewInMarcFormat()` / `verifyDownloadPreviewButtonDisabled(isDisabled)` preview download
+- `clickKeepEditingBtn()` / `clickX()` / `closeBulkEditForm()` / `closeAreYouSureForm()` form close actions
+- `openActions()` / `verifyActionsButtonDisabled(isDisabled)` / `openActionsIfNotYet()` actions dropdown
+- `downloadMatchedRecordsExists()` / `downloadMatchedRecordsAbsent()` matched records button state
+- `replacePermanentLocation(location, type, rowIndex)` / `clearPermanentLocation(type, rowIndex)` / `clearTemporaryLocation(type, rowIndex)` / `clickSelectedLocation(currentLocation, newLocation)` / `typeInTemporaryLocationFilter(location, type, rowIndex)` location field actions
+- `replaceItemStatus(status, rowIndex)` item status selection
+- `addNewBulkEditFilterString(isMarcInstanceAccordion)` add a new row
+- `verifyOptionAbsentInNewRow(option, rowIndex)` / `verifyRowWithOptionAbsent(option)` / `verifyRowWithOptionExists(option)` option assertions
+- `verifyNewBulkEditRow(rowIndex)` / `verifyNewBulkEditRowInMarcInstanceAccordion(rowIndex)` new row structure assertions
+- `fillPatronGroup(group, rowIndex)` / `fillExpirationDate(date, rowIndex)` / `verifyPickedDate(date, rowIndex)` / `clearPickedDate(rowIndex)` / `verifyCalendarItem(rowIndex)` user field actions
+- `fillPermanentLoanType(type, rowIndex)` / `fillTemporaryLoanType(type, rowIndex)` / `clearTemporaryLoanType(rowIndex)` / `openSelectLoanTypeDropdown(rowIndex)` loan type actions
+- `selectItemMaterialType(rowIndex)` / `verifyMaterialTypeSelectDropdownExists(rowIndex)` / `openSelectMaterialTypeDropdown(rowIndex)` / `fillMaterialType(materialType, rowIndex)` / `verifyMaterialTypeOptionInItemDataGroup()` material type actions
+- `editSuppressFromDiscovery(value, rowIndex, holdings)` suppress from discovery toggle
+- `clickOptionsSelection(rowIndex)` / `verifyItemAdminstrativeNoteActions(rowIndex)` / `verifyTheOptionsAfterSelectedOption(content, rowIndex)` / `verifyTheOptionsAfterSelectedAllOptions(content, rowIndex)` / `verifyTheOptionsForChangingNoteType(expectedOptions, rowIndex)` / `verifyTheActionOptions(expectedOptions, rowIndex)` / `verifyTheSecondActionOptions(expectedOptions, rowIndex)` action/note option assertions
+- `fillInFirstTextArea(oldItem, rowIndex)` / `verifyValueInFirstTextArea(value, rowIndex)` / `fillInSecondTextArea(newItem, rowIndex)` text area actions
+- `fillInStatisticaCodeValue(value, rowIndex)` / `selectStatisticalCodeValue(value, rowIndex)` / `verifyStatisticalCodesSortedAlphabetically(rowIndex)` statistical code
+- `verifySelectBulkEditProfileButtonAbsent(recordType)` assert the "Select <recordType> bulk edit profile" button is absent
+- `startBulkDeleteAbsent()` assert the Start bulk delete button is absent
+- `startBulkDeleteButtonExists()` assert the Start bulk delete button exists
+- `verifyOptionsLength(optionsLength, count)` assert the options length equals the count
+- `startBulkEditLocalAbsent()` assert the Start bulk edit (local) button is absent
+- `startBulkEditFolioInstanceAbsent(isAbsent = true)` assert the Start bulk edit (FOLIO instance) button is absent/present
+- `verifyOptionSelected(optionName, rowIndex = 0)` assert the option is selected in the bulk edit row
+- `verifySecondActionSelected(option, rowIndex = 0)` assert the second action select value in the row
+- `isSelectActionAbsent(rowIndex = 0)` assert the action select is absent in the row
+- `verifyBulkEditForm(rowIndex = 0)` choose Email option in the row and verify the resulting form elements
+- `verifyOptionsDropdown(isExist = true)` assert the options dropdown exists/absent
+- `verifySearchSectionClosed()` assert the location selection is closed
+- `isDisabledRowIcons(isDisabled)` assert plus button exists and the trash icon disabled state, then verify the Confirm button
+- `verifyDownloadPreviewInMarcFormatButtonEnabled()` assert the Download preview in MARC format button is enabled in the Are you sure form
+- `verifyChangesInAreYouSureFormByRowExactMatch(column, changes, row = 0)` assert each change value exactly matches the cell in the column/row of the Are you sure form
+- `verifyKeepEditingButtonDisabled(isDisabled = true)` assert Keep editing disabled state
+- `verifyCloseAreYouSureModalButtonDisabled(isDisabled = true)` assert the close (x) button of the Are you sure modal disabled state
+- `clickEscButton()` press Escape
+- `downloadErrorsExists()` assert the Download errors button exists
+- `startBulkEditLocalButtonExists()` assert the Start bulk edit (local) button exists
+- `startBulkEditButtonExists()` assert the Start bulk edit button exists
+- `verifyActionAfterChangingRecords()` open Actions and assert Download changed records and Download errors exist
+- `verifySuccessBanner(validRecordsCount = 1)` wait and assert the success banner with the number of valid records
+- `verifyLabel(text)` assert the text label exists in the modal
+- `cancel()` click Cancel
+- `replaceWithIsDisabled(rowIndex = 0)` assert the Replace with option/field is disabled in the row
+- `enterOldEmail(oldEmailDomain)` clear and fill the old email domain field
+- `enterNewEmail(newEmailDomain)` clear and fill the new email domain field
+- `replaceEmail(oldEmailDomain, newEmailDomain, rowIndex = 0)` choose Email, select Replace and fill old/new email domains
+- `clickLocationLookup(rowIndex = 0)` click Location look-up in the row and wait 1 s
+- `locationLookupExists()` assert the Location look-up button exists
+- `verifyLocationLookupModal()` assert the location look-up modal and its elements
+- `locationLookupModalCancel()` click Cancel in the location look-up modal
+- `locationLookupModalSaveAndClose()` click Save and close in the location look-up modal
+- `replaceTemporaryLocation(location = 'Annex', type = 'item', rowIndex = 0)` select the temporary location option, Replace with action and the location
+- `selectLocation(location, rowIndex = 0)` select the location in the row
+- `verifyValueInSecondTextArea(value, rowIndex = 0)` assert the value in the second text area of the row
+- `selectFromUnchangedSelect(selection, rowIndex = 0)` choose the option in the unchanged select of the row
+- `findValue(type, rowIndex = 0)` wait 2 s, then choose the type in the row and the Find action
+- `replaceWithAction(option, newValue, rowIndex = 0)` select the option, the Replace with action and fill the new value
+- `noteReplaceWith(noteType, oldNote, newNote, rowIndex = 0)` find the note type, fill old text and replace it with the new note
+- `urlRelationshipReplaceWith(oldValue, newValue, rowIndex = 0)` select URL relationship, Find (full field search) and replace old with new value
+- `noteRemove(noteType, note, rowIndex = 0)` find the note type and note text and choose the Remove action
+- `noteRemoveAll(noteType, rowIndex = 0)` choose the note type and the Remove all action
+- `addItemNote(type, value, rowIndex = 0)` choose the note type, Add note action and fill the note text
+- `addItemNoteAndVerify(type, value, rowIndex = 0)` add an item note and assert the option is selected
+- `verifyItemCheckInNoteActions(rowIndex = 0)` assert the check-in note action options (e.g. Mark as staff only)
+- `verifyItemNoteActions(type = 'Note', rowIndex = 0)` assert the available actions for the item note type
+- `markAsStaffOnly(type, rowIndex = 0)` choose the note type and the Mark as staff only action
+- `removeMarkAsStaffOnly(type, rowIndex = 0)` choose the note type and the Remove mark as staff only action
+- `changeNoteType(type, newType, rowIndex = 0)` choose the note type and change it to the new type
+- `selectNoteTypeWhenChangingIt(newType, rowIndex = 0)` choose the new note type in the Change note type select
+- `checkApplyToItemsRecordsCheckbox()` click the Apply to all items records checkbox
+- `clickApplyToHoldingsRecordsCheckbox()` click the Apply to all holdings records checkbox
+- `applyToItemsRecordsCheckboxExists(checked)` assert the Apply to all items records checkbox with the checked state
+- `applyToHoldingsRecordsCheckboxExists(checked)` assert the Apply to all holdings records checkbox with the checked state
+- `applyToHoldingsItemsRecordsCheckboxExists(checked)` assert both the items and holdings Apply-to checkboxes with the checked state
+- `verifyNoMatchingOptionsForLocationFilter()` assert the "-List is empty-" message
+- `duplicateCheckInNote(note = 'in', rowIndex = 0)` choose the check-in note and the Duplicate to check out note action
+- `verifyMatchingOptionsForLocationFilter(location)` assert the location option text is shown
+- `isCommitButtonDisabled(isDisabled)` assert Commit changes button disabled state
+- `confirmChanges()` wait 2 s and click Confirm changes
+- `clickConfirmChangesButton()` click Confirm changes
+- `saveAndClose()` click Save and close
+- `downloadMatchedResults()` open Actions and click Download matched records (CSV)
+- `downloadErrors()` click Download errors and wait for the file download
+- `prepareBulkEditFileWithDuplicates(fileMask, finalFileName, stringToBeReplaced, replaceString)` take the last downloaded file by mask, replace the string and write a file with duplicate rows
+- `prepareValidBulkEditFile(fileMask, finalFileName, stringToBeReplaced, replaceString)` take the last downloaded file by mask, replace the string in it and write the final file
+- `prepareValidBulkEditFileWithAllRowsReplacement(fileMask, finalFileName, stringToBeReplaced, replaceString)` like prepareValidBulkEditFile but replaces the string in all rows
+- `commitChanges(isNeedToWait = true)` click Commit changes in the modal (waits 2 s first)
+- `clickNext()` click Next in the modal
+- `verifyNextButtonInCsvModalDisabled(isDisabled = true)` assert Next in the CSV modal disabled state
+- `verifyNoNewBulkEditButton()` assert the New bulk edit button is absent
+- `verifyUsersActionDropdownItemsInCaseOfError()` assert user columns checkboxes (e.g. Username) are absent in the Actions dropdown after an error
+- `verifyItemActionDropdownItems(isDisabled = false)` assert item columns checkboxes in the Actions dropdown and their disabled state
+- `verifyModifyLandingPageBeforeModifying()` assert the modify landing page controls before modifying (Cancel enabled, etc.)
+- `verifyModifyLandingPageAfterModifying()` assert the modify landing page controls after modifying
+- `verifyCheckedDropdownMenuItem()` click the First name checkbox and assert the column header is shown
+- `verifyUncheckedDropdownMenuItem()` click the Email checkbox and assert the column header is hidden
+- `verifyActionsDownloadChangedCSV()` assert Download changed records (CSV) exists in the Actions menu
+- `verifyDownloadChangedRecordsAbsent()` assert Download changed records is absent in the Actions menu
+- `downloadChangedCSV()` click Download changed records (CSV) and wait for the download
+- `downloadChangedMarc()` click Download changed records (MARC) and wait for the download
+- `verifyPossibleActions(actions)` assert each action text exists
+- `verifyHoldingsOptions()` open the options selection and assert the holdings options
+- `verifyOptionExistsInSelectOptionDropdown(option, isExists = true)` assert the option is in/absent from the Filter options list
+- `fillLocation(location)` filter the location selection and choose the location
+- `verifyItemOptions()` open the options selection and assert the item options
+- `selectType(type, rowIndex = 1, whichSelect = 0)` select the URL relationship type in the repeatable row
+- `checkTypeNotExist(type, rowIndex = 1, whichSelect = 0)` assert the URL relationship type is not in the select options
+- `checkTypeExists(type, rowIndex = 0, whichSelect = 0)` assert the URL relationship type is in the select options
+- `verifyCheckboxAbsent()` assert no checkbox exists
+- `verifyCheckboxAbsentByRow(rowIndex = 0)` assert no checkbox in the row
+- `verifyStaffOnlyCheckbox(checked = false, rowIndex = 0)` assert the staff only checkbox state in the row
+- `checkStaffOnlyCheckbox(rowIndex = 0)` assert the staff only checkbox is unchecked, then check it
+- `uncheckStaffOnlyCheckbox(rowIndex = 0)` uncheck the staff only checkbox in the row
+- `verifyBulkEditsAccordionExists()` assert the bulk edits accordion exists
+- `verifyCancelButtonDisabled(isDisabled = true)` assert Cancel disabled state
+- `verifyMessageBannerInAreYouSureForm(numberOfRecords)` assert the Are you sure form row count and message banner
+- `verifyMessageBannerInAreYouSureFormWhenSourceNotSupportedByMarc(numberOfSupportedInstances, numberOfUnsupportedInstances)` assert the banner counts when some instances' source is not supported by MARC bulk edit
+- `verifyActionsColumnIsNotPopulated()` assert the actions select (select-actions-1) is absent
+- `verifyActionsSelectDropdownDisabled(rowIndex = 0, isDisabled = true)` assert the action select disabled state in the row
+- `verifySelectOptionsSortedAlphabetically(isInstance = false)` open the options selection and assert groups/options are sorted alphabetically
+- `verifyNoteTypeInNoteHoldingTypeDropdown(noteType, isExist = true, rowIndex = 0)` assert the note type is in/absent from the holdings note type dropdown
+- `verifyAreYouSureFormAbsents()` assert the Are you sure form is absent
+- `verifyAreYouSureFormWhenUsingMarcFieldsFlowForFolioInstance()` assert the Are you sure form content for the MARC fields flow with a FOLIO instance
+- `verifyOptionsFilterInFocus()` click the Filter options list input and assert it is focused
+- `typeInFilterOptionsList(value)` clear and type into the Filter options list input
+- `verifyFilteredOptionsListIncludesOptionsWithText(value)` assert each listed option contains the text
+- `verifyFilteredMultiSelectOptionsListIncludesOptionsWithText(value)` assert each multiselect option contains the text
+- `verifyNoMatchingOptionsInFilterOptionsList()` assert the list shows "-List is empty-"
+- `clearFilterOptionsListByClickingBackspace()` press Backspace until the Filter options list input is cleared
+- `verifyValueInInputOfFilterOptionsList(value)` assert the Filter options list input value
+- `clickFilteredOption(option)` click the selection option containing the text
+- `verifyNoteTypeAbsentInNoteItemTypeDropdown(noteType, rowIndex = 0)` assert the note type is absent from the item note type dropdown
+- `verifyGroupOptionsInSelectOptionsDropdown(type)` open the options selection and assert the group options for the record type
+- `verifySelectLocationDisabled(rowIndex = 0, isDisabled = true)` assert the location select disabled state in the row
+- `verifyInitialStateBulkEditForm()` assert the initial state of the bulk edit form (accordion, options dropdown, etc.)
+- `verifyInitialStateBulkEditsFormForMarcInstance()` assert the initial state of the form for MARC instances (accordions open)
+- `verifyBulkEditMarcFieldsFormHeaderAfterQuery(recordCountAndType, query)` assert the MARC fields form header after running a query
+- `verifyInitialStateBulkEditMarcFieldsForm(fileName, recordCountAndType)` assert the initial state of the MARC fields bulk edit form
+- `fillInTagFieldAndVerify(value, rowIndex = 0)` fill the MARC tag field in the row and assert its value
+- `typeValueInTagField(value, rowIndex = 0)` type the value into the MARC tag field of the row (no verification)
+- `verifyTagField(value, rowIndex = 0)` assert the MARC tag field value in the row
+- `fillInInd1FieldAndVerify(value, rowIndex = 0)` fill indicator 1 in the row and assert its value
+- `typeValueInInd1Field(value, rowIndex = 0)` type the value into indicator 1 of the row
+- `removeValueInInd1Field(rowIndex = 0)` clear indicator 1 in the row
+- `verifyInd1Field(value, rowIndex = 0)` assert indicator 1 value in the row
+- `clickInd1Field(rowIndex = 0)` click indicator 1 in the row
+- `clickInd2Field(rowIndex = 0)` click indicator 2 in the row
+- `fillInInd2FieldAndVerify(value, rowIndex = 0)` fill indicator 2 in the row and assert its value
+- `typeValueInInd2Field(value, rowIndex = 0)` type the value into indicator 2 of the row
+- `verifyInd2Field(value, rowIndex = 0)` assert indicator 2 value in the row
+- `removeValueInInd2Field(rowIndex = 0)` clear indicator 2 in the row
+- `fillInSubfieldAndVerify(value, rowIndex = 0)` fill the subfield in the row and assert its value (no-op for an empty value)
+- `typeValueInSubfield(value, rowIndex = 0)` type the value into the subfield of the row
+- `verifySubfield(value, rowIndex = 0)` assert the subfield value in the row
+- `verifySubfieldDisabled(rowIndex = 0)` assert the subfield is disabled in the row
+- `verifySubfieldRequired(rowIndex = 0)` assert the subfield is marked required in the row
+- `fillInTagAndIndicatorsAndSubfield(tag, ind1, ind2, subfield, rowIndex = 0)` fill and verify tag, both indicators and the subfield in the row
+- `verifyTagAndIndicatorsAndSubfieldValues(tag, ind1, ind2, subfield, rowIndex = 0)` assert tag, both indicators and the subfield values in the row
+- `fillInSecondSubfield(value, rowIndex = 0)` fill the second subfield in the row
+- `verifyInvalidValueInSecondSubfield(rowIndex = 0)` assert the second subfield shows an invalid-value error
+- `verifyInvalidValueInSubfield(rowIndex = 0)` assert the subfield shows an invalid-value error
+- `verifyInvalidValueInIndFields(isInd1Invalid = true, isInd2Invalid = true, rowIndex = 0)` assert indicator 1/2 show (or not) the invalid-value state
+- `verifyInvalidValueInTagField(errorText, rowIndex = 0)` assert the tag field shows the error text
+- `selectActionForMarcInstance(action, rowIndex = 0)` select the action in the MARC instances accordion row
+- `selectSecondActionForMarcInstance(action, rowIndex = 0)` select the second action in the MARC instances accordion row
+- `fillInDataTextAreaForMarcInstance(value, rowIndex = 0)` fill the data text area in the MARC instances accordion row
+- `fillInSecondDataTextAreaForMarcInstance(value, rowIndex = 0)` fill the second data text area in the MARC row
+- `verifyDataColumnAbsent(rowIndex = 0)` assert the data column is absent in the MARC row
+- `verifyTheActionOptionsEqual(expectedOptions, isMarcInstancesAccordion = true, rowIndex = 0)` assert the action select options equal the expected list
+- `verifyTheSecondActionOptionsEqual(expectedOptions, isMarcInstancesAccordion = true, rowIndex = 0)` assert the second action select options equal the expected list
+- `verifyAdditionalSubfieldRowInitialState(rowIndex = 0)` assert the initial state of the additional subfield sub-row
+- `fillInSubfieldInSubRow(value, rowIndex = 0, subRowIndex = 0)` fill the subfield in the sub-row
+- `verifyInvalidValueInSubfieldOfSubRow(rowIndex = 0, subRowIndex = 0)` assert the sub-row subfield shows an invalid-value error
+- `fillInDataInSubRow(value, rowIndex = 0, subRowIndex = 0)` fill the data in the sub-row
+- `selectActionInSubRow(action, rowIndex = 0, subRowIndex = 0)` select the action in the sub-row
+- `addNewBulkEditFilterStringForMarcInstance(rowIndex = 0)` wait 1 s and click the plus button to add a new MARC row/sub-row
+- `verifyDataFieldRequired(rowIndex = 0)` assert the data field is marked required in the MARC row
+- `verifySecondDataFieldRequired(rowIndex = 0)` assert the second data field is marked required in the MARC row
+- `verifySecondSubfieldRequired(rowIndex = 0)` assert the second subfield is marked required in the MARC row
+- `verifySelectActionRequired(rowIndex = 0)` assert the action select is marked required in the MARC row
+- `verifySelectSecondActionRequired(isRequired = true, rowIndex = 0)` assert the second action select is (not) required in the MARC row
+- `findAndRemoveSubfieldActionForMarc(subfieldValue, rowIndex = 0)` select Find with the subfield value, then the Remove subfield action
+- `findAndRemoveFieldActionForMarc(fieldValue, rowIndex = 0)` select Find with the field value, then the Remove field action
+- `findAndReplaceWithActionForMarc(fieldValue, replaceValue, rowIndex = 0)` select Find with the value, then Replace with the replacement
+- `findAndAppendActionForMarc(subfieldValueToFind, subfieldToAppend, subfieldValueToAppend, rowIndex = 0)` select Find, then Append a new subfield with its value
+- `addSubfieldActionForMarc(subfieldValue, rowIndex = 0)` select Add and fill the subfield value
+- `clickInfoIconNextToSubfieldAndVerifyText(rowIndex = 0)` click the info icon next to the subfield and assert its text
+- `verifyThereIsNoInfoIconNextToSubfield(rowIndex = 0)` assert no info icon next to the subfield
+- `verifyPaneRecordsCountInEditForm(value)` assert the pane subtitle "<value> records matched"
+- `verifyPatronGroupsAlphabeticalOrder()` wait 2 s and assert patron groups are in alphabetical order
+- `hoverInfoIconAndVerifyText(text)` hover the info icon in the MARC accordion and assert the tooltip text
+- `verifyDeleteUserRecordsModalButtons(isCancelButtonDisabled = false, isDeleteButtonDisabled = false)` assert Cancel and Delete disabled states in the Delete user records modal
+- `verifyDeleteUserRecordsModalAbsent()` assert the Delete user records modal is absent
+- `clickCancelButtonInDeleteUserRecordsModal()` click Cancel in the Delete user records modal
+- `verifyDeleteUserRecordsModalContent(recordsCount, retentionDays = 30)` assert the modal message with the record count and retention days
+- `clickDeleteButtonInDeleteUserRecordsModal()` click Delete in the Delete user records modal and wait 2 s
+- `verifyUsersDeletedSuccessfully(matchedRecordsCount, deletedRecordsCount = matchedRecordsCount)` assert the pane subtitle reports the matched and deleted counts
+- `verifyActionsButtonAbsent()` assert the Actions button is absent

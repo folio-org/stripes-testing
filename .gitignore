@@ -28,18 +28,22 @@ scripts/update_permission_names/permissions_backups/*
 
 *_automated_tests.json
 
-mcp.json
 parallelWorkers.json
 cypress/e2e/failed.cy.js
 environments.js
-CLAUDE.local.md
-.claude
+
 .opencode
 .codemie
 cypress.local.js
-
 .agents/*
 skills-lock.json
-.local/
+.local/*
 .playwright-cli
 .write-test
+
+.playwright-mcp
+cypress/e2e/_manual-run/
+
+CLAUDE.local.md
+.claude/settings.local.json
+doc/fragments/audit-results.json

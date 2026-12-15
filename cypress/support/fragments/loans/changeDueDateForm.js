@@ -19,6 +19,17 @@ export default {
     // wait is necessary because TextField fills very quickly
     cy.wait(1000);
   },
+  fillTime(timeString) {
+    // timeString format h:mm AM/PM, e.g. "08:45 PM"
+    cy.do(changeDueDateModal.find(TextField({ name: 'time' })).fillIn(timeString));
+    cy.wait(500);
+  },
+  confirmTimeInTimepicker() {
+    // Opens the time picker and clicks 'Set time' without changing the time.
+    // Required to activate the 'Save and close' button after date/time is filled in.
+    cy.do(changeDueDateModal.find(Button({ ariaLabel: 'Show/hide timepicker' })).click());
+    cy.do(Button('Set time').click());
+  },
   verifyWarning(textString) {
     cy.expect(HTML(textString).exists());
   },

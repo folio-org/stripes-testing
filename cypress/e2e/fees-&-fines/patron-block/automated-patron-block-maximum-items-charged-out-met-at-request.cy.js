@@ -1,0 +1,141 @@
+import { CONDITION_AND_LIMIT_TYPES } from '../../../support/constants';
+import { Permissions } from '../../../support/dictionary';
+import Checkout from '../../../support/fragments/checkout/checkout';
+import InventoryInstances from '../../../support/fragments/inventory/inventoryInstances';
+import NewRequest from '../../../support/fragments/requests/newRequest';
+import Location from '../../../support/fragments/settings/tenant/locations/newLocation';
+import ServicePoints from '../../../support/fragments/settings/tenant/servicePoints/servicePoints';
+import Conditions from '../../../support/fragments/settings/users/conditions';
+import Limits from '../../../support/fragments/settings/users/limits';
+import PatronGroups from '../../../support/fragments/settings/users/patronGroups';
+import TopMenu from '../../../support/fragments/topMenu';
+import UserEdit from '../../../support/fragments/users/userEdit';
+import Users from '../../../support/fragments/users/users';
+import UsersCard from '../../../support/fragments/users/usersCard';
+import UsersSearchPane from '../../../support/fragments/users/usersSearchPane';
+import getRandomPostfix from '../../../support/utils/stringTools';
+
+describe('Fees&Fines', () => {
+  describe('Automated Patron Blocks', () => {
+    const conditionName = CONDITION_AND_LIMIT_TYPES.MAX_ITEMS_CHARGED_OUT;
+    const limit = 3;
+    const blockMessage = `AT_C11010_Max_items_charged_out_${getRandomPostfix()}`;
+    const blockModalTitle = 'Patron blocked from requesting';
+    const patronGroup = { name: `AT_C11010_Group_${getRandomPostfix()}` };
+    const testData = {
+      // Requests are blocked only when the limit is exceeded, so the patron has limit + 1 loans
+      folioInstances: InventoryInstances.generateFolioInstances({
+        count: limit + 1,
+        instanceTitlePrefix: `AT_C11010_Instance_${getRandomPostfix()}`,
+      }),
+      servicePoint: ServicePoints.getDefaultServicePointWithPickUpLocation(),
+    };
+
+    before('Create test data', () => {
+      cy.getAdminToken();
+      ServicePoints.createViaApi(testData.servicePoint);
+      testData.defaultLocation = Location.getDefaultLocation(testData.servicePoint.id);
+      Location.createViaApi(testData.defaultLocation).then((location) => {
+        InventoryInstances.createFolioInstancesViaApi({
+          folioInstances: testData.folioInstances,
+          location,
+        });
+      });
+
+      PatronGroups.createViaApi(patronGroup.name).then((patronGroupId) => {
+        patronGroup.id = patronGroupId;
+
+        cy.createTempUser([], patronGroup.name).then((patronProperties) => {
+          testData.patron = patronProperties;
+          UserEdit.addServicePointViaApi(testData.servicePoint.id, testData.patron.userId);
+        });
+      });
+
+      cy.createTempUser([
+        Permissions.checkoutAll.gui,
+        Permissions.uiUsersView.gui,
+        Permissions.usersViewRequests.gui,
+        Permissions.uiRequestsAll.gui,
+        Permissions.uiUsersPatronBlocks.gui,
+      ]).then((userProperties) => {
+        testData.staffUser = userProperties;
+        UserEdit.addServicePointViaApi(testData.servicePoint.id, testData.staffUser.userId);
+      });
+
+      cy.then(() => {
+        // Loans are created before the condition and the limit, otherwise the API refuses
+        // the checkouts that go over the limit
+        testData.folioInstances.forEach((instance) => {
+          Checkout.checkoutItemViaApi({
+            itemBarcode: instance.barcodes[0],
+            servicePointId: testData.servicePoint.id,
+            userBarcode: testData.patron.barcode,
+          });
+        });
+        Conditions.getConditionsViaApi().then((conditions) => {
+          const condition = conditions.find(({ name }) => name === conditionName);
+          Conditions.updateViaApi({
+            ...condition,
+            blockBorrowing: true,
+            blockRenewals: true,
+            blockRequests: true,
+            message: blockMessage,
+          });
+          Limits.createViaApi(patronGroup.id, condition.id, limit).then((limitId) => {
+            testData.limitId = limitId;
+          });
+        });
+        Users.waitForAutomatedPatronBlocksForUser(testData.patron.userId, 4 * 60);
+        cy.login(testData.staffUser.username, testData.staffUser.password, {
+          path: TopMenu.usersPath,
+          waiter: UsersSearchPane.waitLoading,
+        });
+      });
+    });
+
+    after('Delete test data', () => {
+      cy.getAdminToken();
+      testData.folioInstances.forEach((instance) => {
+        InventoryInstances.deleteInstanceViaApi({
+          instance,
+          servicePoint: testData.servicePoint,
+          shouldCheckIn: true,
+        });
+      });
+      Conditions.resetConditionViaApi(conditionName);
+      UserEdit.changeServicePointPreferenceViaApi(testData.patron.userId, [
+        testData.servicePoint.id,
+      ]);
+      UserEdit.changeServicePointPreferenceViaApi(testData.staffUser.userId, [
+        testData.servicePoint.id,
+      ]);
+      Users.deleteViaApi(testData.patron.userId);
+      Users.deleteViaApi(testData.staffUser.userId);
+      Limits.deleteViaApi(testData.limitId, true);
+      PatronGroups.deleteViaApi(patronGroup.id);
+      ServicePoints.deleteViaApi(testData.servicePoint.id);
+      Location.deleteInstitutionCampusLibraryLocationViaApi(
+        testData.defaultLocation.institutionId,
+        testData.defaultLocation.campusId,
+        testData.defaultLocation.libraryId,
+        testData.defaultLocation.id,
+      );
+    });
+
+    it(
+      'C11010 Verify behavior when automated patron block "Maximum number of items charged out" met for patron at request (vega)',
+      { tags: ['extendedPath', 'vega', 'C11010', 'nonParallel'] },
+      () => {
+        // Step 1: Open the patron's page and start creating a new request for the patron
+        UsersSearchPane.searchByKeywords(testData.patron.username);
+        UsersCard.expandRequestSection();
+        UsersCard.createNewRequest();
+        NewRequest.verifyModal(blockModalTitle, blockMessage);
+
+        // Step 2: Click "View block details" - the automated block is listed on the patron's page
+        NewRequest.viewBlockDetails();
+        UsersCard.verifyPatronBlockDescription(1, blockMessage);
+      },
+    );
+  });
+});

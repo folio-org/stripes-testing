@@ -1,0 +1,66 @@
+# `cypress/support/fragments/marcAuthority/marcAuthority.js`
+
+MARC Authority detail / MARC view pane viewing and editing a single authority record via QuickMARC.
+Functions:
+- `waitLoading()`
+- `edit({ verifyQuickMarcOpened })`
+- `delete()`
+- `exportMarc()`
+- `clickExportMarcOption()`
+- `contains(expectedText, { regexp })`
+- `notContains(expectedText)`
+- `checkTagInRow(rowIndex, tag)`
+- `deleteViaAPI(internalAuthorityId, ignoreErrors)`
+- `addNewField(rowIndex, tag, content, indicator0, indicator1)`
+- `addNewFieldAfterExistingByTag(previousFieldTag, newFieldTag, content, indicator0, indicator1)`
+- `checkLinkingAuthority650()`
+- `checkLinkingAuthority700()`
+- `changeField(tag, content)`
+- `checkNotDeletableTags(tag)`
+- `select008DropdownsIfOptionsExist(dropdownSelections, rowIndex)`
+- `clickSaveAndCloseButton()`
+- `continueWithSaveAndCheck()`
+- `checkPresentedColumns(presentedColumns)`
+- `check008Field(lang)`
+- `checkRemovedTag(rowIndex)`
+- `checkAddNew1XXTag(rowIndex, tag, content)`
+- `checkRemoved1XXTag()`
+- `checkInfoButton(tag, rowIndex)`
+- `checkAddNew001Tag(rowIndex, content)`
+- `deleteTag(rowIndex)`
+- `changeTag(rowIndex, tag)`
+- `updateDataByRowIndex(rowIndex, content)`
+- `checkTagInRowDoesntExist(rowIndex, tag)`
+- `checkLinkingAuthority()`
+- `verifySharedAuthorityDetailsHeading(heading)`
+- `verifyLocalAuthorityDetailsHeading(heading)`
+- `verifyFieldPositionInView(index, tag, content)`
+- `createAuthoritySource(body)`
+- `checkActionDropdownContent(expectedContent)`
+- `verifyHeader(titleValue)`
+- `verifySearchPanesIsAbsent()`
+- `verifyFieldContent(rowIndex, updatedDate)`
+- `verify005FieldInMarc21AuthFormat()`
+- `verifyAfterSaveAndClose()`
+- `verifyCreatedRecordSuccess()`
+- `getId()`
+- `getRecordsViaAPI(deleted, idOnly, acceptHeader, query)`
+- `checkSourceFileSelectShown(isShown)`
+- `selectSourceFile(sourceFileName)`
+- `verifySourceFileOptionPresent(option, isPresent)`
+- `verifySourceFileSelected(sourceFileName)`
+- `verifyVersionHistoryButtonShown(isShown)`
+- `clickVersionHistoryButton()`
+- `checkActionsButtonEnabled(isEnabled)`
+- `verifyValueHighlighted(value)`
+- `verifyFieldsOrder(fieldsArray)`
+- `setValid008DropdownValues()`
+- `checkDefault008DropdownValues()`
+- `getVersionHistoryViaAPI(authorityUUID)`
+- `closeAuthorityViewPane()`
+- `checkViewPaneInFocus({ isFocused })`
+- `saveWithShortcut()`
+- `checkRowExistsWithTagAndValue(tag, value, isExist)`
+- `checkDefaultFieldsInOrder()`
+- `verifyLinkedBibUpdatesCallout(numberOfRecords)`
+- `checkInfoButtonAbsentForField(tag, rowIndex)` assert no info button in the field row found by row index or tag

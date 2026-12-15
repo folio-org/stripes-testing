@@ -1,0 +1,60 @@
+# `cypress/support/fragments/invoices/invoiceView.js`
+
+Encapsulates the Invoice detail pane in the FOLIO Invoices UI, covering invoice lines, fund distributions, adjustments, actions, and metadata.
+Functions:
+- waitLoading(ms)
+- expandActionsDropdown()
+- selectFirstInvoice()
+- selectInvoiceLine(index = 0)
+- openInvoiceEditForm()
+- openInvoiceLineEditForm()
+- checkInvoiceLinesTableContent(records = [])
+- expandExtendedInformationAccordion()
+- expandLinksDocumentsAccordion()
+- verifyVoucherAccordionAbsent()
+- viewVoucher()
+- checkInvoiceDetails({ title, invoiceInformation, extendedInformation, invoiceLines, invoiceFundDistributions, invoiceLevelAdjustments, vendorDetails, voucherExport, voucherInformation, vendorDetailsInformation, fieldsNotDisplayed, subtitle } = {})
+- checkInvoiceFundDistributionColumnItem(rowIndex, columnName, value)
+- checkInvoiceFundDisributionTableContent(records = [])
+- checkInvoiceLevelAdjustmentColumnItem(rowIndex, columnName, value)
+- checkInvoiceLevelAdjustmentsTableContent(records = [])
+- checkFieldsHasCopyIcon(fields = [])
+- checkDocumentsSection({ linkName, externalUrl, documentName, shouldExpand = true } = {})
+- copyOrderNumber(vendorInvoiceNo)
+- approveInvoice({ isApprovePayEnabled = false } = {})
+- clickApproveAndPayInvoice({ isApprovePayEnabled = false } = {})
+- payInvoice()
+- cancelInvoice()
+- openSelectOrderLineModal()
+- checkActionButtonsConditions(buttons = [])
+- checkInvoiceCanNotBeApprovedWarning(warningMessage)
+- checkInvoiceWarningAbsent(warningText)
+- checkQuantityInvoiceLinesInRecord(quantity)
+- verifyTagsIsAbsent()
+- verifyInvoiceNote(note)
+- verifyInvoiceLineSubscription(subscription)
+- verifyInvoiceLineComment(comment)
+- verifyAcquisitionUnits(acquisitionUnitName)
+- verifyStatus(status)
+- downloadDocument()
+- verifyInvoicesList()
+- verifyInvoiceLinkExists(linkName)
+- selectInvoiceLineByName(linkName)
+- verifyWarningMessage(message)
+- verifyCurrency(currency)
+- clickCancelInActionsMenu()
+- clickPayInActionsMenu()
+- approveAndPayInvoiceWithUpdatePOLPaymentStatus({ status, errorMessage } = {})
+- cancelInvoiceWithUpdatePOLPaymentStatus({ errorMessage, status } = {})
+- checkErrorInvoiceApiResponse(interception, { expectedStatus, expectedMessage, expectedErrorCode, expectedFundId, expectedFiscalYearId } = {})
+- selectFundInInvoiceLevelFundDistributionSection(fundNameCode, index = 0)
+- toggleMetadataAccordion(isOpen = true)
+- verifyMetadataContent({ updated, updatedBy, created, createdBy })
+- `checkInvoiceFundDistributionSectionAbsent()` assert the fund distribution section is absent
+- `checkInvoiceLevelAdjustmentsSectionAbsent()` assert the invoice level adjustments section is absent
+- `checkVersionHistoryButtonTooltip()` hover Version history button and assert its tooltip
+- `checkVersionHistoryModeControls()` in version history mode assert Actions is absent and Version history button is disabled
+- `closeVersionView()` close the version view and assert version panes are gone
+- `openTagsPane()` open the Tags pane from the invoice details pane
+- `verifyTagsCount(count)` assert the tags count
+- `openVersionHistory()` click Version history, wait, and assert the version history pane exists
