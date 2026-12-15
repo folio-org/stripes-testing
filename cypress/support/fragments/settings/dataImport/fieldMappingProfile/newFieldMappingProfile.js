@@ -2455,10 +2455,73 @@ export default {
       });
   },
 
-  // Updates ONLY the Item's administrative notes (Add these to existing) - the same shape as
-  // createHoldingsMappingProfileForUpdateViaApi, with the Item paths (the default Item mapping
-  // fields are in mappingDetails.js)
-  createItemMappingProfileForUpdateViaApi: ({ name, adminNote }) => {
+  // Updates ONLY the given Item fields - each of them with "Add these to existing" (the default
+  // Item mapping fields are in mappingDetails.js):
+  // adminNote - administrative note, statisticalCode - "<type>: <code> - <name>" combination,
+  // itemNote - { noteType, note, staffOnly = true } (the note type is given by its name)
+  createItemMappingProfileForUpdateViaApi: ({ name, adminNote, statisticalCode, itemNote }) => {
+    const extendExisting = (fieldName, path, subfields) => ({
+      name: fieldName,
+      enabled: true,
+      path,
+      value: '',
+      subfields: [{ order: 0, path, fields: subfields }],
+      repeatableFieldAction: 'EXTEND_EXISTING',
+    });
+    const mappingFields = [];
+
+    if (statisticalCode) {
+      mappingFields.push(
+        extendExisting('statisticalCodeIds', 'item.statisticalCodeIds[]', [
+          {
+            name: 'statisticalCodeId',
+            enabled: true,
+            path: 'item.statisticalCodeIds[]',
+            value: `"${statisticalCode}"`,
+          },
+        ]),
+      );
+    }
+    if (adminNote) {
+      mappingFields.push(
+        extendExisting('administrativeNotes', 'item.administrativeNotes[]', [
+          {
+            name: 'administrativeNote',
+            enabled: true,
+            path: 'item.administrativeNotes[]',
+            value: `"${adminNote}"`,
+          },
+        ]),
+      );
+    }
+    if (itemNote) {
+      mappingFields.push(
+        extendExisting('notes', 'item.notes[]', [
+          {
+            name: 'itemNoteTypeId',
+            enabled: true,
+            required: true,
+            path: 'item.notes[].itemNoteTypeId',
+            value: `"${itemNote.noteType}"`,
+          },
+          {
+            name: 'note',
+            enabled: true,
+            required: true,
+            path: 'item.notes[].note',
+            value: `"${itemNote.note}"`,
+          },
+          {
+            name: 'staffOnly',
+            enabled: true,
+            path: 'item.notes[].staffOnly',
+            value: null,
+            booleanFieldAction: itemNote.staffOnly === false ? 'ALL_FALSE' : 'ALL_TRUE',
+          },
+        ]),
+      );
+    }
+
     return cy
       .okapiRequest({
         method: 'POST',
@@ -2472,29 +2535,7 @@ export default {
             mappingDetails: {
               name: 'item',
               recordType: 'ITEM',
-              mappingFields: [
-                {
-                  name: 'administrativeNotes',
-                  enabled: true,
-                  path: 'item.administrativeNotes[]',
-                  value: '',
-                  subfields: [
-                    {
-                      order: 0,
-                      path: 'item.administrativeNotes[]',
-                      fields: [
-                        {
-                          name: 'administrativeNote',
-                          enabled: true,
-                          path: 'item.administrativeNotes[]',
-                          value: `"${adminNote}"`,
-                        },
-                      ],
-                    },
-                  ],
-                  repeatableFieldAction: 'EXTEND_EXISTING',
-                },
-              ],
+              mappingFields,
             },
           },
           addedRelations: [],
