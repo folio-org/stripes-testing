@@ -1,0 +1,7 @@
+# `cypress/support/fragments/settings/dataImport/matchProfiles/matchProfiles.js`
+
+Match profiles settings pane: search, create (several match-criteria variants), select, and delete match profiles (inherits the shared results-pane helpers from `resultsPane.js`).  
+Functions: `clickCreateNewMatchProfile()`, `search(profileName)`, `clearSearchField()`, `createMatchProfile(profile)`, `createMatchProfileWithExistingPart(profile)`, `createMatchProfileWithQualifier(profile)`, `createMatchProfileWithQualifierAndComparePart(profile)`, `createMatchProfileWithQualifierAndExistingRecordField(profile)`, `createMatchProfileWithQualifierAndIncomingAndExistingRecordFields(profile)`, `createMatchProfileWithStaticValue(profile)`, `checkMatchProfilePresented(profileName)`, `checkCalloutMessage(message)`, `verifyListOfExistingProfilesIsDisplayed()`, `selectMatchProfileFromList(profileName)`, `verifyActionMenuAbsent()`, `verifyMatchProfileAbsent()`, `verifySearchFieldIsEmpty()`, `verifySearchResult(profileName)`, `verifyProfilesIsSortedInAlphabeticalOrder()`, `getMatchProfilesViaApi(searchParams)`, `deleteMatchProfileViaApi(id)`, `deleteMatchProfileByNameViaApi(profileName)`.
+- `verifyNoCheckboxesInList()` assert the profiles list has no checkboxes
+- `verifyActionsMenuOptions()` open Actions and assert only the New match profile option is present
+- `waitLoading()` wait for the first row of the match profiles list

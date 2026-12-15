@@ -1,0 +1,61 @@
+# `cypress/support/fragments/settings/orders/orderTemplateForm.js`
+
+Fragment for Settings > Orders > Order template form: waitLoading, checkOrderTemplateFormContent, assertPolOngoingOrderSectionAbsent...
+
+Functions:
+- `waitLoading(ms = DEFAULT_WAIT_TIME)`
+- `checkOrderTemplateFormContent()`
+- `assertPolOngoingOrderSectionAbsent()`
+- `assertPolOngoingOrderSectionPresent()`
+- `assertOngoingOrderSectionAbsent()`
+- `assertOngoingOrderSectionPresent()`
+- `fillOngoingOrderFields({ isSubscription, renewalInterval })`
+- `checkOngoingOrderFields({ isSubscription, renewalInterval })`
+- `verifyFormFieldsEmpty({ except = [] } = {})`
+- `expandAll()`
+- `verifyExpandCollapseAllButton({ expanded = false } = {})`
+- `expandAccordion(label)`
+- `expandAccordionById(id)`
+- `fillOrderTemplateFields({ templateInformation, poInformation, poLineDetails, eresourceDetails, } = {})`
+- `fillEresourceDetailsFields({ createInventory, activationDue })`
+- `fillInfoSectionFields({ templateName, templateCode, templateDescription, hideAll })`
+- `assertInfoSectionFields({ templateName, templateCode, templateDescription, categories })`
+- `clickCategoryOptions(categories = [])`
+- `removeCategory(category)`
+- `checkCategoryOptions(options = [])`
+- `verifyDuplicatedTemplateTitle(originalName, { checkNameField = true } = {})`
+- `getTemplateName()`
+- `verifyFormButtons({ saveDisabled = true } = {})`
+- `fillPoInfoSectionFields({ organizationName, orderType })`
+- `checkItemDetailsFields(fields = [])`
+- `clickSuppressInstanceFromDiscoveryCheckbox()`
+- `verifySuppressInstanceFromDiscoveryInfoPopover()`
+- `selectInstanceByTitleLookUp(instanceTitle)`
+- `clearTitle()`
+- `checkPoInfoSectionFields(fields = [])`
+- `fillPoLineDetailsFields({ acquisitionMethod, receiptStatus, orderFormat, receivingWorkflow })`
+- `clickBinderyActiveCheckbox()`
+- `fillPhysicalResourceDetailsFields({ createInventory })`
+- `checkPhysicalResourceDetailsFields(fields = [])`
+- `fillOtherResourceDetailsFields({ createInventory })`
+- `checkOtherResourceDetailsFields(fields = [])`
+- `checkPoLineDetailsFields(fields = [])`
+- `checkValidationError({ templateName } = {})`
+- `clickSaveButton({ templateCreated = true } = {})`
+- `closeForm(shouldModalExist = false)`
+- `closeFormWithUnsavedChanges({ keepEditing = false } = {})`
+- `selectCurrency(currency = 'USD')`
+- `clickAddLocationButton()`
+- `expandLocationNameCodeDropdown(index = 0)`
+- `selectLocationFromDropdown(locationName)`
+- `removeLocationByIndex(index = 0)`
+- `locationOptionExists(locationName)`
+- `verifyLocationSelected({ location, index = 0 })`
+- `clickAddFundDistributionButton()`
+- `selectFundDistribution({ fundName, fundCode, index = 0 })`
+- `verifyFundDistributionSelected({ fundCode, index = 0 })`
+- `clickExpandAllAccordions()`
+- `toggleFieldVisibilityIcon(fieldName)`
+- `verifyFieldVisibilityControl(fieldName, { hidden = false } = {})`
+- `toggleMultiYearPrepaymentVisibility()`
+- `togglePaymentTermsVisibility()`

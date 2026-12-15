@@ -1,0 +1,53 @@
+# `cypress/support/fragments/finance/ledgers/batchEditBudget.js`
+
+Fragment for the Ledger Batch Allocations feature, covering the batch allocation modal, inline budget editing (status, allocation, allowances, tags, description), log management, and filter operations.
+
+**Exported functions:**
+- `clickBatchAllocationButton()`
+- `cancelBatchAllocation()`
+- `cancelBatchEditBudget()`
+- `closeWithoutSavingBatchEditBudget()`
+- `clickDownloadAllocationWorksheet()`
+- `clickConfirmButton()`
+- `clickRecalculateButton()`
+- `clickSaveAndCloseButton()`
+- `clickActionsButton()`
+- `clickDeleteAllocationLogs()`
+- `clickDeleteButton()`
+- `selectFiscalYearInConfirmModal(fiscalYear)`
+- `searchFiscalYearInBatchAllocation(fiscalYear)`
+- `selectFiscalYearInBatchAllocation(fiscalYear)`
+- `expectEmptySelectionList()`
+- `saveAndCloseBatchAllocation()`
+- `verifyBatchEditBudget(expectedFunds)`
+- `verifySortingByColumn(columnHeaderText, colIndex)`
+- `increaseAllocationForFund(fundName, increaseValue)`
+- `assertSortingAvailability(columnHeaderText, colIndex, shouldBeEnabled)`
+- `getFundRow(fundName)`
+- `setFundStatus(fundName, status)`
+- `setBudgetStatus(fundName, status)`
+- `setAllocationChange(fundName, value)`
+- `setAllowableEncumbrance(fundName, value)`
+- `setAllowableExpenditure(fundName, value)`
+- `addTransactionTags(fundName, tags)`
+- `setTransactionDescription(fundName, text)`
+- `checkErrorMessageForNegativeEncumbranceOrExpenditure()`
+- `checkErrorMessageForNegativeAllocation()`
+- `assertTotalAllocatedAfter(fundName, expected, opts)`
+- `openBatchAllocationLogsFromLedgerList()`
+- `assertDeleteLogsOptionDisabled()`
+- `selectLogWithNamePart(fyCode, ledgerCode)`
+- `searchLogs(fyCode, ledgerCode)`
+- `verifyNoResultsMessage(searchRequest)`
+- `resetFiltersIfActive()`
+- `clickLogForLedger(fyCode, ledgerCode)`
+- `filterLogsByFiscalYear(fiscalYearCode)`
+- `verifyLogExists(fiscalYearCode, ledgerCode)`
+- `collapseSearchPane()`
+- `openSearchPane()`
+- `filterByDate(startDate, endDate)`
+- `filterLogsByLedger(ledgerCode)`
+- `filterLogsByGroup(groupCode)`
+- `filterLogsByUser(userName)`
+- `searchByParameters(parameter, value)`
+- `getLogsId(rowIndex)`

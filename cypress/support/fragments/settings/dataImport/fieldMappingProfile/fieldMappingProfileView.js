@@ -20,6 +20,7 @@ import {
   TextField,
   Layer,
 } from '../../../../../../interactors';
+import ResultsPane from '../resultsPane';
 import FieldMappingProfileEditForm from './fieldMappingProfileEditForm';
 
 const mappingProfileView = Section({ id: 'full-screen-view' });
@@ -122,6 +123,10 @@ const checkOverrideSectionOfMappingProfile = (field, status) => {
 };
 
 export default {
+  verifyAssociatedActionProfileIsTextLink: (actionProfileName) => {
+    ResultsPane.verifyAssociatedProfileIsTextLink(associatedList, actionProfileName);
+  },
+
   orderDetailsViews,
   checkUpdatesSectionOfMappingProfile,
   checkOverrideSectionOfMappingProfile,

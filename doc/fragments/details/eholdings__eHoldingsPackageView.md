@@ -1,0 +1,90 @@
+# `cypress/support/fragments/eholdings/eHoldingsPackageView.js`
+
+Encapsulates the eHoldings package read-only detail view including export, agreements, notes, titles table, and pagination.
+
+Exported functions:
+- `getCalloutMessageText()`
+- `close()`
+- `waitLoading()`
+- `openExportModal({ exportDisabled })`
+- `openFilterTitlesModal()`
+- `clickExportSelectedPackageFields()`
+- `selectPackageFieldsToExport(value)`
+- `clickExportSelectedTitleFields()`
+- `createNewAgreement()`
+- `addExistingAgreement()`
+- `searchForExistingAgreement(agreementName)`
+- `clickOnFoundAgreementInModal(agreementName)`
+- `clickOnAgreementInAgreementSection(agreementName)`
+- `verifyPackageName(packageName)`
+- `verifyPackageType(packageType)`
+- `verifyProvider(providerName)`
+- `verifyTitlesSelected(count)`
+- `verifyTotalTitles(count)`
+- `verifyPackageDisplayName(displayName)`
+- `verifyCustomAlternateNames(alternateName)`
+- `verifyLinkedAgreement(agreementName)`
+- `verifyPackageDetailViewIsOpened(name, titlesNumber, status)`
+- `verifyDetailViewPage(name, status)`
+- `verifyCalloutMessage(message)`
+- `getTotalTitlesCount()`
+- `getFilteredTitlesCount()`
+- `getJobIDFromCalloutMessage()`
+- `selectTitleFieldsToExport(value)`
+- `verifySelectedTitleFieldsToExport(titleFieldsArray)`
+- `verifySelectedPackageFieldsToExport(packageFieldsArray)`
+- `closePackageFieldOption(option)`
+- `closeTitleFieldOption(option)`
+- `fillInPackageFieldsToExport(value)`
+- `fillInTitleFieldsToExport(value)`
+- `verifySelectedPackageFieldsOptions()`
+- `verifySelectedTitleFieldsOptions()`
+- `clearSelectedFieldsToExport()`
+- `clickExportAllPackageFields()`
+- `clickExportAllTitleFields()`
+- `verifyNumberOfTitlesLessThan(number)`
+- `chooseExclusionOptions({ pf, ftf, marc })`
+- `verifyExclusionOptions({ pf, ftf, marc })`
+- `checkNotesSectionContent(notes)`
+- `openAddNewNoteForm()`
+- `selectTitleRecordByTitle(title, rowNumber)`
+- `selectTitleRecord(rowNumber)`
+- `verifyNoCoveragesDatesSet()`
+- `verifyCoverageDatesSet(startDate, endDate)`
+- `edit()`
+- `clickProviderLink()`
+- `verifyDeleteAgreementIconExists(agreementName)`
+- `clickDeleteAgreementIcon(agreementName)`
+- `verifyDeleteAgreementModal()`
+- `cancelDeleteAgreement()`
+- `confirmDeleteAgreement()`
+- `verifyAgreementNotLinked(agreementName)`
+- `verifyTitlesTableColumns(columns)`
+- `verifyTitlesSearchElements()`
+- `findTitleInList(titleName)`
+- `verifyPaginationButtonState(buttonName, isEnabled)`
+- `clickNextPaginationButton()`
+- `verifyNextPageTitlesDisplayed()`
+- `clickPreviousPaginationButton()`
+- `verifyFirstPageTitlesDisplayed()`
+- `verifyAccessStatusType(accessStatusTypeName)`
+- `clickActionsButtonInTitlesSection(dropdownMenuOpened)`
+- `openAccessStatusTypesDropdown()`
+- `selectAccessStatusType(accessStatusType)`
+- `filterTitlesByAccessStatusTypes(accessStatusTypeNames)`
+- `verifyFilteredTitlesCount(expectedCount)`
+- `verifyTitlesActionsMenuOptions()`
+- `verifyPublicationTypeDropdownOptions()`
+- `verifyTitlesShowColumnsCheckboxes()`
+- `uncheckAllShowColumnsCheckboxes()`
+- `checkAllShowColumnsCheckboxes()`
+- `verifyOnlyTitleColumnDisplayed()`
+- `collapseTitlesSection()`
+- `expandTitlesSection()`
+- `checkShowColumnCheckboxAndVerify(columnName)`
+- `uncheckShowColumnCheckbox(columnName)`
+- `verifyColumnNotDisplayed(columnName)`
+- `searchWithinTitles(titleName)`
+- `filterTitlesBySelectionStatus(status)`
+- `assertAgreementLinesList(rows)`
+- `verifySelectedPackageDetailView(name)` assert the package detail pane and holding status accordion for the selected package

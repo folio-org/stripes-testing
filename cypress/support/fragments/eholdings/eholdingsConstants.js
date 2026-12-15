@@ -5,13 +5,16 @@ export const FILTER_STATUSES = {
   NOT_SELECTED: 'Not selected',
 };
 
-// options of the "Visibility status" group in the packages "Selection status" filter
-export const VISIBILITY_FILTER_OPTIONS = {
-  VISIBLE_SOMEWHERE: 'Visible somewhere',
-  HIDDEN_SOMEWHERE: 'Hidden somewhere',
-  HIDDEN_IN_PUBLICATION_FINDER: 'Hidden in Publication Finder',
-  HIDDEN_IN_FULL_TEXT_FINDER_RESOLVER: 'Hidden in Full Text Finder Resolver',
-  EXCLUDED_FROM_MARC_EXPORT: 'Excluded from MARC export',
+// Grouped options of the package "Selection status" dropdown: { group label: [options] }
+export const SELECTION_STATUS_GROUPED_OPTIONS = {
+  'Selection status': ['All', 'Selected', 'Not selected', 'Ordered through EBSCO'],
+  'Visibility status': [
+    'Visible somewhere',
+    'Hidden somewhere',
+    'Hidden in Publication Finder',
+    'Hidden in Full Text Finder Resolver',
+    'Excluded from MARC export',
+  ],
 };
 
 export const PACKAGE_TYPES = {

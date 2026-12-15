@@ -117,6 +117,7 @@ describe('Data Import', () => {
         JobProfiles.runImportFile();
         Logs.waitFileIsImported(firstFileName);
         Logs.checkJobStatus(firstFileName, JOB_STATUS_NAMES.COMPLETED);
+        Logs.waitJobLogDetailsReady(firstFileName);
         Logs.openFileDetails(firstFileName);
         [
           FileDetails.columnNameInResultList.srsMarc,
@@ -138,6 +139,7 @@ describe('Data Import', () => {
         JobProfiles.runImportFile();
         Logs.waitFileIsImported(secondFileName);
         Logs.checkJobStatus(secondFileName, JOB_STATUS_NAMES.COMPLETED);
+        Logs.waitJobLogDetailsReady(secondFileName);
         Logs.openFileDetails(secondFileName);
         [
           FileDetails.columnNameInResultList.srsMarc,
