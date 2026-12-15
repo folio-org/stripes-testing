@@ -47,7 +47,8 @@ export default {
   },
 
   fillName: (profileName = defaultActionProfile.name) => cy.do(nameField.fillIn(profileName)),
-  chooseRecordType: (profileRecordType = defaultActionProfile.typeValue) => cy.do(recordTypeselect.choose(profileRecordType)),
+  chooseRecordType: (profileRecordType = defaultActionProfile.typeValue) =>
+    cy.do(recordTypeselect.choose(profileRecordType)),
   chooseAction: (profileAction = action) => cy.do(actionSelect.choose(profileAction)),
 
   verifyActionOptions(options) {
@@ -66,7 +67,8 @@ export default {
     cy.do(Button('Save as profile & Close').click());
   },
 
-  linkMappingProfile: (specialMappingProfileName) => {
+  // isSaved = false: the save is expected to be rejected (the form stays open with an error callout)
+  linkMappingProfile: (specialMappingProfileName, { isSaved = true } = {}) => {
     clickLinkProfileButton();
     SelectMappingProfile.waitLoading();
     SelectMappingProfile.searchProfile(specialMappingProfileName);
@@ -75,8 +77,10 @@ export default {
     cy.wait(1000);
     cy.expect(profileLinkSection.find(profileLinkButton).has({ disabled: true }));
     cy.do(Button('Save as profile & Close').click());
-    cy.wait(1000);
-    cy.expect(Pane('Action profiles').find(Button('Actions')).exists());
+    if (isSaved) {
+      cy.wait(1000);
+      cy.expect(Pane('Action profiles').find(Button('Actions')).exists());
+    }
   },
 
   createActionProfileViaApi: (profile, mappingProfileId) => {
