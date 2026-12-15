@@ -51,7 +51,3 @@ export const CLAIMING_ACTIONS_MENU_LABELS = {
 export const CLAIMING_MODAL_TITLES = {
   MARK_UNRECEIVABLE: 'Mark unreceivable',
 };
-
-export const CLAIMING_FILTER_SECTION_IDS = {
-  VENDOR: 'filter-purchaseOrder.vendor',
-};

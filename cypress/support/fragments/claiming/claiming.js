@@ -16,7 +16,6 @@ import {
 import {
   CLAIMING_ACTIONS_MENU_LABELS,
   CLAIMING_FILTER_LABELS,
-  CLAIMING_FILTER_SECTION_IDS,
   CLAIMING_MODAL_TITLES,
   COMMON_BUTTON_LABELS,
   ORDER_LINE_FILTER_LABELS,
@@ -212,23 +211,15 @@ export default {
   },
 
   assertRowsChecked(checkedRowIndexes = [], totalRows = 0) {
-    Array.from({ length: totalRows }, (_, rowIndex) => rowIndex).forEach((rowIndex) => {
-      cy.expect(
-        claimingList
-          .find(MultiColumnListRow({ index: rowIndex }))
-          .find(Checkbox())
-          .has({ checked: checkedRowIndexes.includes(rowIndex) }),
-      );
-    });
+    MultiColumnListHelper.assertRowsChecked(claimingList, checkedRowIndexes, totalRows);
   },
 
   clickVendorLookUp() {
-    FiltersPaneHelper.expandFilterAccordion(filtersPane, CLAIMING_FILTER_LABELS.VENDOR);
-    // Trigger of the Vendor filter plugin (stripes-acq-components PluggableOrganizationFilter)
-    cy.get(`section[id="${CLAIMING_FILTER_SECTION_IDS.VENDOR}"]`)
-      .contains('button', ORGANIZATION_LOOKUP_LABELS.LOOK_UP_BUTTON)
-      .scrollIntoView()
-      .click();
+    FiltersPaneHelper.clickFilterLookUpButton(
+      filtersPane,
+      CLAIMING_FILTER_LABELS.VENDOR,
+      ORGANIZATION_LOOKUP_LABELS.LOOK_UP_BUTTON,
+    );
   },
 
   searchOrganizationInLookUp(organizationName) {
@@ -236,7 +227,7 @@ export default {
     SelectOrganizationModal.clickSearch();
   },
 
-  verifyOrganizationNotInLookUpResults(organizationName) {
+  assertOrganizationNotInLookUpResults(organizationName) {
     SelectOrganizationModal.verifyNoResultsFound(organizationName, organizationName);
   },
 
