@@ -166,7 +166,8 @@ export default {
   },
 
   getEHoldingsTitlesByTitleNameViaApi({ titleName, include = 'resources' }) {
-    return this.getEHoldingsTitlesViaApi({ 'filter[name]': titleName, include });
+    // filter[name] was removed in mod-kb-ebsco-java v8 (MODKBEKBJ-872)
+    return this.getEHoldingsTitlesViaApi({ q: titleName, 'q[field]': 'name', include });
   },
 
   verifyTitleFound(titleName) {

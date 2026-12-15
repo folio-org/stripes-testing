@@ -49,9 +49,8 @@ describe('MARC', () => {
               localAuthFile.isActive,
             ).then((sourceId) => {
               localAuthFile.id = sourceId;
-              // wait for new file to be processed before assigning to authority
-              // processing job runs approx. every minute
-              cy.wait(70_000);
+              // the MARC authority record gets the source file only once it is in the mapping parameters
+              cy.waitForAuthoritySourceFileInMappingViaAPI(sourceId);
             });
           })
           .then(() => {

@@ -373,6 +373,7 @@ describe('Data Import', () => {
         JobProfiles.search(jobProfileForCreate.profileName);
         JobProfiles.runImportFile();
         Logs.waitFileIsImported(fileNameForCreateInstance);
+        Logs.waitJobLogDetailsReady(fileNameForCreateInstance, { minEntries: 2 });
         Logs.openFileDetails(fileNameForCreateInstance);
         [
           FileDetails.columnNameInResultList.srsMarc,
@@ -536,6 +537,7 @@ describe('Data Import', () => {
         JobProfiles.search(jobProfileForUpdate.profileName);
         JobProfiles.runImportFile();
         Logs.waitFileIsImported(fileNameForUpdateInstance);
+        Logs.waitJobLogDetailsReady(fileNameForUpdateInstance, { minEntries: 3 });
         Logs.openFileDetails(fileNameForUpdateInstance);
         // check Created counter in the Summary table
         FileDetails.checkSrsRecordQuantityInSummaryTable(quantityOfCreatedItems);

@@ -16,6 +16,7 @@ import {
 } from '../../../../../interactors';
 import { getLongDelay } from '../../../utils/cypressTools';
 import newJobProfile from './newJobProfile';
+import ResultsPane from '../../settings/dataImport/resultsPane';
 
 const actionsButton = Button('Actions');
 const runButton = Button('Run');
@@ -86,7 +87,13 @@ export default {
   },
 
   checkJobProfilePresented(jobProfileTitle) {
-    search(jobProfileTitle);
+    ResultsPane.runSearchAndWaitForResults(
+      'data-import-profiles/jobProfiles',
+      jobProfileTitle,
+      () => {
+        search(jobProfileTitle);
+      },
+    );
     this.verifyJobProfileShownInList(jobProfileTitle, true);
   },
 

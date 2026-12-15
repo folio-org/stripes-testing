@@ -137,7 +137,6 @@ describe.skip('Data Import', () => {
         FieldMappingProfiles.checkMappingProfilePresented(instanceMappingProfile.name);
         FieldMappingProfileView.closeViewMode(instanceMappingProfile.name);
 
-        FieldMappingProfiles.openNewMappingProfileForm();
         FieldMappingProfiles.createMappingProfileForUpdatesMarc(marcBibMappingProfile);
         FieldMappingProfileView.checkUpdatesSectionOfMappingProfile(marcBibMappingProfile);
         FieldMappingProfileView.checkOverrideProtectedSection(marcBibMappingProfile.name);

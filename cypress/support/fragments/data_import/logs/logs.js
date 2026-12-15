@@ -88,6 +88,7 @@ const checkJobLogDetails = (job) => {
         })
         .then(({ status: summaryStatus, body: summary }) => ({
           ready: entries.length > 0 && summaryStatus === 200,
+          entries: entries.length,
           text:
             `${jobState}: jobLogEntries ${logStatus}, ${entries.length} entries` +
             (entries.length ? ` [${formatJobLogEntries(entries)}]` : '') +
@@ -468,9 +469,12 @@ export default {
    * Every attempt is logged as "[job log wait] ..." with the job status, the record statuses and
    * the summary counters, so a failure in the report shows what was missing.
    * @param {string} fileName - name of the imported file (with or without .mrc)
-   * @param {number} timeout - ms
+   * @param {object} [options]
+   * @param {number} [options.timeout] - ms
+   * @param {number} [options.minEntries] - records the log must have in total; pass the number of
+   * records in the file when the test checks more than the first row (the log is written record by record)
    */
-  waitJobLogDetailsReady: (fileName, timeout = 30_000) => {
+  waitJobLogDetailsReady: (fileName, { timeout = 30_000, minEntries = 1 } = {}) => {
     const name = fileName.replace(/\.mrc$/i, '');
     return recurse(
       () =>
@@ -495,10 +499,15 @@ export default {
             }
             const results = [];
             jobs.forEach((job) => checkJobLogDetails(job).then((result) => results.push(result)));
-            return cy.then(() => ({
-              ready: results.every((result) => result.ready),
-              text: results.map((result) => result.text).join(' || '),
-            }));
+            return cy.then(() => {
+              const totalEntries = results.reduce((sum, result) => sum + result.entries, 0);
+              return {
+                ready: results.every((result) => result.ready) && totalEntries >= minEntries,
+                text:
+                  `${totalEntries}/${minEntries} entries || ` +
+                  results.map((result) => result.text).join(' || '),
+              };
+            });
           }),
       (result) => result.ready,
       {

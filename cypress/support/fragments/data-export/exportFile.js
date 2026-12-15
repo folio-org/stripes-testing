@@ -111,10 +111,10 @@ const downloadExportedMarcFile = (fileName, jobExecution) => {
   (jobExecution
     ? cy.wrap({ body: { jobExecutions: [jobExecution] } })
     : cy.okapiRequest({
-      method: 'GET',
-      path: `data-export/job-executions?${queryString}`,
-      isDefaultSearchParamsRequired: false,
-    })
+        method: 'GET',
+        path: `data-export/job-executions?${queryString}`,
+        isDefaultSearchParamsRequired: false,
+      })
   )
     .then(({ body: { jobExecutions } }) => {
       const {
@@ -210,17 +210,19 @@ export default {
   // "<uploaded CSV name without .csv>-<job hrid>.mrc". Yields it for downloadExportedMarcFile
   getExportJobByUploadedFileViaApi(uploadedFileName) {
     const prefix = `${uploadedFileName.replace(/\.csv$/, '')}-`;
-    const findJob = (jobExecutions) => jobExecutions.find((job) => job.exportedFiles?.[0]?.fileName?.startsWith(prefix));
+    const findJob = (jobExecutions) =>
+      jobExecutions.find((job) => job.exportedFiles?.[0]?.fileName?.startsWith(prefix));
     return recurse(
-      () => cy.okapiRequest({
-        path: 'data-export/job-executions',
-        searchParams: {
-          query:
+      () =>
+        cy.okapiRequest({
+          path: 'data-export/job-executions',
+          searchParams: {
+            query:
               '(status=(COMPLETED OR COMPLETED_WITH_ERRORS OR FAIL)) sortby completedDate/sort.descending',
-          limit: 100,
-        },
-        isDefaultSearchParamsRequired: false,
-      }),
+            limit: 100,
+          },
+          isDefaultSearchParamsRequired: false,
+        }),
       ({ body }) => !!findJob(body.jobExecutions),
       { timeout: 60_000, delay: 2_000 },
     ).then(({ body }) => findJob(body.jobExecutions));
@@ -286,6 +288,26 @@ export default {
       .then((response) => {
         return response.body.jobExecutions[0].exportedFiles[0].fileName;
       });
+  },
+
+  // The newest finished export job run by the user. Use it (and pass it to downloadExportedMarcFile)
+  // instead of the newest job of the tenant, which in parallel runs can be another test's export.
+  getLatestExportJobOfUserViaApi(userId, { timeout = 60_000 } = {}) {
+    const findJob = ({ body }) => body.jobExecutions.find((job) => job.runBy?.userId === userId);
+    return recurse(
+      () =>
+        cy.okapiRequest({
+          path: 'data-export/job-executions',
+          isDefaultSearchParamsRequired: false,
+          searchParams: {
+            query:
+              '(status==("COMPLETED" OR "COMPLETED_WITH_ERRORS" OR "FAIL")) sortBy completedDate/sort.descending',
+            limit: 100,
+          },
+        }),
+      (response) => !!findJob(response),
+      { timeout, delay: 2000, log: false },
+    ).then(findJob);
   },
 
   verifyFileIncludes(fileName, content, include = true) {
@@ -438,10 +460,11 @@ export default {
                   .then(() => {
                     // Step 5: Wait for job completion by polling for specific jobExecutionId
                     return recurse(
-                      () => cy.okapiRequest({
-                        path: 'data-export/job-executions?query=status=(COMPLETED OR COMPLETED_WITH_ERRORS OR FAIL) sortBy completedDate/sort.descending&limit=25',
-                        isDefaultSearchParamsRequired: false,
-                      }),
+                      () =>
+                        cy.okapiRequest({
+                          path: 'data-export/job-executions?query=status=(COMPLETED OR COMPLETED_WITH_ERRORS OR FAIL) sortBy completedDate/sort.descending&limit=25',
+                          isDefaultSearchParamsRequired: false,
+                        }),
                       (jobResponse) => {
                         const jobs = jobResponse.body.jobExecutions || [];
                         const matchingJob = jobs.find((job) => job.id === jobExecutionId);
