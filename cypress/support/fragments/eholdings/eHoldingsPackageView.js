@@ -62,6 +62,7 @@ const packageFieldsSelect = MultiSelect({ ariaLabelledby: 'selected-package-fiel
 const openDropdownMenu = Button({ ariaLabel: 'open menu' });
 
 const packageInformationSection = Section({ id: 'packageShowInformation' });
+const packageSettingsSection = Section({ id: 'packageShowSettings' });
 const notesSection = Section({ id: 'packageShowNotes' });
 const titlesSection = Section({ id: 'packageShowTitles' });
 const agreementsAccordion = Accordion('Agreements');
@@ -100,6 +101,15 @@ const packageDisplayNameKeyValue = KeyValue('Package display name');
 const customAlternateNamesKeyValue = KeyValue('Custom alternate names');
 const recordsFoundKeyValue = KeyValue('Records found');
 const customCoverageDatesKeyValue = KeyValue('Custom coverage dates');
+const customDescriptionKeyValue = KeyValue('Custom description');
+const proxyKeyValue = KeyValue('Proxy');
+const autoSelectNewTitlesKeyValue = KeyValue('Automatically select new titles');
+const hideExcludeAllTitlesKeyValue = KeyValue('Hide/exclude all titles in the package');
+const contentTypeKeyValue = KeyValue('Content type');
+const packageAccessKeyValue = KeyValue('Package access');
+const packageUrlKeyValue = KeyValue('Package URL');
+const managedDescriptionKeyValue = KeyValue('Managed description');
+const providerTokenKeyValue = KeyValue('Provider token');
 const noNotesFoundText = HTML('No notes found');
 const providerLink = Link({ href: including('/eholdings/providers/') });
 const searchByTagsOnlyCheckbox = Checkbox('Search by tags only');
@@ -606,6 +616,148 @@ export default {
 
   verifyAccessStatusType(accessStatusTypeName) {
     cy.expect(accessStatusTypeKeyValue.has({ value: accessStatusTypeName }));
+  },
+
+  verifyCustomDescription(description) {
+    cy.expect(customDescriptionKeyValue.has({ value: including(description) }));
+  },
+
+  verifyProxy(proxyName) {
+    cy.expect(proxyKeyValue.has({ value: including(proxyName) }));
+  },
+
+  // The "None" proxy is expected to be shown as "-" (no value); the option name "None" is accepted too
+  verifyProxyNoValue() {
+    cy.expect(proxyKeyValue.has({ value: or(including('-'), including('None')) }));
+  },
+
+  verifyAutomaticallySelectNewTitles(isEnabled) {
+    cy.expect(autoSelectNewTitlesKeyValue.has({ value: isEnabled ? 'Yes' : 'No' }));
+  },
+
+  verifyHideExcludeAllTitlesFieldExists(isShown = true) {
+    if (isShown) cy.expect(hideExcludeAllTitlesKeyValue.exists());
+    else cy.expect(hideExcludeAllTitlesKeyValue.absent());
+  },
+
+  // Package settings fields (display name, alt names, description, access status type) show
+  // a "no value" placeholder ("-") when not set. With allowEmptyValue an empty value is accepted too
+  verifyPackageSettingsFieldNoValue(label, { allowEmptyValue = false } = {}) {
+    cy.expect(
+      KeyValue(label).has({ value: allowEmptyValue ? or('', including('-')) : including('-') }),
+    );
+  },
+
+  verifyPackageSettingsFieldAbsent(label) {
+    cy.expect(KeyValue(label).absent());
+  },
+
+  verifyContentType(contentType) {
+    cy.expect(packageInformationSection.find(contentTypeKeyValue).has({ value: contentType }));
+  },
+
+  verifyPackageAccess(packageAccess) {
+    cy.expect(packageInformationSection.find(packageAccessKeyValue).has({ value: packageAccess }));
+  },
+
+  // Reads displayed values of the read-only "Package information" section, so they can be compared
+  // later with verifyPackageInformation (they must not be affected by editing of custom fields)
+  getPackageInformation() {
+    const information = {};
+    const readValue = (name, keyValue) => {
+      return cy
+        .then(() => packageInformationSection.find(keyValue).value())
+        .then((value) => {
+          information[name] = value;
+        });
+    };
+
+    readValue('provider', providerKeyValue);
+    readValue('packageType', packageTypeKeyValue);
+    readValue('contentType', contentTypeKeyValue);
+    readValue('titlesSelected', titlesSelectedKeyValue);
+    readValue('totalTitles', totalTitlesKeyValue);
+    readValue('packageAccess', packageAccessKeyValue);
+    // read-only managed fields
+    cy.then(() => managedDescriptionKeyValue.value()).then((value) => {
+      information.managedDescription = value;
+    });
+
+    return cy.then(() => information);
+  },
+
+  verifyPackageInformation(information) {
+    cy.expect([
+      managedDescriptionKeyValue.has({ value: information.managedDescription }),
+      packageInformationSection.find(providerKeyValue).has({ value: information.provider }),
+      packageInformationSection.find(packageTypeKeyValue).has({ value: information.packageType }),
+      packageInformationSection.find(contentTypeKeyValue).has({ value: information.contentType }),
+      packageInformationSection
+        .find(titlesSelectedKeyValue)
+        .has({ value: information.titlesSelected }),
+      packageInformationSection.find(totalTitlesKeyValue).has({ value: information.totalTitles }),
+      packageInformationSection
+        .find(packageAccessKeyValue)
+        .has({ value: information.packageAccess }),
+    ]);
+  },
+
+  // No exclusion option is checked (all of PF / FTF / MARC are unchecked)
+  verifyHideExcludeAllTitlesNothingChecked() {
+    this.verifyExclusionOptions({ pf: false, ftf: false, marc: false });
+  },
+
+  // Works in both view and edit modes (same markup). The link has to open in a new tab
+  // (target="_blank") and show the external link icon. Cypress can't switch browser tabs and a real
+  // click would navigate away from the app in the test tab, so the link is not clicked.
+  verifyPackageUrlLink(url) {
+    cy.expect(packageUrlKeyValue.exists());
+    cy.contains('[class^="kvLabel"]', 'Package URL')
+      .parent()
+      .find('a')
+      .then(($link) => {
+        expect($link).to.have.attr('href', url);
+        expect($link).to.have.attr('target', '_blank');
+        expect($link).to.have.attr('rel', 'noopener noreferrer');
+        expect($link.find('[data-test-eholdings-resource-show-external-link-icon]')).to.have.length(
+          1,
+        );
+      });
+  },
+
+  // each alternate name is displayed on its own line (names are separated with <br>).
+  // The order of names is checked by default; with ignoreOrder only their presence is checked
+  verifyCustomAlternateNamesOnSeparateLines(alternateNames, { ignoreOrder = false } = {}) {
+    cy.contains('[class^="kvLabel"]', 'Custom alternate names')
+      .parent()
+      .find('[class^="kvValue"]')
+      .should(($value) => {
+        if (ignoreOrder) {
+          alternateNames.forEach((name) => expect($value.html()).to.contain(`${name}<br>`));
+        } else {
+          expect($value.html()).to.contain(alternateNames.map((name) => `${name}<br>`).join(''));
+        }
+      });
+  },
+
+  verifyPackageInformationAndSettingsExpanded() {
+    cy.expect([
+      packageInformationSection.is({ expanded: true }),
+      packageSettingsSection.is({ expanded: true }),
+    ]);
+  },
+
+  verifyManagedDescription(descriptionText) {
+    cy.expect(managedDescriptionKeyValue.has({ value: including(descriptionText) }));
+  },
+
+  // token is displayed as "<prompt>: <value>" (with a non-breaking space after the colon)
+  verifyProviderToken(prompt, tokenValue) {
+    cy.expect(providerTokenKeyValue.has({ value: `${prompt}:\u00a0${tokenValue}` }));
+  },
+
+  verifyNoProviderToken() {
+    cy.expect(providerTokenKeyValue.has({ value: including('No provider token has been set.') }));
   },
 
   clickActionsButtonInTitlesSection(dropdownMenuOpened = true) {

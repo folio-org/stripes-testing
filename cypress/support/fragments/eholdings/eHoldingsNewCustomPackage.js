@@ -9,6 +9,7 @@ import {
   including,
   Select,
   Pane,
+  Section,
 } from '../../../../interactors';
 
 const nameField = TextField({ name: 'name' });
@@ -27,6 +28,11 @@ const alternateNameField = (index = 0) => TextArea({ name: `customAltNames[${ind
 const alternateNamesInfoPopoverText =
   'Add familiar alternate names to help staff and patrons easily search for and find packages.';
 const packageDisplayNameInfoPopoverText = 'Customize the name of the package as it appears';
+const packageAccessFieldSet = Section({ id: 'packageInfo' }).find(
+  FieldSet(including('Package access')),
+);
+const packageAccessInfoPopoverText =
+  'Indicate whether the package is Public (free access) or Controlled (paid access).';
 
 export default {
   waitLoading: () => {
@@ -58,6 +64,23 @@ export default {
   verifyPackageDisplayNameInfoPopover: () => {
     cy.do(packageDisplayNameField.find(infoIconButton).click());
     cy.expect(Popover({ content: including(packageDisplayNameInfoPopoverText) }).exists());
+  },
+
+  // The info icon toggles the popover on click
+  closePackageDisplayNameInfoPopover: () => {
+    cy.do(packageDisplayNameField.find(infoIconButton).click());
+    cy.expect(Popover({ content: including(packageDisplayNameInfoPopoverText) }).absent());
+  },
+
+  // "Package access" of the edit form of a custom package
+  verifyPackageAccessInfoPopover: () => {
+    cy.do(packageAccessFieldSet.find(infoIconButton).click());
+    cy.expect(Popover({ content: including(packageAccessInfoPopoverText) }).exists());
+  },
+
+  closePackageAccessInfoPopover: () => {
+    cy.do(packageAccessFieldSet.find(infoIconButton).click());
+    cy.expect(Popover({ content: including(packageAccessInfoPopoverText) }).absent());
   },
 
   verifyNewCustomPackageFormFields: () => {

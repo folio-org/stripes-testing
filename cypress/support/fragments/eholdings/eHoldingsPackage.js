@@ -2,6 +2,7 @@ import { recurse } from 'cypress-recurse';
 import {
   Button,
   Checkbox,
+  FieldSet,
   HTML,
   KeyValue,
   Modal,
@@ -18,6 +19,7 @@ import {
   PaneHeader,
   MultiColumnList,
   MultiColumnListCell,
+  or,
 } from '../../../../interactors';
 import { FILTER_STATUSES } from './eholdingsConstants';
 import { getLongDelay } from '../../utils/cypressTools';
@@ -69,6 +71,19 @@ const closeIconButton = Button({ icon: 'times', ariaLabel: including('Close ') }
 const accessStatusTypeDropdown = Select({ id: 'eholdings-access-type-id' });
 const nameFieldInEditForm = TextArea({ name: 'customDisplayName' });
 const titlesList = MultiColumnList({ id: 'package-title-list' });
+const packageSettingsEditSection = Section({ id: 'packageSettings' });
+const customDescriptionEditor = '#customDescription [contenteditable="true"]';
+const deleteAlternateNameButtonSelector = '[data-test-repeatable-field-remove-item-button]';
+const alternateNameField = (index = 0) => TextArea({ name: `customAltNames[${index}].altName` });
+const noAccessStatusTypeOption = 'Select an access status type';
+// custom package edit form
+const packageInformationEditSection = Section({ id: 'packageInfo' });
+const packageAccessFieldSet = packageInformationEditSection.find(
+  FieldSet(including('Package access')),
+);
+const packageUrlField = TextArea({ name: 'url' });
+const customPackageNameField = TextField({ name: 'name' });
+const customPackageContentTypeSelect = Select({ name: 'contentType' });
 
 export default {
   waitLoading: (specialPackage) => {
@@ -428,6 +443,160 @@ export default {
   selectAccessStatusType: (accessStatusTypeName) => {
     cy.do(accessStatusTypeDropdown.choose(accessStatusTypeName));
     cy.expect(accessStatusTypeDropdown.has({ checkedOptionText: accessStatusTypeName }));
+  },
+
+  // "Select an access status type" is the "no value" option of the dropdown
+  clearAccessStatusType() {
+    this.selectAccessStatusType(noAccessStatusTypeOption);
+  },
+
+  // Managed package edit form: "Automatically select new titles" is a Yes / No radio group
+  setAutomaticallySelectNewTitles(isEnabled) {
+    const radioButton = packageSettingsEditSection.find(RadioButton(isEnabled ? 'Yes' : 'No'));
+    cy.do(radioButton.click());
+    cy.expect(radioButton.has({ checked: true }));
+  },
+
+  // The proxy option is shown as "Inherited - <name>" when it is the provider's inherited proxy
+  selectProxy(proxyName) {
+    cy.do(proxySelect.choose(or(proxyName, `Inherited - ${proxyName}`)));
+    cy.expect(proxySelect.has({ checkedOptionText: or(proxyName, `Inherited - ${proxyName}`) }));
+  },
+
+  fillPackageDisplayName(displayName) {
+    cy.do(nameFieldInEditForm.fillIn(displayName));
+    cy.expect(nameFieldInEditForm.has({ value: displayName }));
+  },
+
+  fillAlternateName(index, alternateName) {
+    cy.do(alternateNameField(index).fillIn(alternateName));
+    cy.expect(alternateNameField(index).has({ value: alternateName }));
+  },
+
+  // Removes all rows of "Custom alternate names" (Delete this item), one by one
+  deleteAllAlternateNames() {
+    const deleteFirstRow = () => {
+      cy.get('body').then(($body) => {
+        const $deleteButtons = $body.find(deleteAlternateNameButtonSelector);
+        if ($deleteButtons.length) {
+          cy.wrap($deleteButtons[0]).click();
+          deleteFirstRow();
+        }
+      });
+    };
+
+    deleteFirstRow();
+    cy.expect(alternateNameField(0).absent());
+  },
+
+  // "Custom description" is a rich-text editor (tiptap): it has to be edited via its contenteditable
+  // element, setting innerHTML (like RichEditor interactors do) does not update the form value
+  fillCustomDescription(description) {
+    cy.get(customDescriptionEditor).click().type('{selectall}{backspace}', { delay: 0 });
+    cy.get(customDescriptionEditor).type(description, { delay: 0 });
+    cy.get(customDescriptionEditor).should('have.text', description);
+  },
+
+  clearCustomDescription() {
+    cy.get(customDescriptionEditor).click().type('{selectall}{backspace}', { delay: 0 });
+    cy.get(customDescriptionEditor).should('have.text', '');
+  },
+
+  // Returns the token value that was in the field before the change. If the provider has no token yet,
+  // the field is shown only after clicking "Add a provider level token"
+  appendToProviderToken(suffix) {
+    cy.expect(HTML('Provider token').exists());
+    cy.get(
+      'textarea[name="providerTokenValue"], [data-test-eholdings-token-add-button="provider"]',
+    ).then(($element) => {
+      if (!$element.is('textarea')) cy.do(Button('Add a provider level token').click());
+    });
+    cy.expect(providerTokenField.exists());
+    return cy
+      .then(() => providerTokenField.value())
+      .then((currentValue) => {
+        cy.do(providerTokenField.fillIn(`${currentValue}${suffix}`));
+        cy.expect(providerTokenField.has({ value: `${currentValue}${suffix}` }));
+        return cy.wrap(currentValue);
+      });
+  },
+
+  clearProviderToken() {
+    cy.expect(providerTokenField.exists());
+    cy.do(providerTokenField.fillIn(''));
+    cy.expect(providerTokenField.has({ value: '' }));
+  },
+
+  verifyEditFormTextValues({
+    displayName,
+    alternateNames = [],
+    description,
+    providerToken,
+    url,
+  } = {}) {
+    if (url !== undefined) cy.expect(packageUrlField.has({ value: url }));
+    if (displayName !== undefined) cy.expect(nameFieldInEditForm.has({ value: displayName }));
+    alternateNames.forEach((alternateName, index) => {
+      cy.expect(alternateNameField(index).has({ value: alternateName }));
+    });
+    if (!alternateNames.length) cy.expect(alternateNameField(0).absent());
+    if (description !== undefined) {
+      cy.get(customDescriptionEditor).should('have.text', description);
+    }
+    if (providerToken !== undefined) cy.expect(providerTokenField.has({ value: providerToken }));
+  },
+
+  verifyEditFormSelectValues({ proxyName, accessStatusType, isAutoSelectEnabled } = {}) {
+    if (proxyName) {
+      cy.expect(proxySelect.has({ checkedOptionText: or(proxyName, `Inherited - ${proxyName}`) }));
+    }
+    if (accessStatusType !== undefined) {
+      cy.expect(
+        accessStatusTypeDropdown.has({
+          checkedOptionText: accessStatusType || noAccessStatusTypeOption,
+        }),
+      );
+    }
+    if (isAutoSelectEnabled !== undefined) {
+      cy.expect(
+        packageSettingsEditSection
+          .find(RadioButton(isAutoSelectEnabled ? 'Yes' : 'No'))
+          .has({ checked: true }),
+      );
+    }
+  },
+
+  // Custom package edit form, "Package information": Name, Content type and Package access
+  verifyCustomPackageInformationEditForm({ name, contentType, packageAccess } = {}) {
+    if (name !== undefined) cy.expect(customPackageNameField.has({ value: name }));
+    if (contentType !== undefined) {
+      cy.expect(customPackageContentTypeSelect.has({ checkedOptionText: contentType }));
+    }
+    if (packageAccess !== undefined) this.verifyPackageAccess(packageAccess);
+  },
+
+  // "Package access" radio buttons of the edit form: only the given option is selected
+  verifyPackageAccess(packageAccess) {
+    ['Public', 'Controlled'].forEach((option) => {
+      cy.expect(
+        packageAccessFieldSet.find(RadioButton(option)).has({ checked: option === packageAccess }),
+      );
+    });
+  },
+
+  selectPackageAccess(packageAccess) {
+    cy.do(packageAccessFieldSet.find(RadioButton(packageAccess)).click());
+    this.verifyPackageAccess(packageAccess);
+  },
+
+  // "Package URL" is an editable text field for custom packages
+  fillPackageUrl(url) {
+    cy.do(packageUrlField.fillIn(url));
+    cy.expect(packageUrlField.has({ value: url }));
+  },
+
+  clearPackageUrl() {
+    this.fillPackageUrl('');
   },
 
   verifyPackageSaveCallout() {
