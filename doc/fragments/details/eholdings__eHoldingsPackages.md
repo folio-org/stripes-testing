@@ -1,0 +1,54 @@
+# `cypress/support/fragments/eholdings/eHoldingsPackages.js`
+
+Encapsulates the eHoldings packages search results list along with full CRUD API helpers for packages.
+
+Exported values/functions:
+- `defaultPackage` (default custom package body used by `getdefaultPackage()`/`createPackageViaAPI()`)
+- `getdefaultPackage()`
+- `create(packageName)`
+- `createNewPackage()`
+- `verifyNewPackageButtonExists()`
+- `deletePackage()`
+- `waitLoading()`
+- `verifyListOfExistingPackagesIsDisplayed()`
+- `sortPackagesByTitlesCount({ minTitlesCount })`
+- `openPackageWithExpectedName(packageName)`
+- `openPackageWithExpectedTitels(totalTitlesNumber)`
+- `openPackage(rowNumber)`
+- `openPackageByName(packageName)`
+- `getCustomPackageViaApi()`
+- `verifyContentType(contentType)`
+- `verifyPackageHoldingStatus(status)`
+- `getNotCustomSelectedPackageIdViaApi()`
+- `getNotSelectedPackageIdViaApi()`
+- `verifyPackageInResults(packageName, rowNumber)`
+- `verifyPackageExistsInResults(packageName)`
+- `verifyHiddenIndicatorShown(packageName, isShown=true)`
+- `verifyHiddenIndicatorTooltipInResultRow({ packageName, pf, ftf, marc })`
+- `verifyPackageWithPackageDisplayNameExistsInResults(packageName, packageDisplayName)`
+- `verifyCustomPackage(packageName, contentType, calloutMessage, alternateName)`
+- `verifyPackageExistsViaAPI(packageName, isCustom, timeOutSeconds)`
+- `deletePackageViaAPI(packageName, throwOnFailure)`
+- `deleteAllPackagesByNameViaAPI(packageName)`
+- `getPackageViaApi(packageName)`
+- `getPackageByIdViaApi(packageId, { searchParams })`
+- `getPackagesViaApi(searchParams)`
+- `getPackageDataViaApi(packageId, { searchParams })`
+- `updatePackageViaApi(updatedPackageData)`
+- `setCustomAltNamesViaApi(packageId, customAltNames)`
+- `unassignPackageViaAPI(packageName)`
+- `createPackageViaAPI(packageBody)`
+- `updateProxy()`
+- `verifyOnlySelectedPackagesInResults()`
+- `subjectsAssertion()`
+- `changePackageRecordProxy()`
+- `verifyPackageRecordProxy(proxyName)`
+- `verifyDetailsPaneAbsent(packageName)`
+- `verifyPackageNotInSearchResults(packageName)`
+- `verifyCustomCoverageDates(startDate, endDate)`
+- `fillDateCoverage(startDate, endDate)`
+- `setCustomCoverageForPackageViaAPI(packageName, beginDate, endDate)`
+- `setPackageCustomDisplayNameViaAPI(packageName, customDisplayName)`
+- `checkNoResultsFound(query)`
+- `verifyHiddenIconForTitleShown(titleName, isShown = true)` assert the hidden icon is shown/absent in the title row
+- `verifyHiddenIndicatorTooltipForTitle({ titleName, pf = true, ftf = true, marc = true })` assert the hidden-indicator tooltip for the title row (per-field flags)

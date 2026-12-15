@@ -1,0 +1,4 @@
+# `cypress/support/fragments/settings/dataImport/marcFieldProtection.js`
+
+MARC field protection settings: create, edit, delete, and verify field protection rules.  
+Functions: `clickNewButton()`, `fillMarcFieldProtection(fieldData, rowNumber=0)`, `save()`, `create(fieldData)`, `edit(editedField, dataForEdit)`, `delete(deletedField)`, `confirmDelete()`, `cancelDelete()`, `cancel()`, `isSaveButtonDisabled(isDisabled)`, `createViaApi(fieldBody)`, `deleteViaApi(id, ignoreErrors=false)`, `getListViaApi(searchParams)`, `deleteProtectedFieldsViaApi(protectedFieldsSet)`, `verifyListOfExistingSettingsIsDisplayed()`, `verifyFieldProtectionIsCreated(data)`, `verifyNewButtonAbsent()`, `verifyNewRow(rowNumber=0)`, `verifySettingIsPresent(data)`, `verifySettingsSortingOrder()`, `verifyErrorMessageIsPresented()`, `isEditButtonAbsent()`, `verifySettingIsAbsent(field)`.

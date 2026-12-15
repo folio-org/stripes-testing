@@ -42,6 +42,7 @@ Thumbs.db
 # Local env / secrets
 .env
 .env.*
+.local
 environments.js
 
 # Coverage

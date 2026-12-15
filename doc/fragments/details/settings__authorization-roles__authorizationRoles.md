@@ -1,0 +1,130 @@
+# `cypress/support/fragments/settings/authorization-roles/authorizationRoles.js`
+
+Authorization roles CRUD, capability/capability-set assignment, user assignment, sharing across consortium.  
+Functions (100+): `waitLoading()`, `waitContentLoading(consortiumManager)`, `clickNewButton()`, `fillRoleNameDescription(roleName, roleDescription)`, `clickSelectApplication()`, `selectApplicationInModal(appName, isSelected)`, `selectCapabilityCheckbox({table, resource, action, type}, isSelected)`, `selectCapabilitySetCheckbox({table, resource, action, type}, {isSelected, confirmModal, dismissModal})`, `searchRole(roleName)`, `clickDeleteRole(roleName)`, `confirmDeleteRole(roleName, errorExpected, {timeout})`, `clickAssignUsersButton()`, `selectUserInModal(username, isSelected)`, `shareRole(roleName, {notShared, verifyModal, timeout})`, `duplicateRole(roleName, capabilitiesShown)`, `checkRoleFound(roleName, isFound)`, `verifyCapabilityCheckboxChecked({table, resource, action, type}, isSelected, isEnabled)`, `openForEdit(roleName)`, `verifyRoleViewPane(roleName, roleDescription)`, `clickOnRoleName(roleName, capabilitiesShown)`, `verifyRoleType(roleName, roleType)`, and many more (see source for the full list).
+- `cancelAppUnselection()` click Cancel in the unselect application confirmation modal and assert it closes
+- `cancelDeleteRole(roleName)` click Cancel in the delete role modal; assert it closes and the role pane remains
+- `cancelDuplicateRole()` click Cancel in the duplicate modal and assert it closes
+- `checkActionsButtonShown(isShown = true, roleToCheck)` assert the Actions button is shown/absent (in the role pane when roleToCheck given)
+- `checkActionsOptionsAvailable(editShown = true, duplicateShown = true, deleteShown = true, roleToCheck = false)` assert Edit/Duplicate/Delete options in the Actions menu
+- `checkAfterSaveCreate(roleName, roleDescription = '')` assert the create pane closed, success callout and the new role details
+- `checkAfterSaveEdit(roleName, roleDescription = '', { timeout = 72000 })` retry until the saved role shows the updated name/description
+- `checkApplicationCountInModal(count)` assert the number of applications in the Select application modal
+- `checkApplicationShownInModal(appName, isShown = true, isSelected = null)` assert the application row is shown/absent (and selected state) in the modal
+- `checkApplicationStatusInModal(appName, status)` assert the application status in the modal row
+- `checkButtonsEnabledInSelectAppModal({ resetAll = true, search = true })` assert Reset all / Search button enabled states in the modal
+- `checkCapabilitiesAccordionCounter(expectedCount, regExp = false, { notLessThan = false })` assert the Capabilities accordion counter (exact, regexp or at least)
+- `checkCapabilitySetsAccordionCounter(expectedCount, regExp = false)` assert the Capability sets accordion counter
+- `checkCapabilitySpinnersAbsent()` assert no spinners in the capabilities and capability sets accordions
+- `checkCapabilitySpinnersShown()` assert spinners are shown in the capabilities and capability sets accordions
+- `checkClearFilterButtonInSelectAppModal(isShown = true)` assert the clear (x) button in the modal search field is shown/absent
+- `checkCountOfCapabilityRows(table, expectedCount)` assert row count of a capabilities table
+- `checkCountOfCapabilitySetRows(table, expectedCount)` assert row count of a capability sets table
+- `checkDuplicateOptionShown(isShown = true)` assert the Duplicate option is shown/absent
+- `checkErrorForNameField({ isError = false, errorText = nameRequiredErrorText })` assert the role name field error text or no error
+- `checkNewButtonShown(isShown = true)` assert the New button is shown/absent
+- `checkNoUsernameErrorCallout()` assert the no-username error callout and dismiss it
+- `checkPromoteUsersModal(userIdsArray)` assert the Promote users modal buttons and the listed users
+- `checkRoleCentrallyManaged(roleName, isCentrallyManaged = true)` assert the role pane shows the centrally managed state
+- `checkSaveButton(enabled = true)` assert Save button enabled state
+- `checkShareToAllButtonShown(isShown = true)` assert the Share to all button is shown/absent
+- `checkUnselectSetConfirmModalShown(isShown = true)` assert the unselect capability set confirm modal is shown/absent
+- `checkUserInGeneralInformation(updateUser, createUser)` expand Record last updated and assert the updating/creating user names
+- `checkUsersAccordion(expectedCount = false)` assert the Users accordion is open (and its count if given)
+- `clearFilterInSelectAppModal()` click the clear button in the modal search field and assert it disappears
+- `clearSearchField()` focus the role search field and click its clear button
+- `clickActionsButton(roleName = false)` click Actions (in the role pane when roleName given)
+- `clickCancelInModal()` click Cancel in the Select application modal and assert it closes
+- `clickCancelInPromoteUsersModal()` click Cancel in the Promote users modal and assert it closes
+- `clickCancelInUnselectSetConfirmModal()` click Cancel in the unselect set confirm modal and assert it closes
+- `clickConfirmInPromoteUsersModal()` click Confirm in the Promote users modal and assert it closes
+- `clickContinueInUnselectSetConfirmModal()` click Continue in the unselect set confirm modal and assert it closes
+- `clickDuplicateButton()` click Duplicate and assert the duplicate modal appears
+- `clickOnAssignedUserName(lastName, firstName = null)` click the assigned user row link in the Users accordion
+- `clickOnCapabilitiesAccordion(checkOpen = true)` toggle the Capabilities accordion (optionally assert open)
+- `clickOnCapabilitySetsAccordion(checkOpen = true)` toggle the Capability sets accordion (optionally assert open)
+- `clickOnCheckedDisabledCheckbox({ table, resource, action, type })` click a checked-but-disabled capability checkbox
+- `clickOnUsersAccordion(checkOpen = true)` toggle the Users accordion (optionally assert open)
+- `clickResetAllInAssignModal()` click Reset all in the Assign users modal
+- `clickResetAllInSelectAppModal()` click Reset all in the Select application modal and verify the modal
+- `clickSaveButton()` click Save
+- `clickSaveInAssignModal()` click Save in the Assign users modal and assert it closes
+- `clickSaveInModal({ confirmUnselect = null, checkModalClosed = true })` click Save in the Select application modal; optionally confirm unselection and assert the modal closed
+- `clickSaveInModalAndCheckUnselectModal(appNames, capabiliesCount, setsCount)` click Save in the modal and verify the unselect confirmation modal content
+- `clickUnassignAllCapabilitiesButton()` click Unassign all capabilities and wait 3 s
+- `closeAllCalloutsIfShown()` wait 2 s and close all callouts present in the document
+- `closeAssignModal()` close the Assign users modal via the x icon
+- `closeConfirmShareModal()` click Cancel in the Share to all modal and assert it closes
+- `closePromoteUsersModalWithEscapeKey()` press Esc and assert the Promote users modal closes
+- `closeRoleCreateView()` close the create role pane via the x icon
+- `closeRoleDetailView(roleName)` close the role detail pane via its header x icon
+- `closeRoleEditView()` close the edit role pane via the x icon
+- `confirmAppUnselection()` click Continue in the unselect application confirmation modal and assert it closes
+- `confirmDuplicateRole()` click Duplicate in the duplicate modal and assert it closes
+- `focusOnNameField({ isFocused = true })` focus (or blur) the role name input
+- `getCapabilityCheckboxCountInColumn(table, action)` return the number of capability checkboxes in the table column for the action (waits 2 s)
+- `getCapabilitySetCheckboxCountInColumn(table, action)` return the number of capability set checkboxes in the table column for the action (waits 2 s)
+- `goBackWithWait({ waitTime = 4000, checkNoSpinner = true })` navigate back, wait, and optionally assert no spinners
+- `openForEditWithoutChecks()` wait 1 s, click Actions then Edit without extra assertions
+- `searchForAppInModal(appName)` fill the application search, click Search and check button states
+- `selectAllApplicationsInModal(isSelected = true)` click Select all and assert its checked state
+- `selectCapabilityColumn(table, action, isSelected = true)` select/deselect the capability column checkbox for the action in the table
+- `selectCapabilitySetColumn(table, action, { isSelected = true, confirmModal = false, dismissModal = false })` select/deselect the capability set column for the action, optionally handling the confirm modal
+- `selectFilterOptionInAssignModal(filterName, optionName, isChecked = true, resultsFound = null)` toggle a filter option in the Assign users modal (optionally asserting results found)
+- `toggleAppSelectionStatusAccordion(isOpen = true)` toggle the Application selection status accordion and assert its open state
+- `toggleCheckboxInUnselectSetConfirmModal(isSelected = true)` check/uncheck the checkbox in the unselect set confirm modal
+- `toggleFilterOptionInSelectAppModal(optionName, isChecked = true)` toggle a filter checkbox in the Select application modal
+- `toggleShowHiddenCapabilities({ show = true })` check/uncheck the Show hidden capabilities checkbox
+- `verifyAccessErrorShown()` assert the no-access error callout and dismiss it
+- `verifyAppNamesInCapabilityTables(appNamesArray)` assert capability tables show only the given application names
+- `verifyAssignedUser(lastName, firstName = null, isAssigned = true, patronGroupName = '')` assert the user row (and patron group) is/is not in the Users accordion
+- `verifyAssignedUsersAccordion(viewOnly = false, userLink)` assert the Users accordion is open with its content (view-only variant)
+- `verifyAssignedUsersAccordionEmpty()` assert the open Users accordion shows the empty state
+- `verifyCapabilityCheckboxAbsent({ table, resource, action, type })` assert the capability checkbox is absent
+- `verifyCapabilityCheckboxCheckedAndDisabled({ table, resource, action, type })` assert the capability checkbox is checked and disabled
+- `verifyCapabilityCheckboxUncheckedAndEnabled({ table, resource, action, type })` assert the capability checkbox is unchecked and enabled
+- `verifyCapabilityRowsSortedInMultipleTables({ capabilitySetTableNames, capabilityTableNames })` assert rows are sorted in each capability set / capability table (defaults: all CAPABILITY_TYPES)
+- `verifyCapabilitySetCheckboxAbsent({ table, resource, action, type })` assert the capability set checkbox is absent
+- `verifyCapabilitySetCheckboxChecked({ table, resource, action, type }, isSelected = true)` assert the capability set checkbox checked state
+- `verifyCapabilitySetCheckboxEnabled({ table, resource, action, type }, isEnabled = true)` assert the capability set checkbox enabled state
+- `verifyCapabilitySetTableAbsent(tableName)` assert the capability set table is absent
+- `verifyCapabilityTableAbsent(tableName)` assert the capability table is absent
+- `verifyCapabilityTableRowsSorted(table, { sets = false })` assert the table rows are sorted (capability sets table when sets)
+- `verifyCheckboxesCountInCapabilityRow({ table, resource }, expectedCount)` assert the number of checkboxes in the capability row
+- `verifyCheckboxesCountInCapabilitySetRow({ table, resource }, expectedCount)` assert the number of checkboxes in the capability set row
+- `verifyConfirmShareModal(roleName)` assert the Share to all modal message with Cancel and Submit buttons
+- `verifyCreateAccessError()` assert the create access error callout, that the create pane remains, and dismiss the callout
+- `verifyCreateNameError(name)` assert the create name error callout, that the create pane remains, and dismiss the callout
+- `verifyEmptyCapabilitiesAccordion()` assert no spinner and no rows in the Capabilities accordion
+- `verifyEmptyCapabilitySetsAccordion()` assert no spinner and no rows in the Capability sets accordion
+- `verifyFiltersResetInSelectAppModal({ checkSelectionFilter = true, checkAssignmentFilter = true })` assert the Select application modal filters are reset
+- `verifyGeneralInformationWhenCollapsed(updatedDate)` assert the collapsed Record last updated date (within 1 minute)
+- `verifyGeneralInformationWhenExpanded(updatedDate, updatedUser, createdDate, createdUser)` assert the expanded general information dates and users
+- `verifyHeadersForCapabilityTables({ capabilitySetTableNames, capabilityTableNames })` assert the column headers of the capability set / capability tables (defaults: all CAPABILITY_TYPES)
+- `verifyNameDescriptionInEditForm(roleName, roleDescription = '')` assert name and description values in the edit form
+- `verifyNoCapabilitiesOrSetsChecked({ noCheckedSets = true, noCheckedCapabs = true })` assert no checked checkboxes in capability sets / capabilities
+- `verifyNoCheckboxesInCapabilityColumn(table, action)` assert the capability column for the action has no checkboxes
+- `verifyNoCheckboxesInCapabilitySetColumn(table, action)` assert the capability set column for the action has no checkboxes
+- `verifyResourceOrAppPresent(expectedText, columnIndex = 0, isPresent = true)` assert a cell with the text (string or RegExp) is/is not in the column
+- `verifyRoleDetailPaneOpened(roleName)` assert the role pane and its name value exist
+- `verifyRoleEditPageFitsWindow()` assert the Edit role pane fits within the window
+- `verifyRoleRow(roleName, roleDescription, updated, updatedBy)` assert the role row cells (description, updated date, updated by)
+- `verifyRolesCount(count, { plusMinus = 0 })` assert the roles count (list absent when 0, optional tolerance)
+- `verifyRolesListingAndDetailPanesFitWidth()` assert the listing and detail panes fit the paneset width
+- `verifyRolesListingPaneFillsAvailableWidth()` assert no detail pane and the listing pane fills the available width
+- `verifySaveNameError(tenantNames)` assert the save name error callout for the tenant name(s)
+- `verifySelectApplicationModal()` assert the Select application modal buttons, fields and filters
+- `verifyShareNameError(tenantNames)` assert the share name error callout for the tenant name(s)
+- `verifyShowHiddenCapabilitiesCheckbox({ isChecked = false, isDisabled = false })` assert the Show hidden capabilities checkbox checked/disabled state
+- `verifyUnselectModal(appNames, capabiliesCount, setsCount)` assert the unselect application confirmation modal content
+- `verifyUnselectSetConfirmModal({ resource, action }, capabilitiesCount = null, checkboxChecked = false)` assert the unselect set confirm modal content for the resource/action
+- `verifyUserFoundInModal(username, isFound = true)` assert the user row is/is not in the Assign users modal results
+- `waitCapabilitiesShown()` assert no spinner and at least one capability row exists
+
+Named exports (besides the default export):
+- `selectAppFilterOptions` `{ SELECTED: 'Selected', UNSELECTED: 'Unselected' }` option labels of the Select application modal selection filter
+- `selectAppAssignmentOptions` `{ ASSIGNED: 'Assigned', UNASSIGNED: 'Unassigned' }` option labels of the assignment filter
+- `SETTINGS_SUBSECTION_AUTH_ROLES` = 'Authorization roles' settings subsection name
+- `defaultRoleCrudErrorMessage` generic role create/edit/delete error text
+- `nameSlashErrorText` = 'Role name cannot contain the "/" character'
+- `nameRequiredErrorText` = 'Please fill this in to continue'

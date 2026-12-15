@@ -1,0 +1,57 @@
+# `cypress/support/fragments/settings/organizations/settingsOrganizations.js`
+
+Organizations settings categories, types, account types, banking information UI.  
+Functions:
+- `defaultCategories`
+- `defaultTypes`
+- `defaultAccountTypes` (default-data properties)
+- `getDefaultOrganizationType()`
+- `waitLoadingOrganizationSettings()`
+- `checkButtonNewInTypesIsAbsent()`
+- `checkButtonNewInCategoriesIsAbsent()`
+- `selectCategories()`
+- `selectBankingInformation()`
+- `enableBankingInformation()`
+- `uncheckenableBankingInformationIfChecked()`
+- `checkenableBankingInformationIfNeeded()`
+- `ensureAccountTypesExist(number)`
+- `ensureCategoriesExist(number)`
+- `editCategory(categoryName, oldCategoryName)`
+- `deleteCategory(categoryName)`
+- `clickNewCategoriesButton()`
+- `fillCategoryName(name)`
+- `saveCategoryChanges()`
+- `checkCategoriesTableContent(typeName)`
+- `deleteType(typeName)`
+- `selectTypes()`
+- `selectAccountTypes()`
+- `createCategoriesViaApi(categories)`
+- `getCategoriesViaApi(query)`
+- `createTypesViaApi(types)`
+- `createAccountTypesViaApi(types)`
+- `deleteOrganizationTypeViaApi(organizationTypeId, {failOnStatusCode})`
+- `deleteOrganizationCategoriesViaApi(organizationCategoryId)`
+- `deleteOrganizationAccountTypeViaApi(organizationAccountTypeId)`
+- `checkBankingAccountTypesTableContent(typeName)`
+- `checkNewAccountTypeButtonExists()`
+- `clickEditAccountType(typeName)`
+- `checkEditFieldState(typeName)`
+- `clearAccountTypeField(typeName)`
+- `fillAccountTypeName(name)`
+- `clickOutsideAccountTypeField()`
+- `checkErrorMessage(errorText)`
+- `saveAccountTypeChanges()`
+- `checkRowActionButtons(typeName)`
+- `cancelAccountTypeChanges()`
+- `clickDeleteAccountType(typeName)`
+- `checkDeleteAccountTypeModal(typeName)`
+- `cancelDeleteAccountType()`
+- `deleteAccountType(typeName)`
+- `tryToDeleteAccountTypeWhenItUnable(typeName)`
+- `checkAccountTypeAbsent(typeName)`
+- `clickNewButton()`
+- `checkNewAccountTypeRow()`
+- `checkDuplicateNameValidation()`
+- `enableBankingInformationViaApi(response)`
+- `getBankingInformationStatusViaApi()`
+- `getAccountTypeViaApi(name)`

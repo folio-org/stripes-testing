@@ -38,6 +38,15 @@ export default {
       .then((response) => response.body.id);
   },
 
+  deleteViaApi: (limitId, ignoreErrors = false) => {
+    return cy.okapiRequest({
+      method: 'DELETE',
+      path: `patron-block-limits/${limitId}`,
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode: !ignoreErrors,
+    });
+  },
+
   getLimitIdViaApi(limitName) {
     return Conditions.getConditionsViaApi().then(
       (conditions) => conditions.find((condition) => condition.name === limitName).id,
