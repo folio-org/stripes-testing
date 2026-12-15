@@ -675,12 +675,13 @@ export default {
     acquisitionMethod,
   ) => {
     cy.do([
+      Select('Integration type*').choose('Ordering'),
       Section({ id: 'integrationInfo' })
         .find(TextField('Integration name*'))
         .fillIn(integrationName),
       TextArea('Description').fillIn(integartionDescription),
-      ediSection.find(TextField('Vendor EDI code')).fillIn(vendorEDICode),
-      ediSection.find(TextField('Library EDI code')).fillIn(libraryEDICode),
+      ediSection.find(TextField('Vendor EDI code*')).fillIn(vendorEDICode),
+      ediSection.find(TextField('Library EDI code*')).fillIn(libraryEDICode),
       ediSection.find(Button({ icon: 'info' })).click(),
       Checkbox({
         name: 'exportTypeSpecificParameters.vendorEdiOrdersExportConfig.ediConfig.supportInvoice',
@@ -694,8 +695,8 @@ export default {
     ).select(acquisitionMethod);
     cy.do([
       ftpSection.find(Select('EDI FTP')).choose('FTP'),
-      ftpSection.find(TextField('Server address')).fillIn(serverAddress),
-      ftpSection.find(TextField('FTP port')).fillIn(FTPport),
+      ftpSection.find(TextField('Server address*')).fillIn(serverAddress),
+      ftpSection.find(TextField('FTP port*')).fillIn(FTPport),
     ]);
     cy.do(saveAndClose.click());
   },
@@ -804,8 +805,8 @@ export default {
     cy.do([
       actionsButton.click(),
       editButton.click(),
-      ediSection.find(TextField('Vendor EDI code')).fillIn(vendorEDICodeEdited),
-      ediSection.find(TextField('Library EDI code')).fillIn(libraryEDICodeEdited),
+      ediSection.find(TextField('Vendor EDI code*')).fillIn(vendorEDICodeEdited),
+      ediSection.find(TextField('Library EDI code*')).fillIn(libraryEDICodeEdited),
       saveAndClose.click(),
     ]);
   },
