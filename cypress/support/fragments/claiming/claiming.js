@@ -1,6 +1,7 @@
 import {
   Button,
   Checkbox,
+  Datepicker,
   HTML,
   Modal,
   MultiColumnList,
@@ -13,14 +14,20 @@ import {
   TextArea,
 } from '../../../../interactors';
 import {
+  CLAIMING_ACTIONS_MENU_LABELS,
+  CLAIMING_FILTER_LABELS,
+  CLAIMING_MODAL_TITLES,
   COMMON_BUTTON_LABELS,
   ORDER_LINE_FILTER_LABELS,
+  ORGANIZATION_LOOKUP_LABELS,
+  RECEIVING_PIECE_FORM_ACTIONS_LABELS,
   RESULTS_PANE_NOT_FOUND_MESSAGE,
 } from '../../constants';
 import DateTools from '../../utils/dateTools';
 import FiltersPaneHelper from '../filtersPane';
 import MultiColumnListHelper from '../multiColumnList';
 import SelectLocationModal from '../orders/modals/selectLocationModal';
+import SelectOrganizationModal from '../orders/modals/selectOrganizationModal';
 
 const LOCATIONS_LOOKUP_TRIGGER = 'Location look-up';
 
@@ -29,6 +36,9 @@ const filtersPane = Pane({ id: 'claiming-filters-pane' });
 const actionsButton = Button('Actions');
 const claimingList = MultiColumnList({ id: 'claiming-list' });
 const sendClaimModal = Modal(including('Send claim'));
+const unreceivableModal = Modal(including(CLAIMING_MODAL_TITLES.MARK_UNRECEIVABLE));
+const delayClaimModal = Modal(including('Delay claim'));
+const delayToField = delayClaimModal.find(Datepicker());
 const searchField = SearchField();
 const claimingDateField = TextField({ name: including('claimingDate') });
 const internalNoteField = TextArea('Internal note');
@@ -70,6 +80,21 @@ export default {
   clickSaveAndCloseInSendClaimModal() {
     cy.do(sendClaimModal.find(saveAndCloseButton).click());
     cy.expect(sendClaimModal.absent());
+  },
+
+  clickDelayClaimOption() {
+    cy.do(Button('Delay claim').click());
+    cy.expect(delayClaimModal.exists());
+  },
+
+  fillDelayToDate(date) {
+    cy.do(delayToField.fillIn(date));
+    cy.expect(delayToField.has({ inputValue: date }));
+  },
+
+  clickSaveAndCloseInDelayClaimModal() {
+    cy.do(delayClaimModal.find(saveAndCloseButton).click());
+    cy.expect(delayClaimModal.absent());
   },
 
   sendClaim() {
@@ -169,6 +194,41 @@ export default {
     cy.do(filtersPane.find(Button(LOCATIONS_LOOKUP_TRIGGER)).click());
     SelectLocationModal.waitLoading();
     SelectLocationModal.selectMultipleLocations(locationNames);
+  },
+
+  /* Claiming piece actions and Vendor filter look-up */
+  clickUnreceivableOption() {
+    cy.do(Button(RECEIVING_PIECE_FORM_ACTIONS_LABELS.UNRECEIVABLE).click());
+  },
+
+  clickSaveAndCloseInUnreceivableModal() {
+    cy.do(unreceivableModal.find(saveAndCloseButton).click());
+    cy.expect(unreceivableModal.absent());
+  },
+
+  clickGroupByOrganizationOption() {
+    cy.do(Button(CLAIMING_ACTIONS_MENU_LABELS.GROUP_BY_ORGANIZATION).click());
+  },
+
+  assertRowsChecked(checkedRowIndexes = [], totalRows = 0) {
+    MultiColumnListHelper.assertRowsChecked(claimingList, checkedRowIndexes, totalRows);
+  },
+
+  clickVendorLookUp() {
+    FiltersPaneHelper.clickFilterLookUpButton(
+      filtersPane,
+      CLAIMING_FILTER_LABELS.VENDOR,
+      ORGANIZATION_LOOKUP_LABELS.LOOK_UP_BUTTON,
+    );
+  },
+
+  searchOrganizationInLookUp(organizationName) {
+    SelectOrganizationModal.fillSearchField(organizationName);
+    SelectOrganizationModal.clickSearch();
+  },
+
+  assertOrganizationNotInLookUpResults(organizationName) {
+    SelectOrganizationModal.verifyNoResultsFound(organizationName, organizationName);
   },
 
   /* Assertions */

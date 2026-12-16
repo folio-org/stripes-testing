@@ -2,11 +2,11 @@ import { v4 as uuid } from 'uuid';
 
 import {
   ORDER_FORMAT_VALUES,
-  ORDER_LINE_FILTER_LABELS,
   ORDER_SEARCH_OPTIONS,
   ORDER_STATUSES,
   POL_CREATE_INVENTORY_SETTINGS,
   RECEIVING_RECEIVED_PIECE_FILTER_LABELS,
+  RECEIVING_TITLE_FILTER_LABELS,
 } from '../../support/constants';
 import CapabilitySets from '../../support/dictionary/capabilitySets';
 import { InventoryInstances } from '../../support/fragments/inventory';
@@ -29,7 +29,7 @@ import getRandomPostfix from '../../support/utils/stringTools';
 const BIND_PIECES_OPTION = 'Bind pieces';
 const BINDERY_ACTIVE_YES = 'Yes';
 const BINDERY_ACTIVE_NO = 'No';
-const { BINDERY_ACTIVE } = ORDER_LINE_FILTER_LABELS;
+const { BINDERY_ACTIVE } = RECEIVING_TITLE_FILTER_LABELS;
 const { BOUND, NOT_BOUND } = RECEIVING_RECEIVED_PIECE_FILTER_LABELS;
 
 describe('Receiving', () => {

@@ -7,16 +7,88 @@ import {
   KeyValue,
   MultiColumnList,
   MultiColumnListHeader,
+  MultiSelect,
+  MultiSelectMenu,
+  MultiSelectOption,
   Pane,
   Accordion,
+  ValueChipRoot,
 } from '../../../../../../interactors';
+import ResultsPane from '../resultsPane';
 
 const viewPane = Pane({ id: 'view-match-profile-pane' });
 const actionsButton = Button('Actions');
 const accordionProfileDetails = Accordion({ id: 'view-match-profile-details' });
 const associatedJobProfilesList = MultiColumnList({ id: 'associated-jobProfiles-list' });
+const tagsAccordion = Accordion({ id: 'tag-accordion' });
+const tagSelect = MultiSelect({ id: 'input-tag' });
+const addTagForSelectOption = MultiSelectOption(including('Add tag for:'));
+
+// Each tag change saves the whole profile (PUT): wait for it, so that the next change starts from
+// the saved state
+const saveAndWait = (changeTags) => {
+  cy.intercept('PUT', '/data-import-profiles/matchProfiles/*').as('saveMatchProfileTags');
+  changeTags();
+  cy.wait('@saveMatchProfileTags').its('response.statusCode').should('eq', 200);
+};
 
 export default {
+  openTagsAccordion: () => {
+    cy.do(tagsAccordion.clickHeader());
+    cy.expect(tagSelect.exists());
+  },
+
+  addExistingTag: (tag) => saveAndWait(() => cy.do(tagSelect.choose(tag))),
+
+  // types a tag that is not in the list yet and picks "Add tag for: <tag>"
+  addNewTag: (newTag) => {
+    cy.do(tagSelect.fillIn(newTag));
+    cy.expect(addTagForSelectOption.exists());
+    saveAndWait(() => cy.do(addTagForSelectOption.click()));
+  },
+
+  removeTag: (tag) => {
+    saveAndWait(() => {
+      cy.do(
+        ValueChipRoot(tag)
+          .find(Button({ icon: 'times' }))
+          .click(),
+      );
+    });
+    cy.expect(ValueChipRoot(tag).absent());
+  },
+
+  verifyAssignedTags: (tags) => {
+    cy.expect(tagSelect.has({ selectedCount: tags.length }));
+    tags.forEach((tag) => cy.expect(ValueChipRoot(tag).exists()));
+  },
+
+  verifyTagIsAbsent: (tag) => cy.expect(ValueChipRoot(tag).absent()),
+
+  // In the opened dropdown the options of the assigned tags are marked as selected
+  verifyTagOptionsSelectedInDropdown: ({ selected = [], notSelected = [] }) => {
+    cy.do(tagSelect.open());
+    selected.forEach((tag) => {
+      cy.expect(
+        MultiSelectMenu()
+          .find(MultiSelectOption(including(tag), { selected: true }))
+          .exists(),
+      );
+    });
+    notSelected.forEach((tag) => {
+      cy.expect(
+        MultiSelectMenu()
+          .find(MultiSelectOption(including(tag), { selected: false }))
+          .exists(),
+      );
+    });
+    cy.do(tagSelect.close());
+  },
+
+  verifyAssociatedJobProfileIsTextLink: (jobProfileName) => {
+    ResultsPane.verifyAssociatedProfileIsTextLink(associatedJobProfilesList, jobProfileName);
+  },
+
   edit: () => {
     // wait is needed to avoid so fast robot clicks
     cy.wait(1500);
@@ -40,8 +112,8 @@ export default {
 
   closeViewMode: () => cy.do(viewPane.find(Button({ icon: 'times' })).click()),
 
-  verifyExistingInstanceRecordField: () => {
-    cy.expect(viewPane.find(HTML(including('Admin data: Instance UUID'))).exists());
+  verifyExistingInstanceRecordField: (option = 'Admin data: Instance UUID') => {
+    cy.expect(viewPane.find(HTML(including(option))).exists());
   },
   verifyMatchProfileOpened: () => {
     cy.expect(Pane({ id: 'pane-results' }).exists());

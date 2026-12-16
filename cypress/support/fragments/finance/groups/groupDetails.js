@@ -1,4 +1,11 @@
-import { KeyValue, PaneHeader, Section, Select, including } from '../../../../../interactors';
+import {
+  Button,
+  KeyValue,
+  PaneHeader,
+  Section,
+  Select,
+  including,
+} from '../../../../../interactors';
 import { DEFAULT_WAIT_TIME } from '../../../constants';
 import { GROUP_VIEW_FIELDS } from '../../../constants/finance/group';
 import FinanceDetails from '../financeDetails';
@@ -19,6 +26,9 @@ export default {
   waitLoading(ms = DEFAULT_WAIT_TIME) {
     cy.wait(ms);
     cy.expect(groupDetailsPane.exists());
+  },
+  expandActionsDropdown() {
+    cy.do(groupDetailsPaneHeader.find(Button('Actions')).click());
   },
   verifyGroupName: (title) => {
     cy.expect(groupDetailsPane.find(groupDetailsPaneHeader).has({ text: including(title) }));

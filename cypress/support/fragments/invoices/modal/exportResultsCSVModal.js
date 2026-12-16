@@ -1,4 +1,11 @@
-import { Button, including, Modal, MultiSelect, RadioButton } from '../../../../../interactors';
+import {
+  Button,
+  including,
+  Modal,
+  MultiSelect,
+  RadioButton,
+  ValueChipRoot,
+} from '../../../../../interactors';
 import { EXPORT_INVOICE_FIELDS, EXPORT_INVOICE_LINE_FIELDS } from '../../../constants';
 import FileManager from '../../../utils/fileManager';
 import InteractorsTools from '../../../utils/interactorsTools';
@@ -33,10 +40,10 @@ const selectedInvoiceLineFieldsRadioButton = RadioButton({
 });
 
 const invoiceFieldsSelection = exportSettingsModal.find(
-  MultiSelect({ id: including('multiselect-:rg:') }),
+  MultiSelect({ ariaLabelledby: 'selected-invoice-fields' }),
 );
 const invoiceLineFieldsSelection = exportSettingsModal.find(
-  MultiSelect({ id: including('multiselect-:ri:') }),
+  MultiSelect({ ariaLabelledby: 'selected-invoice-line-fields' }),
 );
 
 const EXPORT_STARTED_SUCCESSFULLY_TOAST_MESSAGE = 'Export has been started successfully';
@@ -79,6 +86,46 @@ export default {
     ]);
   },
 
+  verifyInvoiceFieldsDropdownDisabled(isDisabled) {
+    cy.expect(invoiceFieldsSelection.has({ disabled: isDisabled }));
+  },
+
+  verifyInvoiceLineFieldsDropdownDisabled(isDisabled) {
+    cy.expect(invoiceLineFieldsSelection.has({ disabled: isDisabled }));
+  },
+
+  verifyExportButtonDisabled(isDisabled) {
+    cy.expect(exportButton.is({ disabled: isDisabled }));
+  },
+
+  clickSelectedInvoiceFieldsRadioButton() {
+    cy.do(selectedInvoiceRadioButton.click());
+  },
+
+  clickSelectedInvoiceLineFieldsRadioButton() {
+    cy.do(selectedInvoiceLineFieldsRadioButton.click());
+  },
+
+  chooseInvoiceFields(fields = []) {
+    cy.do(invoiceFieldsSelection.choose(fields));
+  },
+
+  chooseInvoiceLineFields(fields = []) {
+    cy.do(invoiceLineFieldsSelection.choose(fields));
+  },
+
+  verifySelectedInvoiceFields(fields = []) {
+    fields.forEach((field) => {
+      cy.expect(invoiceFieldsSelection.find(ValueChipRoot(field)).exists());
+    });
+  },
+
+  verifySelectedInvoiceLineFields(fields = []) {
+    fields.forEach((field) => {
+      cy.expect(invoiceLineFieldsSelection.find(ValueChipRoot(field)).exists());
+    });
+  },
+
   exportResults() {
     cy.do(exportButton.click());
     InteractorsTools.checkCalloutMessage(EXPORT_STARTED_SUCCESSFULLY_TOAST_MESSAGE);
@@ -104,6 +151,36 @@ export default {
         cy.expect(sortedJsonData.length).to.equal(content.length);
         content.forEach(handleListRow.bind(null, sortedJsonData, expectedFieldsSet));
       }
+    });
+  },
+
+  verifyCSVFileRecordsNumber(fileMask, recordsNumber) {
+    FileManager.convertCsvToJson(fileMask).then((jsonData) => {
+      expect(jsonData).to.have.length(recordsNumber);
+    });
+  },
+
+  // values are compared as strings, because numbers in the .csv file can be parsed as numbers
+  verifyHeaderAndValuesInCsvFileByIdentifier({
+    fileMask,
+    identifierHeader,
+    identifierValue,
+    targetValues = [],
+  }) {
+    const toText = (value) => `${value ?? ''}`;
+    const rowDescription = `${identifierHeader} "${identifierValue}"`;
+
+    FileManager.convertCsvToJson(fileMask).then((jsonData) => {
+      const targetRow = jsonData.find(
+        (row) => toText(row[identifierHeader]) === toText(identifierValue),
+      );
+
+      expect(targetRow, `Row with ${rowDescription}`).to.not.equal(undefined);
+      targetValues.forEach(({ header, value }) => {
+        expect(toText(targetRow[header]), `${header} of row with ${rowDescription}`).to.equal(
+          toText(value),
+        );
+      });
     });
   },
 

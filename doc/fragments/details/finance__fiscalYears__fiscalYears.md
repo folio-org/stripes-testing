@@ -1,0 +1,55 @@
+# `cypress/support/fragments/finance/fiscalYears/fiscalYears.js`
+
+Fragment for the Fiscal Year list/search page plus its CRUD API commands and UI creation/edit actions.
+
+**Exported functions:**
+- `selectFiscalYear(fiscalYear)`
+- `waitLoading()`
+- `waitForFiscalYearDetailsLoading()`
+- `createDefaultFiscalYear(fiscalYear)`
+- `checkAvailableBalance(cashBalance, availableBalance)`
+- `closeThirdPane()`
+- `openAcquisitionAccordion()`
+- `clickOnFiscalYear()`
+- `clickOnLedgerTab()`
+- `clickOnGroupTab()`
+- `clickOnFundTab()`
+- `editFiscalYearDetails()`
+- `checkCreatedFiscalYear(fiscalYearName)`
+- `fillTheStartAndEndDateOnCalenderStartDateField(periodStart, periodEnd)`
+- `fillTheStartAndEndDateOnCalenderStartDateField2()`
+- `tryToCreateFiscalYearWithoutMandatoryFields(fiscalYearName)`
+- `checkZeroSearchResultsHeader()`
+- `checkSearchResults(fiscalYear)`
+- `checkSearchResults1(fiscalYear)`
+- `fiscalYearsDisplay()`
+- `fiscalYearDetailView()`
+- `deleteFiscalYearViaActions()`
+- `resetFilters()`
+- `createViaApi(fiscalYearProperties)`
+- `updateFiscalYearViaApi(fiscalYear)`
+- `deleteFiscalYearViaApi(fiscalYearId, failOnStatusCode)`
+- `selectFY(FYName)`
+- `expectFY(FYName)`
+- `assignAU(AUName)`
+- `editDescription()`
+- `checkNoResultsMessage(absenceMessage)`
+- `selectAcquisitionUnitFilter(AUName)`
+- `clickActionsButtonInFY()`
+- `clickNewFY()`
+- `checkEditButtonIsDisabled()`
+- `checkDeleteButtonIsDisabled()`
+- `checkAcquisitionUnitIsAbsentToAssign(AUName)`
+- `createFiscalYearWithAllFields(fiscalYear, AUName)`
+- `clickSaveAndClose()`
+- `searchByName(name)`
+- `verifyFiltersSectionIsDisplayed()`
+- `getViaApi(searchParams)`
+- `getCurrentFiscalYearOrCreateViaApi()`
+- `getFiscalYearIdByName(fiscalYearName)`
+- `assertAllocationToolsSubmenuAbsent()`
+- `fillSearchField(name)`
+- `clickSearchButton()`
+- `checkPageTitle(expectedTitle)`
+- `checkButtonsConditions(fields)`
+- `getDefaultFiscalYear()` return a fresh default fiscal year object (uuid, unique name/code, USD, period dates)

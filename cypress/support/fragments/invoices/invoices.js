@@ -1282,6 +1282,29 @@ export default {
     FiltersPane.assertFilterAccordions(invoiceFiltersSection, labels, options);
   },
 
+  assertResultsPage({ rowsCount, pagingText, isPreviousDisabled, isNextDisabled }) {
+    MCLHelper.assertRowCount(invoiceResultsList, rowsCount);
+    cy.get('#invoice-results-pane [class*="prevNextPaginationContainer"] > div').should(($text) => {
+      expect($text.text().replace(/\s/g, ' ')).to.equal(pagingText);
+    });
+    cy.expect([
+      invoiceResultsPane
+        .find(Button(COMMON_BUTTON_LABELS.PREVIOUS))
+        .has({ disabled: isPreviousDisabled }),
+      invoiceResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).has({ disabled: isNextDisabled }),
+    ]);
+  },
+
+  clickNextPage() {
+    cy.do(invoiceResultsPane.find(Button(COMMON_BUTTON_LABELS.NEXT)).click());
+    MCLHelper.waitLoadingComplete(invoiceResultsList);
+  },
+
+  clickPreviousPage() {
+    cy.do(invoiceResultsPane.find(Button(COMMON_BUTTON_LABELS.PREVIOUS)).click());
+    MCLHelper.waitLoadingComplete(invoiceResultsList);
+  },
+
   clearFilter(filterLabel) {
     FiltersPane.clearFilter(invoiceFiltersSection, filterLabel);
     FiltersPane.waitForSearchCompleted(invoiceFiltersSection);
@@ -1321,8 +1344,12 @@ export default {
     this.verifyChooseFilterMessage();
   },
 
-  verifyNoResultsFound() {
-    cy.expect(invoiceResultsPane.find(HTML(including(RESULTS_PANE_NOT_FOUND_MESSAGE))).exists());
+  verifyNoResultsFound(searchTerm) {
+    const message = searchTerm
+      ? `No results found for "${searchTerm}". Please check your spelling and filters.`
+      : RESULTS_PANE_NOT_FOUND_MESSAGE;
+
+    cy.expect(invoiceResultsPane.find(HTML(including(message))).exists());
     this.checkZeroSearchResultsHeader();
   },
 
@@ -1379,7 +1406,9 @@ export default {
     const recordsFound = `${invoiceNumbers.length} record${invoiceNumbers.length === 1 ? '' : 's'} found`;
 
     cy.expect([
-      ...invoiceNumbers.map((invoiceNumber) => invoiceResultsPane.find(MultiColumnListCell({ content: invoiceNumber })).exists()),
+      ...invoiceNumbers.map((invoiceNumber) =>
+        invoiceResultsPane.find(MultiColumnListCell({ content: invoiceNumber })).exists(),
+      ),
       invoiceResultsPane.find(PaneHeader({ subtitle: recordsFound })).exists(),
     ]);
   },
@@ -1417,7 +1446,9 @@ export default {
 
   verifyInvoicesAbsentInResults(invoiceNumbers = []) {
     cy.expect(
-      invoiceNumbers.map((invoiceNumber) => invoiceResultsPane.find(MultiColumnListCell({ content: invoiceNumber })).absent()),
+      invoiceNumbers.map((invoiceNumber) =>
+        invoiceResultsPane.find(MultiColumnListCell({ content: invoiceNumber })).absent(),
+      ),
     );
   },
 
@@ -1878,25 +1909,32 @@ export default {
       columns.length > 0
         ? columns
         : [
-          'POL number',
-          'Description',
-          'Fund code',
-          'PO status',
-          'Receipt status',
-          'Payment status',
-          'Vendor reference number',
-          'Quantity',
-          'Sub-total',
-          'Adjustments',
-          'Release encumbrance',
-          'Total',
-          'Vendor code',
-        ];
+            'POL number',
+            'Description',
+            'Fund code',
+            'PO status',
+            'Receipt status',
+            'Payment status',
+            'Vendor reference number',
+            'Quantity',
+            'Sub-total',
+            'Adjustments',
+            'Release encumbrance',
+            'Total',
+            'Vendor code',
+          ];
 
     columnsToCheck.forEach((columnName) => {
       cy.get(invoiceLinesSequenceSelector).within(() => {
         cy.contains(columnHeaderRoleSelector, columnName).should('exist');
       });
+    });
+  },
+
+  checkSubTotalsInEditSequencePage(subTotals = []) {
+    cy.get(invoiceLinesSequenceRowsSelector).should('have.length', subTotals.length);
+    subTotals.forEach((subTotal, index) => {
+      cy.get(invoiceLinesSequenceRowsSelector).eq(index).should('contain.text', subTotal);
     });
   },
 

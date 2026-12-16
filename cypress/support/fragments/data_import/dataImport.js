@@ -315,6 +315,18 @@ export default {
 
   checkMultiColumnListRowsCount: (count) => cy.expect(MultiColumnList().has({ rowCount: count })),
 
+  // The file upload area is in the "Jobs" pane (first pane)
+  verifyUploadAreaInJobsPane: () => {
+    cy.expect([
+      sectionPaneJobsTitle
+        .find(HTML(including('Drag and drop to start a new data import job')))
+        .exists(),
+      sectionPaneJobsTitle.find(orChooseFilesButton).exists(),
+    ]);
+  },
+
+  verifyManageButtonAbsent: () => cy.expect(Button('Manage').absent()),
+
   checkIsLandingPageOpened: () => {
     cy.expect(sectionPaneJobsTitle.find(orChooseFilesButton).exists());
     cy.expect(logsPaneHeader.find(actionsButton).exists());
@@ -534,6 +546,16 @@ export default {
 
   clickDeleteFilesButton: () => {
     cy.do(sectionPaneJobsTitle.find(Button('Delete files')).click());
+  },
+
+  // The uploaded file (not imported yet) is removed with the trashcan of its entry in the "Files" pane
+  deleteUploadedFileWithTrashcan: () => {
+    const deleteUploadedFileModal = Modal('Delete uploaded file?');
+
+    cy.do(fileUploadPane.find(Button({ icon: 'trash' })).click());
+    cy.expect(deleteUploadedFileModal.exists());
+    cy.do(deleteUploadedFileModal.find(Button('Yes, delete')).click());
+    cy.expect(deleteUploadedFileModal.absent());
   },
 
   deleteImportJob: (fileName) => {

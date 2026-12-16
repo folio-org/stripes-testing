@@ -46,7 +46,7 @@ describe('Organizations', () => {
   const integrationInfo5 = {
     fileFormat: 'EDI',
     ordersMessageForVendor: true,
-    acquisitionMethod: 'Approval Plan',
+    acquisitionMethod: 'Approval plan',
     ediFTP: 'FTP',
     connectionMode: 'Active',
     serverAddress: true,

@@ -77,8 +77,8 @@ export default {
       path: 'eholdings/titles',
       searchParams: {
         'filter[selected]': true,
-        searchfield: subject,
-        'filter[subject]': subject,
+        q: subject,
+        'q[field]': 'subject',
         'filter[custom]': false,
       },
       isDefaultSearchParamsRequired: false,
@@ -166,7 +166,8 @@ export default {
   },
 
   getEHoldingsTitlesByTitleNameViaApi({ titleName, include = 'resources' }) {
-    return this.getEHoldingsTitlesViaApi({ q: titleName, include });
+    // filter[name] was removed in mod-kb-ebsco-java v8 (MODKBEKBJ-872)
+    return this.getEHoldingsTitlesViaApi({ q: titleName, 'q[field]': 'name', include });
   },
 
   verifyTitleFound(titleName) {

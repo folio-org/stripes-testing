@@ -659,6 +659,14 @@ export default {
     cy.expect(Pane({ id: 'pane-invoiceDetails' }).find(KeyValue('Status')).has({ value: status }));
   },
 
+  checkVoucherExportDetailsAccordion() {
+    cy.expect(voucherExportDetailsSection.exists());
+  },
+
+  downloadBatchVoucherFile() {
+    cy.do(voucherExportDetailsSection.find(Button({ icon: 'download' })).click());
+  },
+
   downloadDocument: () => {
     cy.do(
       linksAndDocumentsSection

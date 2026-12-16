@@ -6,6 +6,7 @@ import {
   including,
   Pane,
   TextField,
+  TextArea,
   KeyValue,
   Link,
   Modal,
@@ -18,7 +19,7 @@ import { FILTER_STATUSES } from './eholdingsConstants';
 
 const closeViewButton = Button({ dataTestID: 'close-details-view-button' });
 const packagesSection = Section({ id: 'titleShowPackages' });
-const titleSearchField = TextField({ id: 'eholdings-search' });
+const titleSearchField = TextArea({ id: 'eholdings-search' });
 const titleSearchButton = Button('Search');
 const actionsButton = Button('Actions');
 const editTitleButton = Button('Edit');
@@ -114,9 +115,11 @@ export default {
   checkPackagesSelectionStatus: (expectedSelectionStatus) => {
     Object.values(FILTER_STATUSES)
       .filter((packageStatus) => packageStatus !== expectedSelectionStatus)
-      .forEach((notExpectedStatus) => cy.expect(
-        packagesSection.find(HTML(including(FILTER_STATUSES[notExpectedStatus]))).absent(),
-      ));
+      .forEach((notExpectedStatus) =>
+        cy.expect(
+          packagesSection.find(HTML(including(FILTER_STATUSES[notExpectedStatus]))).absent(),
+        ),
+      );
   },
 
   searchTitle(title) {
@@ -166,8 +169,10 @@ export default {
         },
       }).then((response) => {
         const resources = response.body.included.filter(
-          (resource) => resource.attributes.isSelected === !isSelected &&
-            resource.attributes.visibilityData.isHidden === false,
+          (resource) =>
+            resource.attributes.isSelected === !isSelected &&
+            // visibilityData.isHidden was replaced by per-category visibility (MODKBEKBJ-872)
+            !(resource.attributes.visibility || []).some((category) => category.hidden),
         );
         // If packageName is not set, pick first suitable resource
         const selectedResource = packageName
@@ -175,12 +180,15 @@ export default {
           : resources[0];
         if (selectedResource) {
           const resourceId = selectedResource.id;
+          // an unselected managed resource must have no visibility (422 "Invalid visibility")
+          const { visibility, ...attributes } = selectedResource.attributes;
           const payload = {
             data: {
               id: resourceId,
               type: 'resources',
               attributes: {
-                ...selectedResource.attributes,
+                ...attributes,
+                ...(isSelected ? { visibility } : {}),
                 isSelected,
               },
             },
@@ -294,12 +302,15 @@ export default {
     }).then((response) => {
       const resourceData = response.body.data;
       if (resourceData) {
+        // an unselected managed resource must have no visibility (422 "Invalid visibility")
+        const { visibility, ...attributes } = resourceData.attributes;
         const payload = {
           data: {
             id: resourceId,
             type: 'resources',
             attributes: {
-              ...resourceData.attributes,
+              ...attributes,
+              ...(isSelected ? { visibility } : {}),
               customCoverages: [],
               isSelected,
             },

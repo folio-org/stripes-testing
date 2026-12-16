@@ -35,6 +35,19 @@ export const CLAIMING_RESULTS_LIST_COLUMNS = {
 };
 
 export const CLAIMING_CALLOUT_MESSAGES = {
+  CLAIMS_DELAYED: 'Claims are successfully delayed.',
+  CLAIMS_MARKED_UNRECEIVABLE: 'Claims are successfully marked unreceivable',
   CLAIMS_PROCESSING:
     'Claims are currently being processed. Please check Export manager for job status.',
+  FAILURE_DELAY_CLAIMS: 'Failure on delay claims.',
+  FAILURE_MARK_UNRECEIVABLE: 'Failure on mark unreceivable',
+  FAILURE_SEND_CLAIMS: 'Failure on send claims.',
+};
+
+export const CLAIMING_ACTIONS_MENU_LABELS = {
+  GROUP_BY_ORGANIZATION: 'Group by organization',
+};
+
+export const CLAIMING_MODAL_TITLES = {
+  MARK_UNRECEIVABLE: 'Mark unreceivable',
 };

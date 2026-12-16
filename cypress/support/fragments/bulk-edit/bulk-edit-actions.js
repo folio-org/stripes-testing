@@ -725,10 +725,6 @@ export default {
         .find(plusBtn)
         .has({ disabled: false }),
       bulkEditsMarcInstancesAccordion
-        .find(RepeatableFieldItem({ index: rowIndex - 1 }))
-        .find(deleteBtn)
-        .has({ disabled: false }),
-      bulkEditsMarcInstancesAccordion
         .find(RepeatableFieldItem({ index: rowIndex }))
         .find(plusBtn)
         .exists(),
@@ -737,6 +733,11 @@ export default {
         .find(deleteBtn)
         .exists(),
       confirmChangesButton.has({ disabled: true }),
+      bulkEditsMarcInstancesAccordion
+        .find(RepeatableFieldItem({ index: rowIndex - 1 }))
+        .find(HTML({ className: including('marcFieldRow-') }))
+        .find(deleteBtn)
+        .has({ disabled: false }),
     ]);
   },
 
@@ -2628,6 +2629,16 @@ export default {
         .find(Button({ icon: 'trash', disabled: false }))
         .exists(),
     ]);
+  },
+
+  verifySubfieldInSubRowRequired(rowIndex = 0) {
+    cy.expect(
+      bulkEditsMarcInstancesAccordion
+        .find(RepeatableFieldItem({ index: rowIndex }))
+        .find(HTML({ className: including('subRow-') }))
+        .find(subField)
+        .has({ disabled: false, required: true }),
+    );
   },
 
   fillInSubfieldInSubRow(value, rowIndex = 0, subRowIndex = 0) {

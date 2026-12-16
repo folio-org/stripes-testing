@@ -7,6 +7,7 @@ import {
   MultiSelect,
   MultiSelectMenu,
   MultiSelectOption,
+  Option,
   Pane,
   SearchField,
   Section,
@@ -17,11 +18,14 @@ import {
 import {
   COMMON_BUTTON_LABELS,
   DEFAULT_WAIT_TIME,
+  ORGANIZATION_LOOKUP_LABELS,
   RESULTS_PANE_CHOOSE_FILTER_MESSAGE,
 } from '../../../constants';
 import FiltersPane from '../../filtersPane';
 
-const selectOrganizationModal = Modal(including('Select Organization'));
+const selectOrganizationModal = Modal(
+  including(ORGANIZATION_LOOKUP_LABELS.SELECT_ORGANIZATION_MODAL),
+);
 const filtersPane = selectOrganizationModal.find(Pane('Search & filter'));
 const searchField = selectOrganizationModal.find(SearchField({ id: 'input-record-search' }));
 const searchButton = selectOrganizationModal.find(Button(COMMON_BUTTON_LABELS.SEARCH));
@@ -63,6 +67,36 @@ export default {
     ]);
     FiltersPane.assertFilterAccordions(filtersPane, expandedFilters, { expanded: true });
     FiltersPane.assertFilterAccordions(filtersPane, collapsedFilters, { expanded: false });
+  },
+  verifySearchOptionAbsent(optionName) {
+    cy.expect(searchField.find(Option(optionName)).absent());
+  },
+  selectSearchOption(optionName) {
+    cy.do(searchField.selectIndex(optionName));
+    cy.expect(searchField.has({ selectedFilterText: optionName }));
+  },
+  fillSearchField(value) {
+    cy.do(searchField.fillIn(value));
+    cy.expect(searchField.has({ value }));
+  },
+  clickSearch() {
+    cy.do(searchButton.click());
+    cy.wait(DEFAULT_WAIT_TIME);
+  },
+  verifyNoResultsFound(searchValue, organizationName) {
+    cy.expect([
+      selectOrganizationModal
+        .find(
+          HTML(`No results found for "${searchValue}". Please check your spelling and filters.`),
+        )
+        .exists(),
+      selectOrganizationModal
+        .find(MultiColumnListCell({ content: including(organizationName) }))
+        .absent(),
+    ]);
+  },
+  clickResetAll() {
+    cy.do(filtersPane.find(Button(COMMON_BUTTON_LABELS.RESET_ALL)).click());
   },
   selectFromResultsList: (rowNumber = 0) => {
     cy.do(selectOrganizationModal.find(MultiColumnListRow({ index: rowNumber })).click());

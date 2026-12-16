@@ -11,6 +11,11 @@ describe('eHoldings', () => {
 
     before('Create user and login', () => {
       cy.getAdminToken();
+      // the resource is shared (external KB): make sure it has the custom embargo the test removes
+      EHoldingsResourceEdit.addCustomEmbargoViaAPI(testData.resourceId, {
+        embargoValue: 1,
+        embargoUnit: 'Months',
+      });
       cy.createTempUser([
         Permissions.moduleeHoldingsEnabled.gui,
         Permissions.uieHoldingsRecordsEdit.gui,

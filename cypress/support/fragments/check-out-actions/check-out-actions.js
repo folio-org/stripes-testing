@@ -64,6 +64,14 @@ export default {
     ]);
   },
 
+  // The patron pane stays on the page, but without the details of a patron
+  verifyPatronScanInitialState() {
+    cy.expect([
+      TextField('Patron identifier').has({ value: '' }),
+      userPane.find(KeyValue()).absent(),
+    ]);
+  },
+
   checkOutUserByBarcode({ barcode, lastName: lastname, patronGroup }) {
     this.checkOutUser(barcode);
     this.checkUserInfo({ barcode, personal: { lastname } }, patronGroup.name);

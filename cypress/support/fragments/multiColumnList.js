@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   MultiColumnListCell,
   MultiColumnListHeader,
   MultiColumnListRow,
@@ -181,6 +182,27 @@ const api = {
 
   assertRowCount(listInteractor, rowCount) {
     cy.expect(listInteractor.has({ rowCount }));
+  },
+
+  /**
+   * Asserts the checked state of the row checkboxes in a multi-column list.
+   *
+   * @param {ListInteractor} listInteractor - Target multi-column list interactor.
+   * @param {number[]} [checkedRowIndexes=[]] - Zero-based indexes of rows expected to be checked.
+   * @param {number} [totalRows=0] - Number of rows to assert; the rest are expected to be unchecked.
+   *
+   * @example
+   * api.assertRowsChecked(claimingList, [0, 2], 4);
+   */
+  assertRowsChecked(listInteractor, checkedRowIndexes = [], totalRows = 0) {
+    Array.from({ length: totalRows }, (_, rowIndex) => rowIndex).forEach((rowIndex) => {
+      cy.expect(
+        listInteractor
+          .find(MultiColumnListRow({ indexRow: `row-${rowIndex}` }))
+          .find(Checkbox())
+          .has({ checked: checkedRowIndexes.includes(rowIndex) }),
+      );
+    });
   },
 
   assertColumns(listInteractor, columns) {
@@ -374,11 +396,11 @@ const api = {
   },
 
   assertNextPageButtonEnabled(listInteractor, isEnabled) {
-    getNextButton(listInteractor).has({ disabled: !isEnabled });
+    cy.expect(getNextButton(listInteractor).has({ disabled: !isEnabled }));
   },
 
   assertPreviousPageButtonEnabled(listInteractor, isEnabled) {
-    getPreviousButton(listInteractor).has({ disabled: !isEnabled });
+    cy.expect(getPreviousButton(listInteractor).has({ disabled: !isEnabled }));
   },
 
   clickNextPage(listInteractor, { hasLoadingIndicator = true } = {}) {
