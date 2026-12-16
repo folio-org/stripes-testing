@@ -595,6 +595,47 @@ export default {
     );
   },
 
+  // Indexation starts from 1 for a row. Use when the order of the rows is not defined
+  verifyPatronBlockDescriptionOneOf(row, descriptions) {
+    cy.expect(
+      patronBlocksSection
+        .find(MultiColumnList({ id: 'patron-block-mcl' }))
+        .find(MultiColumnListRow({ index: row - 1 }))
+        .find(MultiColumnListCell({ columnIndex: 1 }))
+        .has({ content: matching(new RegExp(`^(${descriptions.join('|')})$`)) }),
+    );
+  },
+
+  // A patron block that cannot be edited does not open the block form on click
+  verifyPatronBlockFormAbsent() {
+    cy.expect([
+      TextArea({ id: 'patronBlockForm-desc' }).absent(),
+      Button({ id: 'patron-block-delete' }).absent(),
+    ]);
+  },
+
+  // Indexation starts from 1 for a row
+  verifyPatronBlockType(row, type) {
+    cy.expect(
+      patronBlocksSection
+        .find(MultiColumnList({ id: 'patron-block-mcl' }))
+        .find(MultiColumnListRow({ index: row - 1 }))
+        .find(MultiColumnListCell({ columnIndex: 0 }))
+        .has({ content: type }),
+    );
+  },
+
+  // Indexation starts from 1 for a row
+  verifyPatronBlockedActions(row, blockedActions) {
+    cy.expect(
+      patronBlocksSection
+        .find(MultiColumnList({ id: 'patron-block-mcl' }))
+        .find(MultiColumnListRow({ index: row - 1 }))
+        .find(MultiColumnListCell({ columnIndex: 2 }))
+        .has({ content: blockedActions }),
+    );
+  },
+
   submitNewBlockPageOpen() {
     cy.expect([
       TextArea({ id: 'patronBlockForm-desc' }).exists(),
@@ -623,6 +664,15 @@ export default {
       Button({ id: 'patron-block-delete' }).click(),
       Button({ id: 'clickable-patron-block-confirmation-modal-confirm' }).click(),
     ]);
+  },
+
+  // The banner text depends on the number of blocks: 'Patron has block in place.' / 'Patron has blocks in place.'
+  verifyPatronHasBlocksBanner(blocksCount = 1) {
+    cy.expect(
+      rootSection
+        .find(HTML(`Patron has ${blocksCount === 1 ? 'block' : 'blocks'} in place.`))
+        .exists(),
+    );
   },
 
   submitThatUserHasPatrons() {

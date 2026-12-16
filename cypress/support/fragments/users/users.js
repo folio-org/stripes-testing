@@ -224,16 +224,17 @@ export default {
     cy.wait(1000);
   },
 
-  waitForAutomatedPatronBlocksForUser(userId, secondsToWait) {
-    recurse(
-      () => this.getAutomatedPatronBlocksApi(userId),
-      (body) => body.automatedPatronBlocks.length > 0,
-      {
-        limit: Math.trunc(secondsToWait / 10),
-        timeout: secondsToWait * 1000,
-        delay: 10000,
-      },
-    );
+  // isBlockReady receives the response body; by default any automated block is enough
+  waitForAutomatedPatronBlocksForUser(
+    userId,
+    secondsToWait,
+    isBlockReady = (body) => body.automatedPatronBlocks.length > 0,
+  ) {
+    recurse(() => this.getAutomatedPatronBlocksApi(userId), isBlockReady, {
+      limit: Math.trunc(secondsToWait / 10),
+      timeout: secondsToWait * 1000,
+      delay: 10000,
+    });
   },
 
   waitForUserDeletion({
