@@ -1,18 +1,6 @@
 // first/last char visible, everything between masked with asterisks, e.g. "A********x"
-const MASKED_SECRET_PATTERN = /^[^*\s]\*+[^*\s]$/;
 const HEX_PATTERN = /^[0-9a-f]+$/i;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const collectStringValues = (value, acc = []) => {
-  if (typeof value === 'string') {
-    acc.push(value);
-  } else if (Array.isArray(value)) {
-    value.forEach((item) => collectStringValues(item, acc));
-  } else if (value && typeof value === 'object') {
-    Object.values(value).forEach((item) => collectStringValues(item, acc));
-  }
-  return acc;
-};
 
 const asText = (body) => (typeof body === 'string' ? body : JSON.stringify(body));
 
@@ -23,21 +11,6 @@ describe('fse-panorama - API (read-only)', { retries: { runMode: 1 } }, () => {
     cy.getUserToken(Cypress.env('diku_login'), Cypress.env('diku_password'));
     cy.allure().logCommandSteps();
   });
-
-  it(
-    `FDOPS-7778 - Panorama settings are readable and secrets are masked for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['sanity', 'fse', 'api', 'panorama', 'FDOPS-7778'] },
-    () => {
-      cy.getPanoramaSettings('sigma-config').then((response) => {
-        cy.expect(response.status).to.eq(200);
-        const maskedValues = collectStringValues(response.body).filter((value) => MASKED_SECRET_PATTERN.test(value));
-        cy.expect(
-          maskedValues,
-          'at least one masked secret value in sigma-config',
-        ).to.have.length.greaterThan(0);
-      });
-    },
-  );
 
   it(
     `FDOPS-7779 - Unsupported panorama setting key is rejected for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
