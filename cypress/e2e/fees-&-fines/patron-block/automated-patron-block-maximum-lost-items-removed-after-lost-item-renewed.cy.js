@@ -18,6 +18,7 @@ import OverrideAndRenewModal from '../../../support/fragments/users/loans/overri
 import RenewConfirmationModal from '../../../support/fragments/users/loans/renewConfirmationModal';
 import UserLoans from '../../../support/fragments/users/loans/userLoans';
 import NewFeeFine from '../../../support/fragments/users/newFeeFine';
+import LoanDetails from '../../../support/fragments/users/userDefaultObjects/loanDetails';
 import UserEdit from '../../../support/fragments/users/userEdit';
 import Users from '../../../support/fragments/users/users';
 import UsersCard from '../../../support/fragments/users/usersCard';
@@ -158,7 +159,7 @@ describe('Fees&Fines', () => {
 
     after('Delete test data', () => {
       cy.getAdminToken();
-      testData.folioInstances.forEach((instance) => {
+      (testData.folioInstances || []).forEach((instance) => {
         InventoryInstances.deleteInstanceViaApi({
           instance,
           servicePoint: testData.servicePoint,
@@ -166,24 +167,44 @@ describe('Fees&Fines', () => {
         });
       });
       Conditions.resetConditionViaApi(conditionName);
-      CirculationRules.deleteRuleViaApi(testData.addedRule);
-      // Open fees/fines of the lost items must be removed before the patron
-      NewFeeFine.getUserFeesFines(testData.patron.userId).then(({ accounts }) => {
-        accounts.forEach(({ id }) => NewFeeFine.deleteFeeFineAccountViaApi(id));
-      });
-      UserEdit.changeServicePointPreferenceViaApi(testData.patron.userId, [
-        testData.servicePoint.id,
-      ]);
-      UserEdit.changeServicePointPreferenceViaApi(testData.staffUser.userId, [
-        testData.servicePoint.id,
-      ]);
-      Users.deleteViaApi(testData.patron.userId);
-      Users.deleteViaApi(testData.staffUser.userId);
-      Limits.deleteViaApi(testData.limitId, true);
-      PatronGroups.deleteViaApi(patronGroup.id);
+      if (testData.addedRule) {
+        CirculationRules.deleteRuleViaApi(testData.addedRule);
+      }
+      if (testData.patron) {
+        // Open fees/fines of the lost items must be removed before the patron
+        ['open', 'closed'].forEach((status) => {
+          NewFeeFine.getUserFeesFines(testData.patron.userId, status).then(({ accounts }) => {
+            accounts.forEach(({ id }) => NewFeeFine.deleteFeeFineAccountViaApi(id));
+          });
+        });
+        UserEdit.changeServicePointPreferenceViaApi(testData.patron.userId, [
+          testData.servicePoint.id,
+        ]);
+      }
+      if (testData.staffUser) {
+        UserEdit.changeServicePointPreferenceViaApi(testData.staffUser.userId, [
+          testData.servicePoint.id,
+        ]);
+      }
+      if (testData.patron) {
+        Users.deleteViaApi(testData.patron.userId);
+      }
+      if (testData.staffUser) {
+        Users.deleteViaApi(testData.staffUser.userId);
+      }
+      if (testData.limitId) {
+        Limits.deleteViaApi(testData.limitId, true);
+      }
+      if (patronGroup.id) {
+        PatronGroups.deleteViaApi(patronGroup.id);
+      }
       cy.deleteLoanPolicy(loanPolicyBody.id);
-      cy.deleteLoanType(testData.loanTypeId);
-      UsersOwners.deleteViaApi(testData.ownerId);
+      if (testData.loanTypeId) {
+        cy.deleteLoanType(testData.loanTypeId);
+      }
+      if (testData.ownerId) {
+        UsersOwners.deleteViaApi(testData.ownerId);
+      }
       ServicePoints.deleteViaApi(testData.servicePoint.id);
       Location.deleteInstitutionCampusLibraryLocationViaApi(
         testData.defaultLocation.institutionId,
@@ -215,6 +236,9 @@ describe('Fees&Fines', () => {
         RenewConfirmationModal.waitLoading();
         RenewConfirmationModal.confirmRenewOverrideItem();
         OverrideAndRenewModal.confirmOverrideItem();
+        // The renewal went through, otherwise the block would not be removed
+        OverrideAndRenewModal.verifyModalIsClosed();
+        LoanDetails.checkAction(0, 'Renewed through override');
 
         // The block is removed after the events are processed. The UI user is replaced by the admin
         // only for the API poll and restored afterwards

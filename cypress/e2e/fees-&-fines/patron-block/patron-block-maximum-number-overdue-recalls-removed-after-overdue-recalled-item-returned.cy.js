@@ -8,6 +8,7 @@ import {
 } from '../../../support/constants';
 import permissions from '../../../support/dictionary/permissions';
 import CheckInActions from '../../../support/fragments/check-in-actions/checkInActions';
+import AwaitingPickupForARequest from '../../../support/fragments/checkin/modals/awaitingPickupForARequest';
 import Checkout from '../../../support/fragments/checkout/checkout';
 import CirculationRules from '../../../support/fragments/circulation/circulation-rules';
 import LoanPolicy from '../../../support/fragments/circulation/loan-policy';
@@ -198,7 +199,7 @@ describe('Fees&Fines', () => {
             }).then((checkoutResponse) => {
               Requests.createNewRequestViaApi({
                 fulfillmentPreference: FULFILMENT_PREFERENCES.HOLD_SHELF,
-                holdingsRecordId: testData.holdingTypeId,
+                holdingsRecordId: item.holdingId,
                 instanceId: item.instanceId,
                 item: { barcode: item.barcode },
                 itemId: checkoutResponse.itemId,
@@ -222,34 +223,55 @@ describe('Fees&Fines', () => {
 
     after('Deleting created entities', () => {
       cy.getAdminToken();
-      CirculationRules.deleteRuleViaApi(testData.addedRule);
-      cy.get('@items').each((item) => {
-        CheckInActions.checkinItemViaApi({
-          itemBarcode: item.barcode,
-          servicePointId: testData.userServicePoint.id,
-          checkInDate: new Date().toISOString(),
+      // The items are tied to the 'items' alias, which exists only when all of them were created
+      const itemsCreated = itemsData.itemsWithSeparateInstance.every(({ itemId }) => itemId);
+      if (testData.addedRule) {
+        CirculationRules.deleteRuleViaApi(testData.addedRule);
+      }
+      if (itemsCreated) {
+        cy.get('@items').each((item) => {
+          CheckInActions.checkinItemViaApi({
+            itemBarcode: item.barcode,
+            servicePointId: testData.userServicePoint.id,
+            checkInDate: new Date().toISOString(),
+          });
         });
-      });
+      }
       cy.deleteLoanPolicy(loanPolicyBody.id);
       RequestPolicy.deleteViaApi(requestPolicyBody.id);
-      UserEdit.changeServicePointPreferenceViaApi(userData.userId, [testData.userServicePoint.id]);
-      UserEdit.changeServicePointPreferenceViaApi(recallUserData.userId, [
-        testData.userServicePoint.id,
-      ]);
+      if (userData.userId) {
+        UserEdit.changeServicePointPreferenceViaApi(userData.userId, [
+          testData.userServicePoint.id,
+        ]);
+      }
+      if (recallUserData.userId) {
+        UserEdit.changeServicePointPreferenceViaApi(recallUserData.userId, [
+          testData.userServicePoint.id,
+        ]);
+      }
       ServicePoints.deleteViaApi(testData.userServicePoint.id);
       cy.wrap(testData.requestsId).each((id) => {
         Requests.deleteRequestViaApi(id);
       });
-      Users.deleteViaApi(userData.userId);
-      Users.deleteViaApi(recallUserData.userId);
-      PatronGroups.deleteViaApi(patronGroup.id);
-      cy.get('@items').each((item, index) => {
-        cy.deleteItemViaApi(item.itemId);
-        cy.deleteHoldingRecordViaApi(itemsData.itemsWithSeparateInstance[index].holdingId);
-        InventoryInstance.deleteInstanceViaApi(
-          itemsData.itemsWithSeparateInstance[index].instanceId,
-        );
-      });
+      if (userData.userId) {
+        Users.deleteViaApi(userData.userId);
+      }
+      if (recallUserData.userId) {
+        Users.deleteViaApi(recallUserData.userId);
+      }
+      if (patronGroup.id) {
+        Limits.deleteAllForPatronGroupViaApi(patronGroup.id);
+        PatronGroups.deleteViaApi(patronGroup.id);
+      }
+      if (itemsCreated) {
+        cy.get('@items').each((item, index) => {
+          cy.deleteItemViaApi(item.itemId);
+          cy.deleteHoldingRecordViaApi(itemsData.itemsWithSeparateInstance[index].holdingId);
+          InventoryInstance.deleteInstanceViaApi(
+            itemsData.itemsWithSeparateInstance[index].instanceId,
+          );
+        });
+      }
       Conditions.resetConditionViaApi('Maximum number of overdue recalls');
 
       Location.deleteInstitutionCampusLibraryLocationViaApi(
@@ -258,11 +280,13 @@ describe('Fees&Fines', () => {
         testData.defaultLocation.libraryId,
         testData.defaultLocation.id,
       );
-      cy.deleteLoanType(testData.loanTypeId);
+      if (testData.loanTypeId) {
+        cy.deleteLoanType(testData.loanTypeId);
+      }
     });
     it(
       'C350650 Verify automated patron block "Maximum number of overdue recalls" removed after overdue recalled item returned (vega)',
-      { tags: ['criticalPath', 'vega', 'C350650'] },
+      { tags: ['criticalPath', 'vega', 'C350650', 'nonParallel'] },
       () => {
         cy.waitForAuthRefresh(() => {
           cy.visit(SettingsMenu.conditionsPath);
@@ -282,6 +306,10 @@ describe('Fees&Fines', () => {
         cy.visit(TopMenu.checkInPath);
         const itemForCheckIn = itemsData.itemsWithSeparateInstance[0];
         CheckInActions.checkInItemGui(itemForCheckIn.barcode);
+        // The recalled item goes to the hold shelf, so the check in asks about the pickup slip
+        AwaitingPickupForARequest.verifyModalTitle();
+        AwaitingPickupForARequest.unselectCheckboxPrintSlip();
+        AwaitingPickupForARequest.closeModal();
         CheckInActions.verifyLastCheckInItem(itemForCheckIn.barcode);
 
         findPatron();

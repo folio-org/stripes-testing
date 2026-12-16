@@ -141,6 +141,7 @@ Functions:
 - verifyPatronBlockDescription(row, description)
 - verifyPatronBlockDescriptionOneOf(row, descriptions)
 - verifyPatronBlockFormAbsent()
+- verifyPatronBlockFormDescription(description)
 - verifyPatronBlockType(row, type)
 - verifyPatronBlockedActions(row, blockedActions)
 - verifyPatronBlockValue(value)
