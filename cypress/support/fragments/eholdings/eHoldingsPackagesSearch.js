@@ -16,6 +16,7 @@ import {
   Select,
   HTML,
   or,
+  TextArea,
 } from '../../../../interactors';
 import eHoldingsPackages from './eHoldingsPackages';
 
