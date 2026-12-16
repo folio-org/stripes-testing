@@ -60,6 +60,7 @@ const settingsOrdersPath = '/settings/orders';
 const settingsOrdersPrefixesPath = '/settings/orders/prefixes';
 const settingsOrdersSuffixesPath = '/settings/orders/suffixes';
 const oaPath = '/oa/publicationRequests';
+const panoramaPath = '/panorama';
 
 export default {
   // direct paths to folio apps to use in cy.visit() into initial steps of our scenarios
@@ -124,6 +125,7 @@ export default {
   settingsOrdersSuffixesPath,
   oaPath,
   settingsFinanceFundTypePath,
+  panoramaPath,
 
   openCheckInApp: () => {
     cy.do(Link({ href: including('/checkin') }).click());
