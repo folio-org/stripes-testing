@@ -155,14 +155,16 @@ const validationCalloutMainText =
 const validationFailErrorMessage = 'Record cannot be saved with a fail error.';
 const derivePaneHeaderText = /Derive a new .*MARC bib record/;
 const searchButtonIn010Field = Button({ ariaLabel: 'search' });
-const getTag008BoxErrorText = (boxName) => `Fail: Record cannot be saved. Field 008 contains an invalid value in "${boxName}" position.`;
+const getTag008BoxErrorText = (boxName) =>
+  `Fail: Record cannot be saved. Field 008 contains an invalid value in "${boxName}" position.`;
 const tagLengthNumbersOnlyInlineErrorText =
   'Fail: Tag must contain three characters and can only accept numbers 0-9.';
 const tagLengthInlineErrorText =
   'Fail: Record cannot be saved. A MARC tag must contain three characters.';
 const invalidTagInlineErrorText = 'Fail: Invalid MARC tag. Please try again.';
 const tag1XXNonRepeatableRequiredCalloutText = 'Field 1XX is non-repeatable and required.';
-const getSubfieldNonRepeatableInlineErrorText = (subfield) => `Fail: Subfield '${subfield}' is non-repeatable.`;
+const getSubfieldNonRepeatableInlineErrorText = (subfield) =>
+  `Fail: Subfield '${subfield}' is non-repeatable.`;
 const paneheaderDateFormat = 'M/D/YYYY h:mm A';
 const linkHeadingsInfoButton = paneHeader.find(Button({ ariaLabel: 'info' }));
 const linkHeadingsPopoverContent =
@@ -373,17 +375,20 @@ const defaultFieldValues = {
 };
 defaultFieldValues.initialSubField = `${defaultFieldValues.subfieldPrefixInEditor}a `;
 defaultFieldValues.contentWithSubfield = `${defaultFieldValues.initialSubField}${defaultFieldValues.content}`;
-defaultFieldValues.getSourceContent = (contentInQuickMarcEditor) => contentInQuickMarcEditor.replace(
-  defaultFieldValues.subfieldPrefixInEditor,
-  defaultFieldValues.subfieldPrefixInSource,
-);
+defaultFieldValues.getSourceContent = (contentInQuickMarcEditor) =>
+  contentInQuickMarcEditor.replace(
+    defaultFieldValues.subfieldPrefixInEditor,
+    defaultFieldValues.subfieldPrefixInSource,
+  );
 
 const requiredRowsTags = ['LDR', '001', '005', '008', '999'];
 const readOnlyAuthorityTags = ['LDR', '001', '999'];
 const readOnlyHoldingsTags = ['001', '004', '999'];
 
-const getRowInteractorByRowNumber = (specialRowNumber) => QuickMarcEditor().find(QuickMarcEditorRow({ index: specialRowNumber }));
-const getRowInteractorByTagName = (tagName) => QuickMarcEditor().find(QuickMarcEditorRow({ tagValue: tagName }));
+const getRowInteractorByRowNumber = (specialRowNumber) =>
+  QuickMarcEditor().find(QuickMarcEditorRow({ index: specialRowNumber }));
+const getRowInteractorByTagName = (tagName) =>
+  QuickMarcEditor().find(QuickMarcEditorRow({ tagValue: tagName }));
 
 const tag008DefaultValuesHoldings = [
   { interactor: TextField('AcqStatus'), defaultValue: '\\' },
@@ -1551,6 +1556,22 @@ export default {
     ]);
   },
 
+  // the same as verifyTagFieldAfterUnlinkingByTag, for a tag that is repeated in the record: the
+  // row is found by the tag and a part of its content
+  verifyTagFieldAfterUnlinkingByTagAndContentPart(tag, contentPart, secondBox, thirdBox, content) {
+    const targetRow = QuickMarcEditorRow({ tagValue: tag, content: including(contentPart) });
+    cy.expect([
+      targetRow.find(tagBox).has({ value: tag, disabled: false }),
+      targetRow.find(firstIndicatorBox).has({ value: secondBox, disabled: false }),
+      targetRow.find(secondIndicatorBox).has({ value: thirdBox, disabled: false }),
+      targetRow.find(fourthBox).has({ value: content, disabled: false }),
+      targetRow.find(fourthBoxInLinkedField).absent(),
+      targetRow.find(fifthBoxInLinkedField).absent(),
+      targetRow.find(sixthBoxInLinkedField).absent(),
+      targetRow.find(seventhBoxInLinkedField).absent(),
+    ]);
+  },
+
   verifyTagFieldNotLinked(rowIndex, tag, secondBox, thirdBox, content) {
     cy.expect([
       QuickMarcEditorRow({ index: rowIndex })
@@ -1645,9 +1666,11 @@ export default {
     cy.then(() => QuickMarcEditor().presentedRowsProperties()).then((presentedRowsProperties) => {
       // TODO: move comparing logic into custome interactors matcher
       if (
-        !requiredRowsTags.every((tag) => presentedRowsProperties.find(
-          (rowProperties) => rowProperties.tag === tag && !rowProperties.isDeleteButtonExist,
-        ))
+        !requiredRowsTags.every((tag) =>
+          presentedRowsProperties.find(
+            (rowProperties) => rowProperties.tag === tag && !rowProperties.isDeleteButtonExist,
+          ),
+        )
       ) {
         assert.fail('Button Delete is presented into required row');
       }
@@ -1688,7 +1711,8 @@ export default {
       cy.get(`input[aria-label="${dropdownLabel}"][data-testid="fixed-field-String"]`)
         .clear()
         .type(value, { delay: 50 });
-    } else cy.do(QuickMarcEditorRow({ tagValue: '008' }).find(TextField(dropdownLabel)).fillIn(value));
+    } else
+      cy.do(QuickMarcEditorRow({ tagValue: '008' }).find(TextField(dropdownLabel)).fillIn(value));
   },
 
   verify008TextFields(dropdownLabel, value) {
@@ -2085,24 +2109,31 @@ export default {
   },
 
   checkNotDeletableTags(...tags) {
-    cy.then(() => QuickMarcEditor().presentedRowsProperties()).then((presentedRowsProperties) => presentedRowsProperties
-      .filter((rowProperties) => tags.includes(rowProperties.tag))
-      .forEach(
-        (specialRowsProperties) => cy.expect(specialRowsProperties.isDeleteButtonExist).to.be.false,
-      ));
+    cy.then(() => QuickMarcEditor().presentedRowsProperties()).then((presentedRowsProperties) =>
+      presentedRowsProperties
+        .filter((rowProperties) => tags.includes(rowProperties.tag))
+        .forEach(
+          (specialRowsProperties) =>
+            cy.expect(specialRowsProperties.isDeleteButtonExist).to.be.false,
+        ),
+    );
   },
 
   checkInitialInstance008Content() {
-    Object.values(validRecord.tag008BytesProperties).forEach((property) => cy.expect(property.interactor.has({ value: property.defaultValue })));
+    Object.values(validRecord.tag008BytesProperties).forEach((property) =>
+      cy.expect(property.interactor.has({ value: property.defaultValue })),
+    );
   },
 
   check008FieldsAbsent(...subfieldNames) {
-    subfieldNames.forEach((subfieldName) => cy.expect(
-      getRowInteractorByTagName('008')
-        .find(quickMarcEditorRowContent)
-        .find(TextField(subfieldName))
-        .absent(),
-    ));
+    subfieldNames.forEach((subfieldName) =>
+      cy.expect(
+        getRowInteractorByTagName('008')
+          .find(quickMarcEditorRowContent)
+          .find(TextField(subfieldName))
+          .absent(),
+      ),
+    );
   },
 
   checkSubfieldsPresenceInTag008() {
@@ -2118,7 +2149,9 @@ export default {
     cy.expect(
       Pane(matching(new RegExp(`Edit .*MARC authority record - ${headingTypeFrom1XX}`))).exists(),
     );
-    cy.then(() => Pane(matching(new RegExp(`Edit .*MARC authority record - ${headingTypeFrom1XX}`))).subtitle()).then((subtitle) => {
+    cy.then(() =>
+      Pane(matching(new RegExp(`Edit .*MARC authority record - ${headingTypeFrom1XX}`))).subtitle(),
+    ).then((subtitle) => {
       cy.expect(
         Pane({
           subtitle: and(
@@ -3581,9 +3614,12 @@ export default {
     const positions0to4Box = TextField({ name: 'records[0].content.Record length' });
     const positions9to16Box = TextField({ name: 'records[0].content.9-16 positions' });
     const positions20to23Box = TextField({ name: 'records[0].content.20-23 positions' });
-    if (positions0to4BoxValues) cy.expect(positions0to4Box.has({ value: positions0to4BoxValues, disabled: true }));
-    if (positions9to16BoxValues) cy.expect(positions9to16Box.has({ value: positions9to16BoxValues, disabled: true }));
-    if (positions20to23BoxValues) cy.expect(positions20to23Box.has({ value: positions20to23BoxValues, disabled: true }));
+    if (positions0to4BoxValues)
+      cy.expect(positions0to4Box.has({ value: positions0to4BoxValues, disabled: true }));
+    if (positions9to16BoxValues)
+      cy.expect(positions9to16Box.has({ value: positions9to16BoxValues, disabled: true }));
+    if (positions20to23BoxValues)
+      cy.expect(positions20to23Box.has({ value: positions20to23BoxValues, disabled: true }));
   },
 
   verifyValuesInLdrNonEditableBoxesHoldings({
@@ -3594,9 +3630,12 @@ export default {
     const positions0to4Box = TextField({ name: 'records[0].content.Record length' });
     const positions7to16Box = TextField({ name: 'records[0].content.7-16 positions' });
     const positions19to23Box = TextField({ name: 'records[0].content.19-23 positions' });
-    if (positions0to4BoxValues) cy.expect(positions0to4Box.has({ value: positions0to4BoxValues, disabled: true }));
-    if (positions7to16BoxValues) cy.expect(positions7to16Box.has({ value: positions7to16BoxValues, disabled: true }));
-    if (positions19to23BoxValues) cy.expect(positions19to23Box.has({ value: positions19to23BoxValues, disabled: true }));
+    if (positions0to4BoxValues)
+      cy.expect(positions0to4Box.has({ value: positions0to4BoxValues, disabled: true }));
+    if (positions7to16BoxValues)
+      cy.expect(positions7to16Box.has({ value: positions7to16BoxValues, disabled: true }));
+    if (positions19to23BoxValues)
+      cy.expect(positions19to23Box.has({ value: positions19to23BoxValues, disabled: true }));
   },
 
   checkMarcBibHeader({ instanceTitle, status }, userName) {
