@@ -25,8 +25,9 @@ describe('eHoldings', () => {
       packageData: `C356760_package_data_${getRandomPostfix()}.csv`,
       titleData: `C356760_title_data_${getRandomPostfix()}.csv`,
       selectedStatus: 'Selected',
-      packageExportFields: ['Agreements', 'Custom Coverage', 'Notes'],
-      packageExportFieldsRearranged: ['Custom Coverage', 'Notes', 'Agreements'],
+      packageExportFields: ['Custom subjects', 'Agreements', 'Custom Coverage', 'Notes'],
+      packageExportFieldsRearranged: ['Custom subjects', 'Custom Coverage', 'Notes', 'Agreements'],
+      titleFieldsFilter: 'finder',
       titleExportFields: ['Contributors', 'Custom label', 'Description'],
       titleExportFieldsRearranged: ['Custom label', 'Description', 'Contributors'],
       title: 'AAHE-ERIC/Higher Education Research Report',
@@ -37,10 +38,12 @@ describe('eHoldings', () => {
     // "Custom label" is a single dropdown option but maps to 5 separate CSV columns
     // ("Custom value <n+1>"), per TestRail's own note
     const selectedPackageHeaders = [
+      'Custom Subjects',
       'Package Custom Coverage',
       'Package Agreements',
       'Package Note',
     ];
+    const notExportedPackageHeader = 'Managed Subjects';
     const selectedTitleHeaders = [
       'Contributors',
       'Custom Value 1',
@@ -113,7 +116,8 @@ describe('eHoldings', () => {
         EHoldingsPackageView.clickExportSelectedTitleFields();
         ExportSettingsModal.verifyExportButtonDisabled();
 
-        // Step 9: select some (not all) Package fields - Export button becomes enabled
+        // Step 9: select "Custom subjects" and some more (not all) Package fields, NOT
+        // "Managed subjects" - Export button becomes enabled
         EHoldingsPackageView.verifySelectedPackageFieldsOptions();
         testData.packageExportFields.forEach((packageField) => {
           EHoldingsPackageView.selectPackageFieldsToExport(packageField);
@@ -121,9 +125,10 @@ describe('eHoldings', () => {
         EHoldingsPackageView.verifySelectedPackageFieldsToExport(testData.packageExportFields);
         ExportSettingsModal.verifyExportButtonDisabled(false);
 
-        // Step 10-11: delete one Package field option, then re-add it by typing its value + Enter
-        EHoldingsPackageView.closePackageFieldOption(testData.packageExportFields[0]);
-        EHoldingsPackageView.fillInPackageFieldsToExport(testData.packageExportFields[0]);
+        // Step 10-11: delete one Package field option (not "Custom subjects"), then re-add it
+        // by typing its value + Enter
+        EHoldingsPackageView.closePackageFieldOption(testData.packageExportFields[1]);
+        EHoldingsPackageView.fillInPackageFieldsToExport(testData.packageExportFields[1]);
         EHoldingsPackageView.verifySelectedPackageFieldsToExport(
           testData.packageExportFieldsRearranged,
         );
@@ -135,7 +140,15 @@ describe('eHoldings', () => {
         });
         EHoldingsPackageView.verifySelectedTitleFieldsToExport(testData.titleExportFields);
 
-        // Step 13-14: delete one Title field option, then re-add it by typing its value + Enter
+        // Step 13: filter by "finder" (match anywhere in the name), then clear the input
+        // uncoment after UIEH-1602 is fixed
+        // EHoldingsPackageView.filterTitleFieldsOptions(testData.titleFieldsFilter, [
+        //   'Hide in Full Text Finder',
+        //   'Hide in Publication Finder',
+        // ]);
+        // EHoldingsPackageView.clearTitleFieldsInput();
+
+        // Step 14-15: delete one Title field option, then re-add it by typing its value + Enter
         EHoldingsPackageView.closeTitleFieldOption(testData.titleExportFields[0]);
         EHoldingsPackageView.fillInTitleFieldsToExport(testData.titleExportFields[0]);
         EHoldingsPackageView.verifySelectedTitleFieldsToExport(
@@ -143,13 +156,13 @@ describe('eHoldings', () => {
         );
         cy.wait(2000);
 
-        // Step 15: click "Export" - success toast shown
+        // Step 16: click "Export" - success toast shown
         ExportSettingsModal.clickExportButton();
         EHoldingsPackageView.verifyDetailViewPage(testData.title, testData.selectedStatus);
         EHoldingsPackageView.verifyCalloutMessage(calloutMessage);
 
         EHoldingsPackageView.getJobIDFromCalloutMessage().then((jobId) => {
-          // Step 16: Export manager - search by the Job ID, verify the row is displayed
+          // Step 17: Export manager - search by the Job ID, verify the row is displayed
           TopMenuNavigation.navigateToApp(APPLICATION_NAMES.EXPORT_MANAGER);
           ExportManagerSearchPane.searchById(jobId);
 
@@ -161,7 +174,7 @@ describe('eHoldings', () => {
             testData.user.username,
           ]);
 
-          // Step 17: download the exported ".csv" file, verify its name format
+          // Step 18: download the exported ".csv" file, verify its name format
           ExportFile.downloadCSVFile(testData.fileName, testData.fileMask);
 
           FileManager.verifyFile(
@@ -171,7 +184,8 @@ describe('eHoldings', () => {
             [selectedPackageHeaders[0]],
           );
 
-          // Step 18: "Package" row (1st row) - only the selected columns are present
+          // Step 19: "Package" row (1st row) - only the selected columns are present,
+          // "Custom Subjects" is displayed and "Managed Subjects" is NOT
           FileManager.writeToSeparateFile({
             readFileName: testData.fileMask,
             writeFileName: testData.packageData,
@@ -181,9 +195,12 @@ describe('eHoldings', () => {
             expect(Object.keys(data[0]), 'Package CSV columns').to.have.members(
               selectedPackageHeaders,
             );
+            expect(Object.keys(data[0]), 'Package CSV columns').to.not.include(
+              notExportedPackageHeader,
+            );
           });
 
-          // Step 18: "Title" row (starting 4th row) - only 1 Title record, only the selected
+          // Step 19: "Title" row (starting 4th row) - only 1 Title record, only the selected
           // columns are present (accounting for "Custom label" expanding to 5 columns)
           FileManager.writeToSeparateFile({
             readFileName: testData.fileMask,
