@@ -166,7 +166,7 @@ export default {
   },
 
   getEHoldingsTitlesByTitleNameViaApi({ titleName, include = 'resources' }) {
-    return this.getEHoldingsTitlesViaApi({ 'filter[name]': titleName, include });
+    return this.getEHoldingsTitlesViaApi({ q: titleName, include });
   },
 
   verifyTitleFound(titleName) {

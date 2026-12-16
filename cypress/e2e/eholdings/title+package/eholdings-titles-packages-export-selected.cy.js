@@ -5,9 +5,11 @@ import {
 } from '../../../support/constants';
 import { Permissions } from '../../../support/dictionary';
 import {
+  EHoldingsPackage,
   EHoldingsPackageView,
   EHoldingsPackages,
   EHoldingsPackagesSearch,
+  EHoldingsResourceEdit,
 } from '../../../support/fragments/eholdings';
 import ExportManagerSearchPane from '../../../support/fragments/exportManager/exportManagerSearchPane';
 import TopMenu from '../../../support/fragments/topMenu';
@@ -35,6 +37,27 @@ const TITLE_MULTI_VALUE_FIELDS = [
   'Title Tags',
   'Title Agreements',
   'Title Note',
+];
+
+// Title "Abstract & Applied Analysis" is the exported title: it is used to verify the
+// visibility columns and the proxied URL.
+// Precondition: "In Publication Finder" and "In Full Text Finder" checked (hidden: true),
+// "In MARC export" unchecked (hidden: false)
+const PACKAGE_ID = '58-473';
+const PACKAGE_NAME = 'Wiley Online Library';
+const TITLE = 'Abstract & Applied Analysis';
+const RESOURCE_ID = `${PACKAGE_ID}-99109`;
+const VISIBILITY = [
+  { category: 'PF', reason: '', hidden: true },
+  { category: 'FTF', reason: '', hidden: true },
+  { category: 'MARC', reason: '', hidden: false },
+];
+const SET_BY_CUSTOMER = 'Yes (Hidden by Customer)';
+const EXTRA_TITLE_HEADERS = [
+  'Hide In Publication Finder',
+  'Hide In Full Text Finder',
+  'Exclude From MARC Export',
+  'Title Proxied Url',
 ];
 
 const verifyNoSemicolonSeparatedValues = (row, fieldNames) => {
@@ -67,6 +90,10 @@ describe('eHoldings', () => {
 
     before('Create test data', () => {
       cy.getAdminToken(false);
+      EHoldingsResourceEdit.updateResourceAttributesViaApi(RESOURCE_ID, {
+        isSelected: true,
+        visibility: VISIBILITY,
+      });
       cy.createTempUser([
         Permissions.moduleeHoldingsEnabled.gui,
         Permissions.uiAgreementsSearchAndView.gui,
@@ -96,7 +123,7 @@ describe('eHoldings', () => {
       { tags: ['criticalPath', 'promin', 'C354001'] },
       () => {
         // Steps 1-2: Fill in the search query, click "Search"
-        EHoldingsPackagesSearch.byName('Wiley Online Library');
+        EHoldingsPackagesSearch.byName(PACKAGE_NAME);
         EHoldingsPackages.verifyListOfExistingPackagesIsDisplayed();
 
         // Step 3: "Selection status" accordion shows All/Selected/Not selected options
@@ -106,13 +133,11 @@ describe('eHoldings', () => {
         EHoldingsPackagesSearch.bySelectionStatus(testData.package.status);
         EHoldingsPackages.verifyOnlySelectedPackagesInResults();
 
-        EHoldingsPackages.sortPackagesByTitlesCount().then((packages) => {
-          const packagesSelectedEqualTotalTitles = packages.filter(
-            (pack) => pack.countSelected === pack.countTotalTitles,
-          );
-          testData.package.id = packagesSelectedEqualTotalTitles[0].id;
-          testData.package.name = packagesSelectedEqualTotalTitles[0].name;
-          testData.package.titles = packagesSelectedEqualTotalTitles[0].countTotalTitles;
+        EHoldingsPackages.sortPackagesByTitlesCount({ minTitlesCount: 0 }).then((packages) => {
+          const testedPackage = packages.find((pack) => pack.id === PACKAGE_ID);
+          testData.package.id = testedPackage.id;
+          testData.package.name = testedPackage.name;
+          testData.package.titles = testedPackage.countTotalTitles;
 
           testData.packageData = `package_data_${testData.package.id}.csv`;
           testData.titleData = `title_data_${testData.package.id}.csv`;
@@ -138,8 +163,10 @@ describe('eHoldings', () => {
               testData.package.status,
             );
 
-            // Step 6: Click title record with "Selected" status from the 'Titles' section
-            const EHoldingsResourceView = EHoldingsPackageView.selectTitleRecord();
+            // Step 6: Click the "Abstract & Applied Analysis" title record with "Selected"
+            // status from the 'Titles' section
+            EHoldingsPackage.searchTitles(TITLE, 'Title');
+            const EHoldingsResourceView = EHoldingsPackageView.selectTitleRecordByTitle(TITLE);
             EHoldingsResourceView.getResourceDetails().then((details) => {
               testData.recource = details;
             });
@@ -222,6 +249,19 @@ describe('eHoldings', () => {
               // never ";" - to separate multiple values within the same field
               verifyNoSemicolonSeparatedValues(data[0], TITLE_MULTI_VALUE_FIELDS);
               verifyAtLeastOnePipeSeparatedValue(data[0], TITLE_MULTI_VALUE_FIELDS);
+
+              // Step 13: visibility columns and proxied URL of the exported title
+              const missingExtraHeaders = EXTRA_TITLE_HEADERS.filter(
+                (header) => !(header in data[0]),
+              );
+              expect(missingExtraHeaders, 'Missing Title CSV columns').to.have.length(0);
+              cy.expect(data[0]['Hide In Publication Finder']).to.equal(SET_BY_CUSTOMER);
+              cy.expect(data[0]['Hide In Full Text Finder']).to.equal(SET_BY_CUSTOMER);
+              cy.expect(data[0]['Exclude From MARC Export']).to.equal('No');
+              // Proxied URL = proxy prefix + value of the "URL" column
+              const proxiedUrl = data[0]['Title Proxied Url'];
+              cy.expect(proxiedUrl).to.include(data[0]['Title Url']);
+              cy.expect(proxiedUrl).to.not.equal(data[0]['Title Url']);
             });
           });
         });

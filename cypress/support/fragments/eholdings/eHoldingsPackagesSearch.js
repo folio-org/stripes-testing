@@ -16,6 +16,7 @@ import {
   Select,
   HTML,
   or,
+  TextArea,
 } from '../../../../interactors';
 import eHoldingsPackages from './eHoldingsPackages';
 
@@ -116,7 +117,7 @@ export default {
     cy.expect(packageAccessAccordion.has({ open: isOpen }));
   },
   byName(name = '*') {
-    cy.do(TextField({ id: 'eholdings-search' }).fillIn(name));
+    cy.do(TextArea({ id: 'eholdings-search' }).fillIn(name));
     cy.do(Button('Search').click());
     eHoldingsPackages.waitLoading();
   },
