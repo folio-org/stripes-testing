@@ -23,7 +23,13 @@ describe('eHoldings', () => {
       packageName: 'Wiley Online Library Online Books 2020 (TAEBDC)',
       fileName: `C356773autoTestFile${getRandomPostfix()}.csv`,
       fileMask: '*_resource.csv',
-      titleExportFields: ['Contributors', 'Custom label', 'Description'],
+      titleExportFields: [
+        'Contributors',
+        'Custom label',
+        'Description',
+        'Exclude from MARC export',
+        'Hide in Full Text Finder',
+      ],
       title: 'Encyclopedia of Computational Mechanics',
     };
     const calloutMessage =
@@ -39,6 +45,8 @@ describe('eHoldings', () => {
       'Custom Value 4',
       'Custom Value 5',
       'Description',
+      'Exclude From MARC Export',
+      'Hide In Full Text Finder',
     ];
 
     before('Creating user, logging in', () => {
@@ -100,7 +108,9 @@ describe('eHoldings', () => {
         EHoldingsPackageView.clickExportSelectedTitleFields();
         ExportSettingsModal.verifyExportButtonDisabled();
 
-        // Step 9: select some (not all) Title fields - Export button becomes enabled
+        // Step 9: select some (not all) Title fields, including "Exclude from MARC export" and
+        // "Hide in Full Text Finder" but NOT "Hide in Publication Finder" - Export button
+        // becomes enabled
         EHoldingsPackageView.verifySelectedTitleFieldsOptions();
         testData.titleExportFields.forEach((titleField) => {
           EHoldingsPackageView.selectTitleFieldsToExport(titleField);
@@ -138,7 +148,8 @@ describe('eHoldings', () => {
 
           // Step 13: no Package fields were selected, so the whole file is the "Title" row -
           // only 1 Title record, only the selected columns are present (accounting for
-          // "Custom label" expanding to 5 columns), no Package row at all
+          // "Custom label" expanding to 5 columns; "Hide In Publication Finder" is not),
+          // no Package row at all
           FileManager.convertCsvToJson(testData.fileMask).then((data) => {
             cy.expect(data.length).to.equal(1);
             expect(Object.keys(data[0]), 'Title CSV columns').to.have.members(selectedTitleHeaders);

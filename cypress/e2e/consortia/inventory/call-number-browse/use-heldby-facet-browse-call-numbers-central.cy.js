@@ -389,13 +389,15 @@ describe('Inventory', () => {
           );
           InventorySearchAndFilter.verifyMultiSelectFilterOptionSelected(
             heldbyAccordionName,
-            tenantNames.college,
+            tenantNames.university,
             true,
           );
 
           cy.reload();
-          InventorySearchAndFilter.toggleAccordionByName(heldbyAccordionName);
+          // open Held by only after the reloaded results are shown: the page resets facet accordions
+          // while it restores the browse option, and a closed accordion does not load its options
           BrowseCallNumber.checkNonExactSearchResult(callNumberPrefix);
+          InventorySearchAndFilter.toggleAccordionByName(heldbyAccordionName);
           InventorySearchAndFilter.verifyMultiSelectFilterOptionSelected(
             heldbyAccordionName,
             tenantNames.college,
@@ -403,7 +405,7 @@ describe('Inventory', () => {
           );
           InventorySearchAndFilter.verifyMultiSelectFilterOptionSelected(
             heldbyAccordionName,
-            tenantNames.college,
+            tenantNames.university,
             true,
           );
         },
