@@ -5,6 +5,7 @@ import Renewals from '../../../support/fragments/loans/renewals';
 import Location from '../../../support/fragments/settings/tenant/locations/newLocation';
 import ServicePoints from '../../../support/fragments/settings/tenant/servicePoints/servicePoints';
 import TopMenu from '../../../support/fragments/topMenu';
+import AutomatedAndManualPatronBlocks from '../../../support/fragments/users/automatedAndManualPatronBlocks';
 import UserEdit from '../../../support/fragments/users/userEdit';
 import UserLoans from '../../../support/fragments/users/loans/userLoans';
 import LoanDetails from '../../../support/fragments/users/userDefaultObjects/loanDetails';
@@ -59,14 +60,11 @@ describe('Users', () => {
             servicePointId: testData.servicePoint.id,
             userBarcode: userData.barcode,
           });
-          cy.createBlockApi({
-            desc: blockData.description,
-            borrowing: false,
-            renewals: true,
-            requests: false,
-            type: 'Manual',
-            userId: userData.userId,
-          }).then((body) => {
+          AutomatedAndManualPatronBlocks.addManualPatronBlockViaApi(
+            blockData.description,
+            userData,
+            { borrowing: false, renewals: true, requests: false },
+          ).then((body) => {
             blockData.id = body.id;
           });
         });

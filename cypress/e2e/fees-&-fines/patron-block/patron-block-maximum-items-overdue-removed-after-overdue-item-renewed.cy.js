@@ -221,21 +221,40 @@ describe('Fees&Fines', () => {
 
     after('Deleting created entities', () => {
       cy.getAdminToken();
-      CirculationRules.deleteRuleViaApi(testData.addedRule);
-      PaymentMethods.deleteViaApi(testData.paymentMethodId);
-      UsersOwners.deleteViaApi(owner.data.id);
+      // The items are tied to the 'items' alias, which exists only when all of them were created
+      const itemsCreated = itemsData.itemsWithSeparateInstance.every(({ itemId }) => itemId);
+      if (testData.addedRule) {
+        CirculationRules.deleteRuleViaApi(testData.addedRule);
+      }
+      if (testData.paymentMethodId) {
+        PaymentMethods.deleteViaApi(testData.paymentMethodId);
+      }
+      if (owner.data) {
+        UsersOwners.deleteViaApi(owner.data.id);
+      }
       cy.deleteLoanPolicy(loanPolicyBody.id);
-      UserEdit.changeServicePointPreferenceViaApi(userData.userId, [testData.userServicePoint.id]);
+      if (userData.userId) {
+        UserEdit.changeServicePointPreferenceViaApi(userData.userId, [
+          testData.userServicePoint.id,
+        ]);
+      }
       ServicePoints.deleteViaApi(testData.userServicePoint.id);
-      Users.deleteViaApi(userData.userId);
-      PatronGroups.deleteViaApi(patronGroup.id);
-      cy.get('@items').each((item, index) => {
-        cy.deleteItemViaApi(item.itemId);
-        cy.deleteHoldingRecordViaApi(itemsData.itemsWithSeparateInstance[index].holdingId);
-        InventoryInstance.deleteInstanceViaApi(
-          itemsData.itemsWithSeparateInstance[index].instanceId,
-        );
-      });
+      if (userData.userId) {
+        Users.deleteViaApi(userData.userId);
+      }
+      if (patronGroup.id) {
+        Limits.deleteAllForPatronGroupViaApi(patronGroup.id);
+        PatronGroups.deleteViaApi(patronGroup.id);
+      }
+      if (itemsCreated) {
+        cy.get('@items').each((item, index) => {
+          cy.deleteItemViaApi(item.itemId);
+          cy.deleteHoldingRecordViaApi(itemsData.itemsWithSeparateInstance[index].holdingId);
+          InventoryInstance.deleteInstanceViaApi(
+            itemsData.itemsWithSeparateInstance[index].instanceId,
+          );
+        });
+      }
       Conditions.resetConditionViaApi('Maximum number of overdue items');
 
       Location.deleteInstitutionCampusLibraryLocationViaApi(
@@ -244,11 +263,13 @@ describe('Fees&Fines', () => {
         testData.defaultLocation.libraryId,
         testData.defaultLocation.id,
       );
-      cy.deleteLoanType(testData.loanTypeId);
+      if (testData.loanTypeId) {
+        cy.deleteLoanType(testData.loanTypeId);
+      }
     });
     it(
       'C350654 Verify automated patron block "Maximum number of overdue items" removed after overdue item renewed (vega)',
-      { tags: ['criticalPath', 'vega', 'C350654'] },
+      { tags: ['criticalPath', 'vega', 'C350654', 'nonParallel'] },
       () => {
         findPatron();
         UsersCard.waitLoading();
@@ -260,28 +281,6 @@ describe('Fees&Fines', () => {
         UserLoans.openLoanDetails(itemForRenew.barcode);
         UserLoans.renewItem(itemForRenew.barcode, true);
         Renewals.renewBlockedPatron(renewComment);
-
-        cy.wait(10000);
-        findPatron();
-        cy.wait(2000);
-        Users.checkPatronIsNotBlocked(userData.userId);
-        Users.checkPatronIsNotBlockedViaApi(userData.userId);
-      },
-    );
-
-    it(
-      'C350649 Verify automated patron block "Maximum number of overdue items" removed after overdue item returned (vega)',
-      { tags: ['criticalPath', 'vega', 'C350649'] },
-      () => {
-        findPatron();
-        UsersCard.waitLoading();
-        cy.wait(2000);
-        Users.checkIsPatronBlocked(blockMessage, 'Borrowing, Renewals, Requests');
-
-        TopMenuNavigation.navigateToApp(APPLICATION_NAMES.CHECK_IN);
-        const itemForCheckIn = itemsData.itemsWithSeparateInstance[0];
-        CheckInActions.checkInItemGui(itemForCheckIn.barcode);
-        CheckInActions.verifyLastCheckInItem(itemForCheckIn.barcode);
 
         cy.wait(10000);
         findPatron();

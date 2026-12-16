@@ -135,24 +135,39 @@ describe('Fees&Fines', () => {
 
     after('Deleting created entities', () => {
       cy.getAdminToken();
-      cy.get('@items').each((item) => {
-        CheckInActions.checkinItemViaApi({
-          itemBarcode: item.barcode,
-          servicePointId: testData.userServicePoint.id,
-          checkInDate: new Date().toISOString(),
+      // The items are tied to the 'items' alias, which exists only when all of them were created
+      const itemsCreated = itemsData.itemsWithSeparateInstance.every(({ itemId }) => itemId);
+      if (itemsCreated) {
+        cy.get('@items').each((item) => {
+          CheckInActions.checkinItemViaApi({
+            itemBarcode: item.barcode,
+            servicePointId: testData.userServicePoint.id,
+            checkInDate: new Date().toISOString(),
+          });
         });
-      });
-      UserEdit.changeServicePointPreferenceViaApi(userData.userId, [testData.userServicePoint.id]);
+      }
+      if (userData.userId) {
+        UserEdit.changeServicePointPreferenceViaApi(userData.userId, [
+          testData.userServicePoint.id,
+        ]);
+      }
       ServicePoints.deleteViaApi(testData.userServicePoint.id);
-      Users.deleteViaApi(userData.userId);
-      PatronGroups.deleteViaApi(patronGroup.id);
-      cy.get('@items').each((item, index) => {
-        cy.deleteItemViaApi(item.itemId);
-        cy.deleteHoldingRecordViaApi(itemsData.itemsWithSeparateInstance[index].holdingId);
-        InventoryInstance.deleteInstanceViaApi(
-          itemsData.itemsWithSeparateInstance[index].instanceId,
-        );
-      });
+      if (userData.userId) {
+        Users.deleteViaApi(userData.userId);
+      }
+      if (patronGroup.id) {
+        Limits.deleteAllForPatronGroupViaApi(patronGroup.id);
+        PatronGroups.deleteViaApi(patronGroup.id);
+      }
+      if (itemsCreated) {
+        cy.get('@items').each((item, index) => {
+          cy.deleteItemViaApi(item.itemId);
+          cy.deleteHoldingRecordViaApi(itemsData.itemsWithSeparateInstance[index].holdingId);
+          InventoryInstance.deleteInstanceViaApi(
+            itemsData.itemsWithSeparateInstance[index].instanceId,
+          );
+        });
+      }
       Location.deleteInstitutionCampusLibraryLocationViaApi(
         testData.defaultLocation.institutionId,
         testData.defaultLocation.campusId,
@@ -164,7 +179,7 @@ describe('Fees&Fines', () => {
 
     it(
       'C350647 Verify automated patron block "Maximum number of items charged out" removed after charged item returned (vega)',
-      { tags: ['criticalPath', 'vega', 'C350647'] },
+      { tags: ['criticalPath', 'vega', 'C350647', 'nonParallel'] },
       () => {
         cy.login(userData.username, userData.password,
           { path: SettingsMenu.conditionsPath, waiter: Conditions.waitLoading });
