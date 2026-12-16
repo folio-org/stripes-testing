@@ -117,7 +117,7 @@ describe('Fees&Fines', () => {
 
     after('Delete test data', () => {
       cy.getAdminToken();
-      testData.folioInstances.forEach((instance) => {
+      (testData.folioInstances || []).forEach((instance) => {
         InventoryInstances.deleteInstanceViaApi({
           instance,
           servicePoint: testData.servicePoint,
@@ -125,21 +125,37 @@ describe('Fees&Fines', () => {
         });
       });
       Conditions.resetConditionViaApi(conditionName);
-      // Open fees/fines of the lost items must be removed before the patron
-      NewFeeFine.getUserFeesFines(testData.patron.userId).then(({ accounts }) => {
-        accounts.forEach(({ id }) => NewFeeFine.deleteFeeFineAccountViaApi(id));
-      });
-      UserEdit.changeServicePointPreferenceViaApi(testData.patron.userId, [
-        testData.servicePoint.id,
-      ]);
-      UserEdit.changeServicePointPreferenceViaApi(testData.staffUser.userId, [
-        testData.servicePoint.id,
-      ]);
-      Users.deleteViaApi(testData.patron.userId);
-      Users.deleteViaApi(testData.staffUser.userId);
-      Limits.deleteViaApi(testData.limitId, true);
-      PatronGroups.deleteViaApi(patronGroup.id);
-      UsersOwners.deleteViaApi(testData.ownerId);
+      if (testData.patron) {
+        // Open fees/fines of the lost items must be removed before the patron
+        ['open', 'closed'].forEach((status) => {
+          NewFeeFine.getUserFeesFines(testData.patron.userId, status).then(({ accounts }) => {
+            accounts.forEach(({ id }) => NewFeeFine.deleteFeeFineAccountViaApi(id));
+          });
+        });
+        UserEdit.changeServicePointPreferenceViaApi(testData.patron.userId, [
+          testData.servicePoint.id,
+        ]);
+      }
+      if (testData.staffUser) {
+        UserEdit.changeServicePointPreferenceViaApi(testData.staffUser.userId, [
+          testData.servicePoint.id,
+        ]);
+      }
+      if (testData.patron) {
+        Users.deleteViaApi(testData.patron.userId);
+      }
+      if (testData.staffUser) {
+        Users.deleteViaApi(testData.staffUser.userId);
+      }
+      if (testData.limitId) {
+        Limits.deleteViaApi(testData.limitId, true);
+      }
+      if (patronGroup.id) {
+        PatronGroups.deleteViaApi(patronGroup.id);
+      }
+      if (testData.ownerId) {
+        UsersOwners.deleteViaApi(testData.ownerId);
+      }
       ServicePoints.deleteViaApi(testData.servicePoint.id);
       Location.deleteInstitutionCampusLibraryLocationViaApi(
         testData.defaultLocation.institutionId,

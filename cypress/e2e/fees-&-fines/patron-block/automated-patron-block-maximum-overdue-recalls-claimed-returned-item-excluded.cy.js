@@ -169,10 +169,10 @@ describe('Fees&Fines', () => {
 
     after('Delete test data', () => {
       cy.getAdminToken();
-      testData.requestIds.forEach((requestId) => {
+      (testData.requestIds || []).forEach((requestId) => {
         Requests.deleteRequestViaApi(requestId);
       });
-      testData.folioInstances.forEach((instance) => {
+      (testData.folioInstances || []).forEach((instance) => {
         InventoryInstances.deleteInstanceViaApi({
           instance,
           servicePoint: testData.servicePoint,
@@ -180,21 +180,39 @@ describe('Fees&Fines', () => {
         });
       });
       Conditions.resetConditionViaApi(conditionName);
-      CirculationRules.deleteRuleViaApi(testData.addedRule);
+      if (testData.addedRule) {
+        CirculationRules.deleteRuleViaApi(testData.addedRule);
+      }
       cy.deleteLoanPolicy(loanPolicyBody.id);
       RequestPolicy.deleteViaApi(requestPolicyBody.id);
-      cy.deleteLoanType(testData.loanTypeId);
-      UserEdit.changeServicePointPreferenceViaApi(testData.patron.userId, [
-        testData.servicePoint.id,
-      ]);
-      UserEdit.changeServicePointPreferenceViaApi(testData.staffUser.userId, [
-        testData.servicePoint.id,
-      ]);
-      Users.deleteViaApi(testData.patron.userId);
-      Users.deleteViaApi(testData.recallUser.userId);
-      Users.deleteViaApi(testData.staffUser.userId);
-      Limits.deleteViaApi(testData.limitId, true);
-      PatronGroups.deleteViaApi(patronGroup.id);
+      if (testData.loanTypeId) {
+        cy.deleteLoanType(testData.loanTypeId);
+      }
+      if (testData.patron) {
+        UserEdit.changeServicePointPreferenceViaApi(testData.patron.userId, [
+          testData.servicePoint.id,
+        ]);
+      }
+      if (testData.staffUser) {
+        UserEdit.changeServicePointPreferenceViaApi(testData.staffUser.userId, [
+          testData.servicePoint.id,
+        ]);
+      }
+      if (testData.patron) {
+        Users.deleteViaApi(testData.patron.userId);
+      }
+      if (testData.recallUser) {
+        Users.deleteViaApi(testData.recallUser.userId);
+      }
+      if (testData.staffUser) {
+        Users.deleteViaApi(testData.staffUser.userId);
+      }
+      if (testData.limitId) {
+        Limits.deleteViaApi(testData.limitId, true);
+      }
+      if (patronGroup.id) {
+        PatronGroups.deleteViaApi(patronGroup.id);
+      }
       ServicePoints.deleteViaApi(testData.servicePoint.id);
       Location.deleteInstitutionCampusLibraryLocationViaApi(
         testData.defaultLocation.institutionId,

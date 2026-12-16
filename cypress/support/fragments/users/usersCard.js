@@ -36,6 +36,7 @@ import MultiColumnListHelper from '../multiColumnList';
 import NewNote from '../notes/newNote';
 import { NO_VALUE, SORT_DIRECTIONS } from '../../constants';
 import InteractorsTools from '../../utils/interactorsTools';
+import { escapeRegex } from '../../utils/stringTools';
 
 const affiliationsAccordion = Accordion('Affiliations');
 const patronBlocksAccordion = Accordion('Patron blocks');
@@ -521,6 +522,11 @@ export default {
     cy.do(patronBlocksSection.find(MultiColumnListCell(including(text))).click());
   },
 
+  // The opened block form belongs to the block with this description
+  verifyPatronBlockFormDescription(description) {
+    cy.expect(TextArea({ name: 'desc' }).has({ value: description }));
+  },
+
   verifyBlockInfo() {
     cy.expect([
       Accordion('Block information'),
@@ -602,13 +608,15 @@ export default {
         .find(MultiColumnList({ id: 'patron-block-mcl' }))
         .find(MultiColumnListRow({ index: row - 1 }))
         .find(MultiColumnListCell({ columnIndex: 1 }))
-        .has({ content: matching(new RegExp(`^(${descriptions.join('|')})$`)) }),
+        .has({ content: matching(new RegExp(`^(${descriptions.map(escapeRegex).join('|')})$`)) }),
     );
   },
 
-  // A patron block that cannot be edited does not open the block form on click
+  // A patron block that cannot be edited does not open the block form on click.
+  // The list of the blocks must still be shown, so the page was not replaced by something else
   verifyPatronBlockFormAbsent() {
     cy.expect([
+      patronBlocksSection.find(MultiColumnList({ id: 'patron-block-mcl' })).exists(),
       TextArea({ id: 'patronBlockForm-desc' }).absent(),
       Button({ id: 'patron-block-delete' }).absent(),
     ]);
