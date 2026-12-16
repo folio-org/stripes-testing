@@ -19,6 +19,7 @@ UI modules and platforms. This repository contains:
 
 - [Stripes Component Interactors](doc/interactors.md)
 - [Prerequisites](#prerequisites)
+- [TestRail MCP server](#testrail-mcp-server-optional)
 - [Atlassian MCP server](#atlassian-mcp-server-optional)
 
 ## Running
@@ -33,96 +34,45 @@ First, install dependencies with npm or yarn.
 - [Node.js](https://nodejs.org/) with an [active LTS version](https://github.com/nodejs/Release#release-schedule)
 - [Yarn](https://yarnpkg.com/) JavaScript package manager
 
+## TestRail MCP server (optional)
+
+Needed only if you want an AI assistant such as Claude Code to read TestRail cases, sections and
+attachments. The server is already defined in `.mcp.json` as `testrail` (TestRail's hosted MCP
+server). Each person signs in with their own TestRail account in the browser. No API key or
+environment variable is needed.
+
+1. Start Claude Code in the repository root. The first time, it asks whether to use the servers from
+   `.mcp.json`: approve them.
+2. Run `/mcp`, select `testrail` and choose **Authenticate**. Sign in to TestRail in the browser
+   window that opens.
+3. Run `/mcp` again: `testrail` should show as connected.
+
+The server acts with your own TestRail permissions, so it can also change cases, runs and results.
+The skills in `.claude/skills/` only read.
+
 ## Atlassian MCP server (optional)
 
-Needed only if you want an AI assistant such as Claude Code to read Jira and Confluence. It signs in
-with your personal API token, which is read from the `ATLASSIAN_MCP_AUTH` environment variable.
+Needed only if you want an AI assistant such as Claude Code to read Jira and Confluence. The server is
+already defined in `.mcp.json` as `atlassian`. Each person signs in with their own Atlassian account
+in the browser. No token or environment variable is needed.
 
-**Never write the token into `.mcp.json` or any other file in this repository. The repository is
-public.** Base64 is an encoding, not encryption: treat the encoded value as a password.
+1. Start Claude Code in the repository root. The first time, it asks whether to use the servers from
+   `.mcp.json`: approve them.
+2. Run `/mcp`, select `atlassian` and choose **Authenticate**. Sign in to Atlassian in the browser
+   window that opens and allow access to `folio-org.atlassian.net`.
+3. Run `/mcp` again: `atlassian` should show as connected.
 
-### 1. Create an API token
+Claude Code keeps the sign-in on your computer, outside the repository. To sign out, run `/mcp`,
+select `atlassian` and choose **Clear authentication**.
 
-[Create an API token with the MCP scopes preselected](https://id.atlassian.com/manage-profile/security/api-tokens?autofillToken&expiryDays=max&appId=mcp-v2&selectedScopes=all)
-and copy it. Your organization admin must have enabled API token authentication for the Atlassian
-MCP server. See [Atlassian's guide](https://developer.atlassian.com/cloud/rovo-mcp/guides/configuring-authentication-via-api-token/).
+The server acts with your own Jira and Confluence permissions, so it can also change issues and pages.
+The skills in `.claude/skills/` only read.
 
-### 2. Encode the token and save it in `ATLASSIAN_MCP_AUTH`
-
-The value is the Base64 encoding of `email:api_token` (your Atlassian account email, a colon and the
-token), without the word `Basic`. The scripts below build it and save it for you. They ask for the
-token with hidden input, so it does not end up in your shell history.
-
-**Windows (PowerShell).** Paste the whole block. This saves a user environment variable.
-
-```powershell
-& {
-  $email  = (Read-Host 'Atlassian account email').Trim()
-  $secure = Read-Host 'API token' -AsSecureString
-  $token  = [Net.NetworkCredential]::new('', $secure).Password.Trim()
-  $auth   = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${email}:${token}"))
-  [Environment]::SetEnvironmentVariable('ATLASSIAN_MCP_AUTH', $auth, 'User')
-  "Saved ATLASSIAN_MCP_AUTH ($($auth.Length) characters)"
-}
-```
-
-From `cmd`, run `powershell` first. If `Ctrl+V` does not paste the token, right-click instead.
-
-**macOS or Linux (bash, zsh).** This adds an `export` line to `~/.zshrc` or `~/.bashrc`. If you run
-it again, the last line wins.
-
-```bash
-{
-  printf 'Atlassian account email: '; read -r email
-  printf 'API token: '; read -rs token; echo
-  auth=$(printf '%s:%s' "$email" "$token" | base64 | tr -d '\n')
-  profile="$HOME/.bashrc"; case "$SHELL" in *zsh) profile="$HOME/.zshrc" ;; esac
-  printf "export ATLASSIAN_MCP_AUTH='%s'\n" "$auth" >> "$profile"
-  echo "Saved ATLASSIAN_MCP_AUTH (${#auth} characters) to $profile"
-  unset email token auth
-}
-```
-
-### 3. Add the server to `.mcp.json`
-
-Create `.mcp.json` in the repository root, or add the `atlassian` entry to yours:
-
-```json
-{
-  "mcpServers": {
-    "atlassian": {
-      "type": "http",
-      "url": "https://mcp.atlassian.com/v2/mcp",
-      "headers": { "Authorization": "Basic ${ATLASSIAN_MCP_AUTH}" }
-    }
-  }
-}
-```
-
-### 4. Restart and check
-
-Close your terminal or IDE completely and open it again, because running programs do not see new
-variables. Then check that the variable is loaded. These commands print its length, not its value:
-
-```powershell
-$env:ATLASSIAN_MCP_AUTH.Length   # PowerShell
-```
-
-```bash
-echo ${#ATLASSIAN_MCP_AUTH}      # bash, zsh, Git Bash
-```
-
-Start Claude Code and run `/mcp`: `atlassian` should show as connected. If it does not, check the
-token itself with the request below. `401` means the server rejected the token. With a good token,
-expect `200` or `400` (this bare request is not a complete MCP call).
-
-```powershell
-curl.exe -I https://mcp.atlassian.com/v2/mcp -H "Authorization: Basic $env:ATLASSIAN_MCP_AUTH"   # PowerShell
-```
-
-```bash
-curl -I https://mcp.atlassian.com/v2/mcp -H "Authorization: Basic $ATLASSIAN_MCP_AUTH"           # bash, zsh
-```
+API tokens don't work here. FOLIO's Atlassian organization doesn't allow API-token access to this
+server, so every Jira or Confluence call made with a token is refused with "You don't have permission
+to connect via API token". If you set `ATLASSIAN_MCP_AUTH` for the earlier token-based setup, delete
+that variable and revoke the token in your
+[Atlassian API tokens](https://id.atlassian.com/manage-profile/security/api-tokens) list.
 
 ## Additional information
 
