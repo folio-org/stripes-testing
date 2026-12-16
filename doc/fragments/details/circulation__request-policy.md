@@ -1,0 +1,36 @@
+# `cypress/support/fragments/circulation/request-policy.js`
+
+Fragment for the Circulation > Request Policies settings page, supporting form-based policy creation/editing, service-point restrictions, holds info popover, and full API CRUD.
+Functions:
+- waitLoading()
+- clickNewPolicy()
+- duplicateRequestPolicy()
+- fillRequestPolicy(requestPolicy)
+- selectRequestPolicy(requestPolicy)
+- verifyRequestPolicy(requestPolicy)
+- verifyKeyValue(verifyKey, verifyValue)
+- verifyRequestPolicyInNotInTheList(name)
+- editRequestPolicy()
+- setName(name)
+- setDescription(description)
+- selectPageCheckboxAndAllowSomePickupServicePoints(servicePointName)
+- verifyServicePointSelected(servicePointName)
+- waitLoadingEditForm()
+- save()
+- clickCancel()
+- verifyNewPolicyFormIsOpened()
+- verifyNameFieldValue(name)
+- verifyPolicyNotCreated(policyName)
+- deleteRequestPolicy()
+- createViaApi(requestBody)
+- createWithAllowedServicePointsViaApi({ name, description, holdServicePointId, recallServicePointId })
+- deleteViaApi(id)
+- getRequestPolicyViaAPI()
+- deleteRequestPolicyByNameViaAPI(name)
+- verifyHoldsInfoIconDisplayed()
+- clickHoldsInfoIcon()
+- verifyHoldsInfoPopoverContent()
+- verifyHoldsInfoPopoverNotDisplayed()
+- clickOutsidePopover()
+
+Also exports a named `defaultRequestPolicy` constant (default request policy test data object), separate from the default export.

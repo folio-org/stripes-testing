@@ -41,7 +41,9 @@ const search = (profileName) => {
   cy.wait(1500);
   cy.do(searchField.fillIn(profileName));
   cy.wait(1500);
-  cy.do(Pane('Action profiles').find(Button('Search')).click());
+  ResultsPane.runSearchAndWaitForResults('data-import-profiles/actionProfiles', profileName, () => {
+    cy.do(Pane('Action profiles').find(Button('Search')).click());
+  });
 };
 
 export default {
@@ -94,12 +96,12 @@ export default {
     cy.do(Button({ id: 'input-action-profiles-search-field-clear-button' }).click());
   },
   waitLoading: () => cy.expect(actionProfilesList.find(MultiColumnListRow({ index: 0 })).exists()),
-  create: (actionProfile, mappingProfileName) => {
+  create: (actionProfile, mappingProfileName, { isSaved = true } = {}) => {
     openNewActionProfileForm();
     cy.wait(1000);
     NewActionProfile.fill(actionProfile);
     cy.wait(1000);
-    NewActionProfile.linkMappingProfile(mappingProfileName);
+    NewActionProfile.linkMappingProfile(mappingProfileName, { isSaved });
   },
 
   selectActionProfileFromList: (profileName) => cy.do(MultiColumnListCell(profileName).click()),

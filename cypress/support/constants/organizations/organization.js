@@ -61,3 +61,8 @@ export const ACCOUNT_STATUSES = {
   INACTIVE: 'Inactive',
   PENDING: 'Pending',
 };
+
+export const ORGANIZATION_LOOKUP_LABELS = {
+  LOOK_UP_BUTTON: 'Organization look-up',
+  SELECT_ORGANIZATION_MODAL: 'Select Organization',
+};

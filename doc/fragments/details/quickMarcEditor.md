@@ -1,0 +1,283 @@
+# `cypress/support/fragments/quickMarcEditor.js`
+
+Encapsulates the full QuickMARC editor UI used to create and edit MARC Bibliographic, Holdings, and Authority records. This is one of the largest fragments in the codebase.
+
+Functions (key selection):
+- `getInitialRowsCount()` get the current row count before adding fields
+- `addNewField(rowIndex, tag, content, indicator0, indicator1)` add a new MARC field at a position
+- `addNewFieldWithSubField(tag)` add a field that auto-populates a subfield
+- `addEmptyFields(rowIndex)` insert empty rows
+- `addValuesToExistingField(rowIndex, tag, content, indicator0, indicator1)` fill in an existing row
+- `fillInFieldValues(rowIndex, tag, content, indicator0, indicator1)` fill all boxes of a row
+- `deletePenaltField()` delete the penultimate field
+- `pressSaveAndCloseButton()` click Save and Close without waiting for callout
+- `pressSaveAndClose({acceptLinkedBibModal, acceptDeleteModal})` save and optionally accept confirmation modals
+- `saveAndCloseWithValidationWarnings({acceptLinkedBibModal, acceptDeleteModal})` save with validation
+- `saveAndKeepEditingWithValidationWarnings()` keep editing after validation
+- `saveAndCloseAfterFieldDelete()` save when a field was deleted
+- `pressSaveAndKeepEditing(calloutMsg)` click Save and Keep Editing
+- `verifyAreYouSureModal(content)` assert the "are you sure" modal content
+- `pressCancel()` click Cancel
+- `clickSaveAndCloseThenCheck(records)` save and verify instance records
+- `clickRestoreDeletedField()` restore the last deleted field
+- `clickLinkIconInTagField(rowIndex)` click the link-to-authority icon
+- `clickLinkIconInTagFieldByTag(tag)` click link icon by tag value
+- `clickLinkHeadingsButton()` click "Link headings"
+- `checkLinkHeadingsButton()` / `verifyEnabledLinkHeadingsButton()` / `verifyDisabledLinkHeadingsButton()` link headings button state
+- `clickArrowDownButton(rowIndex)` / `moveFieldDownWithEnter(rowNumber)` move field down
+- `moveFieldUp(rowNumber)` / `moveFieldDown(rowNumber)` reorder fields
+- `deleteField(rowIndex)` / `deleteFieldAndCheck(rowIndex, tag)` / `deleteFieldWithEnter(rowNumber)` remove fields
+- `deleteFirstFieldByTag(tag)` delete first field matching a tag
+- `verifySaveAndCloseButtonEnabled(isEnabled)` / `verifySaveAndKeepEditingButtonEnabled()` button state assertions
+- `checkAfterDeleteField(tag)` / `undoDelete()` / `checkUndoDeleteAbsent()` undo/redo delete
+- `checkButtonsEnabled()` / `checkButtonsDisabled()` editor toolbar state
+- `checkAfterSaveAndClose()` verify editor closed after save
+- `verifyAfterDerivedMarcBibSave()` / `verifyDerivedMarcBibSave()` verify derived bib save
+- `verifyConfirmModal()` assert confirm modal content
+- `checkInitialContent(rowNumber)` / `checkContent(content, rowNumber)` verify row content
+- `checkContentByTag(tagName, content)` / `checkContentByTag1(content, tag)` verify content by tag
+- `verifyEditableFieldIcons({isArrowUpButtonShown, isArrowDownButtonShown, isAddFieldButtonShown, isDeleteFieldButtonShown})` icon visibility
+- `getRowIndexByTag(tag)` find row index for a tag
+- `verifyTagFieldAfterLinking(rowIndex, tag, secondBox, thirdBox, subfieldS, subfieldI)` verify linked field state
+- `verifyTagFieldAfterLinkingByTag(tag, ...)` verify linked field state by tag value
+- `verifyTagFieldAfterUnlinking(rowIndex, tag, secondBox, thirdBox, content)` verify unlinked field
+- `verifyTagFieldNotLinked(rowIndex, tag, secondBox, thirdBox, content)` verify field is not linked
+- `verifyRowLinked(rowIndex, isLinked)` check link icons presence
+- `verifyRowLinkedByTag(tag, {isLinked, contentPart})` check link state by tag
+- `verifyAfterLinkingAuthority(tag)` assert callout and icons after linking
+- `confirmUnlinkingField()` / `cancelUnlinkingField()` / `checkUnlinkModal(tag)` unlink confirmation
+- `clickUnlinkIconInTagField(rowIndex)` / `clickUnlinkIconInFieldByTag(tag)` unlink authority
+- `clickViewMarcAuthorityIconInTagField(rowIndex)` open authority view
+- `cancelEditConfirmationPresented(isPresented)` / `confirmEditCancel()` / `cancelEditConformation()` cancel edit flow
+- `deleteConfirmationPresented()` / `confirmDelete()` delete confirmation flow
+- `constinueWithSaveAndCheck()` / `constinueWithSaveAndCheckInstanceRecord()` / `continueWithSaveAndCheckNewInstanceCreated()` save continuation flows
+- `saveAndCloseUpdatedLinkedBibField()` save after updating linked bib
+- `saveAndCheck()` save and verify callout
+- `simulateSlowNetwork(urlPattern, delayMs)` simulate network delay for testing
+- `closeEditorPane()` / `closeAuthorityEditorPane()` close editor panes
+- `checkFieldAbsense(tag)` assert a tag does not exist
+- `addRow(rowNumber)` add a new row after a specific row
+- `clickSaveAndKeepEditing({checkCallout})` save keeping editor open
+- `checkRequiredFields()` verify required field validation
+- `updateExistingField(rowIndex, tag, content)` / `updateFirstFieldByTag(tag, newContent)` update field values
+- `updateExistingTagName(currentTagName, newTagName)` / `updateExistingTagValue(rowIndex, newTagValue)` rename tags
+- `updateLDRvalueByPosition(position, value)` update LDR position value
+- `updateLDR06And07Positions()` update LDR 06/07
+- `update008TextFields(dropdownLabel, value, typeSlowly)` / `verify008TextFields(dropdownLabel, value)` 008 field interactions
+- `selectFieldsDropdownOption(tag, dropdownLabel, option, row)` / `verifyFieldsDropdownOption(tag, dropdownLabel, option, row)` dropdown fields in MARC rows
+- `verifyLDRDropdownsHoverTexts()` / `verifyMarcHoldingLDRDropdownsHoverTexts()` / `verifyMarcBibLDRDropdownsHoverTexts()` / `verifyMarcAuth008DropdownsHoverTexts()` hover text verification
+- `verifyLDRPositionsDefaultValues(fieldName, fieldvalue, isDisabled)` LDR defaults
+- `fillEmptyTextAreaOfField(rowIndex, fieldName, content)` / `fillEmptyTextFieldOfField(rowIndex, fieldName, content)` fill specific field boxes
+- `updateExistingFieldContent(rowIndex, newContent)` / `fillAllAvailableValues(fieldContent, tag, initialRowsCount)` field content helpers
+- `waitLoading()` wait for the editor to be ready
+- `getExistingLocation()` / `getFreeTags()` read current values
+- `checkInitial008TagValueFromHoldings()` / `checkNotExpectedByteLabelsInTag008Holdings()` holdings 008 checks
+- `updateAllDefaultValuesIn008TagInHoldings()` / `clearTag008Holdings()` / `checkReplacedVoidValuesInTag008Holdings()` holdings 008 management
+- `check008FieldLabels(labels)` / `check008FieldContent()` 008 label/content assertions
+- `getRegularTagContent(tag)` get content from a regular tag
+- `fillLDRFields(fieldValues)` fill multiple LDR fields
+- `deleteTag(rowIndex)` delete a tag row
+- `closeWithoutSaving()` / `closeUsingCrossButton()` / `closeWithoutSavingAfterChange()` close without saving
+- `getSourceContent(quickmarcTagValue)` retrieve source field content
+- `checkNotDeletableTags(...tags)` verify tags cannot be deleted
+- `checkInitialInstance008Content()` / `check008FieldsAbsent(...subfieldNames)` instance 008 checks
+- `checkFieldContentMatch(selector, regExp)` / `checkFieldContentToEqual(selector, fieldContent)` content regex/equality checks
+- `checkEmptyContent(tagName)` assert a tag has no content
+- `moveCursorToTagBox(rowNumber)` / `verifyTagBoxIsFocused(rowNumber)` / `verifyDeleteButtonInFocus(rowNumber)` / `verifyContentBoxIsFocused(tag)` keyboard focus assertions
+- `movetoFourthBoxUsingTab(rowNumber)` navigate to fourth box via Tab
+- `setRulesForField(tag, isEnabled)` / `setAuthoritySubfieldsViaApi(ruleId, ruleSubfields)` / `setAuthoritySubfieldsDefault()` authority linking rules
+- `checkAbsenceOfLinkHeadingsButton()` / `verifyLinkHeadingsInfoButtonExists()` / `clickLinkHeadingsInfoButton()` / `verifyLinkHeadingsPopoverContent()` / `verifyLinkHeadingsPopoverLearnMoreHref()` link headings popover
+- `getInitialRowsCount()` get initial row count
+- `verifyAfterMovingFieldDown(newRowNumber, tag, content)` / `verifyAfterMovingFieldUp(newRowNumber, tag, content)` verify field movement
+- `verifyAfterMovingFieldDownLastEditableRow(newRowNumber, tag, content)` / `verifyAfterMovingFieldUpFirstEditableRow(newRowNumber, tag, content)` boundary movement
+- `moveFieldDownByTag(tag)` / `moveFieldDownWithEnter(rowNumber)` / `moveFieldUpWithEnter(rowNumber)` keyboard field movement
+- `updateLinkedFifthBox(rowIndex, updatedValue)` update the fifth (controlled) subfield box
+- `getUsualProperties()` (member of the holdings 008 byte properties helper object) return the usual set of 008 holdings byte properties (acqStatus, ...)
+- `getAllProperties()` (member of the holdings 008 byte properties helper object) return all 008 holdings byte property definitions
+- `cancelDeletingField()` click Cancel in the delete fields modal and assert it closes
+- `checkDeletingFieldsModal()` assert the delete fields modal and its buttons are shown
+- `restoreDeletedFields()` click Cancel in the delete fields modal to restore the fields
+- `confirmDeletingFields()` click Confirm in the delete fields modal
+- `verifyOnlyOne001FieldAreDisplayed()` assert the third row is not another 001 field
+- `closeWithoutSavingInEditConformation()` assert the cancel-edit confirmation modal and click Close without saving
+- `deleteFieldByTagAndCheck(tag)` click Delete on the tag row and assert the row is replaced by the deleted placeholder
+- `verifySaveAndCloseButtonDisabled()` assert Save and close is disabled
+- `verifySaveAndKeepEditingButtonDisabled()` assert Save and keep editing is disabled
+- `checkDeleteThisFieldHoverText()` assert the tooltip "Delete this field"
+- `checkAfterDeleteLastEditableField(tag)` assert the tag row is absent and the tooltip shows the no-more-fields text
+- `afterDeleteNotification(tag)` assert the deleted-row placeholder text for the tag
+- `afterDeleteNotificationNoTag()` assert the deleted-row placeholder text without a tag
+- `checkAfterSaveAndCloseAndReturnHoldingsDetailsPage()` assert the save-and-close callout and close the holdings details pane
+- `verifyAfterLinkingUsingRowIndex(tag, rowIndex)` assert the "Field <tag> has been linked" callout and the row's unlink/view authority buttons
+- `verifyUnlinkAndViewAuthorityButtons(rowIndex)` assert Unlink and View authority buttons in the row by index
+- `verifyUnlinkAndViewAuthorityButtonsinFieldByTag(tag)` assert Unlink and View authority buttons in the row by tag
+- `verifyTagFieldAfterUnlinkingByTag(tag, secondBox, thirdBox, content)` assert the unlinked row shows the tag, indicator boxes and content
+- `verifyFieldsDropdownOptionCount(tag, dropdownLabel, count, row = null)` assert the option count of a dropdown in the tag/row
+- `verifyDropdownOptionChecked(tag, dropdownLabel, option, row = null, index = null)` assert the option is checked in a dropdown of the tag/row
+- `verifyDropdownHoverText(id, hoverText)` assert the span with the id contains the hover text
+- `checkSubfieldsPresenceInTag008()` assert the 008 row shows its subfield boxes
+- `checkSubfieldsAbsenceInTag008()` assert the 008 row has no subfield boxes
+- `checkHeaderFirstLine({ headingTypeFrom1XX, headingType, status }, userName)` assert the first line of the MARC authority edit pane header
+- `checkReadOnlyTags()` assert all read-only authority tags are not editable
+- `check005TagIsEditable()` assert the 005 row is editable
+- `verifyAllBoxesInARowAreEditable(tag)` assert all boxes in the tag row are enabled
+- `checkLinkButtonExist(tag)` assert the Link to MARC authority button exists in the tag row
+- `checkLinkButtonDontExist(tag)` assert the Link button is absent in the tag row
+- `checkLinkButtonToolTipText(text)` hover the Link button of the 100 row and assert the tooltip
+- `checkLinkButtonToolTipTextByIndex(rowIndex)` hover the Link button of the row and assert the tooltip
+- `checkUnlinkTooltipText(rowIndex, text)` hover the Unlink button of the row and assert the tooltip
+- `checkUnlinkTooltipTextInFieldByTag(tag, text)` hover the Unlink button of the tag row and assert the tooltip
+- `checkViewMarcAuthorityTooltipText(rowIndex)` hover View authority in the row and assert the tooltip
+- `checkLinkButtonExistByRowIndex(rowIndex)` assert the Link button exists in the row
+- `checkButtonSaveAndCloseEnable()` assert Save and close is enabled
+- `checkDeleteButtonExist(rowIndex)` assert the Delete button exists in the row
+- `checkDeleteButtonNotExist(rowIndex)` assert the Delete button is absent in the row
+- `checkDeleteButtonExistsByTag(tag, isExist = true)` assert the Delete button exists/absent in the tag row
+- `checkErrorMessage(rowIndex, errorMessage, isShown = true)` assert the error message is shown/absent in the row
+- `checkErrorMessageForField(index, errorMessage)` assert the error message in the row
+- `checkWarningMessageForField(index, errorMessage)` assert the warning message in the row
+- `checkNonEditableLdrCalloutBib()` assert the non-editable LDR error callout for bib records
+- `clearCertain008Boxes(...boxNames)` clear the named 008 boxes
+- `checkAfterSaveHoldings()` assert the save callout and the Actions button after saving holdings
+- `checkDelete008Callout()` assert the delete-008 error callout and dismiss it
+- `check008FieldsEmptyHoldings()` assert the holdings 008 fields have their default (empty) values
+- `saveInstanceIdToArrayInQuickMarc(IdArray)` push the instance id parsed from the current URL to the array
+- `checkFieldsExist(tags)` assert a row exists for each tag
+- `checkFieldsCount(expectedCount)` assert the number of rows in the editor
+- `checkAfterSaveAndCloseDerive()` assert the new-record callout and the instance details pane after derive save and close
+- `checkAfterSaveAndKeepEditingDerive()` assert the new-record callout and the editor after derive save and keep editing
+- `verifyAndDismissRecordUpdatedCallout()` assert the record-updated callout and dismiss it
+- `checkFourthBoxEditable(rowIndex, isEditable = true)` assert the fourth box of the row is editable/disabled
+- `verifyNoFieldWithContent(content)` assert no subfield text area contains the content
+- `verifyTagWithNaturalIdExistance(rowIndex, tag, naturalId, nameLocator)` assert the row has the tag and its $0 subfield holds the natural id
+- `updateTagNameToLockedTag(rowIndex, newTagName)` type a locked tag into the row tag input (200 ms delay)
+- `checkEmptyFieldAdded(rowIndex, defaultContent = '$a ')` assert the added empty row has the default content
+- `confirmUpdateLinkedBibs(linkedRecordsNumber)` click Save and confirm the update-linked-bibs modal for the count
+- `cancelUpdateLinkedBibs()` click Keep editing in the update-linked-bibs modal
+- `checkPaneheaderContains(text)` assert the pane header contains the text (string or RegExp)
+- `checkRecordStatusNew()` assert the New MARC authority record pane subtitle is "Status:New"
+- `verifyPaneheaderWithContentAbsent(text)` assert no pane header matches the text (string or RegExp)
+- `checkUpdateLinkedBibModalAbsent()` assert the update linked bib fields modal is absent
+- `checkDeleteModal(fieldsCount)` assert the delete confirmation modal for the number of fields
+- `checkDeleteModalClosed()` assert the delete confirmation modal is absent
+- `clickSaveAndKeepEditingButton()` click Save and keep editing
+- `waitAndCheckFirstBibRecordCreated(marcBibTitle = `Test_Bib_Creation_${getRandomPostfix()}`, timeOutSeconds = 120)` wait until the first MARC bib record with the title is created
+- `fillLinkedFieldBox(rowIndex, boxNumber = 4, value)` fill the box of a linked field row by box number
+- `verifyAfterLinkingAuthorityByIndex(rowIndex, tag)` assert the linked callout and linked-row buttons for the row
+- `verifyZeroSubfieldInUnlinkedField(rowIndex, content)` assert the $0 subfield content in the unlinked row
+- `verifyRemoveLinkingModal()` assert the remove linking modal and its buttons
+- `verifyRemoveLinkingModalAbsence()` assert the remove linking modal is absent
+- `confirmRemoveAuthorityLinking()` click Remove linking and assert the modal closes
+- `confirmRemoveAuthorityLinkingWithEnterKey()` press Enter to confirm removing the authority linking
+- `clickKeepLinkingButton()` click Keep linking in the remove linking modal
+- `verifyAndDismissWrongTagLengthCallout()` assert the wrong tag length callout and dismiss it
+- `verifyTagValue(rowIndex, tagValue)` assert the tag value of the row
+- `verifyInvalidTagCallout()` assert the invalid MARC tag callout
+- `verifyNo245TagCallout()` assert the missing 245 tag callout
+- `verifyMultiple245TagCallout()` assert the multiple 245 tags callout
+- `verifyMultipleTagCallout(tagNumber)` assert the "more than one <tag> field" callout
+- `verifyRecordCanNotBeSavedCalloutLDR()` assert the record-cannot-be-saved callout for LDR
+- `verifyMultiple001TagCallout()` assert the multiple 001 tags callout
+- `verifyMarcTagThreeCharacterCallout()` assert the three-character MARC tag callout
+- `verifyAndDismissMultiple010TagCallout()` assert the multiple 010 tags callout and dismiss it
+- `verifyAndDismissMultiple010SubfieldsCallout()` assert the multiple 010 subfields callout and dismiss it
+- `verifyInvalidLDRValueError(positions)` assert the invalid LDR value error for the position(s)
+- `closeCallout(text)` close the callout with the text (or the first one)
+- `closeAllCallouts()` close every callout present
+- `verifyInvalidLDRCalloutLink()` assert the link in the invalid LDR callout
+- `checkUserNameInHeader(firstName, lastName)` assert the header shows the user's name (or the default text when no first name)
+- `updateIndicatorValue(tag, newValue, indicatorIndex = 0)` fill indicator 1 (0) or 2 (1) of the tag row
+- `verifyIndicatorValue(tag, indicatorValue, indicatorIndex = 0)` assert the indicator value of the tag row
+- `updateValuesIn008Boxes(valuesArray)` fill the 008 boxes in order with the values
+- `updateValueOf008BoxByBoxName(boxName, updatedValue)` fill the 008 box by its name
+- `deleteValuesIn008Boxes()` clear all non-select 008 boxes
+- `checkValuesIn008Boxes(valuesArray)` assert the 008 boxes values in order
+- `checkReadOnlyHoldingsTags()` assert the read-only holdings tags are not editable
+- `verifyHoldingsDefault008BoxesValues(expectedValues)` assert the holdings 008 boxes have the expected default values
+- `saveAndKeepEditingUpdatedLinkedBibField()` click Save and keep editing and assert the update linked bib modal
+- `verifyUpdateLinkedBibsKeepEditingModal(linkedRecordsNumber)` assert the update linked bibs modal text for the record count
+- `confirmUpdateLinkedBibsKeepEditing(linkedRecordsNumber)` click Save in the update linked bibs modal (keep editing flow)
+- `confirmDeletingRecord()` click Delete in the confirm deleting record modal and assert it closes
+- `checkAfterSaveAndCloseAuthority()` assert the callout, editor closed and the authority view section shown
+- `checkNoDeletePlaceholder()` assert no "has been deleted from this MARC record" placeholder
+- `verifyIconsAfterUnlinking(rowIndex)` assert Unlink/View authority icons are absent after unlinking (by row)
+- `verifyIconsAfterUnlinkingByTag(tag)` assert Unlink/View authority icons are absent after unlinking (by tag)
+- `selectExistingHoldingsLocation(locationObject)` select an existing holdings location via the institution/campus data
+- `fillInHoldingsLocationForm(locationObject, campusName, locationName)` fill the holdings location form using the institution looked up via API
+- `checkOnlyBackslashesIn008Boxes()` assert the 008 boxes contain only backslashes
+- `checkOnlyBackslashesIn008BoxesHoldings()` assert the holdings 008 boxes contain only backslashes
+- `check008BoxesCount(count)` assert the number of 008 boxes
+- `checkTagAbsent(tag)` assert no row with the tag
+- `checkTagExists(tag)` assert a row with the tag exists
+- `checkValueAbsent(rowIndex, valueToCheck)` assert the row does not contain the value
+- `checkValueExist(rowIndex, valueToCheck)` assert the row contains the value
+- `checkLinkingAuthorityByTag(tag)` assert the link button and the "Field <tag> has been linked" callout
+- `clickUnlinkButton()` click the link/unlink button
+- `checkDefaultContent()` assert 001, 005 and other default fields are empty
+- `checkEditableQuickMarcFormIsOpened()` assert the quick-marc editor pane exists
+- `verifyNoDuplicatedFieldsWithTag(tag)` assert exactly one field with the tag
+- `verifyNumOfFieldsWithTag(tag, numOfFields)` assert the number of fields with the tag
+- `openLinkingAuthorityByIndex(rowIndex)` click the View authority button in the row to open the linked authority
+- `checkSourceValue(firstName, lastName)` assert the Source value (user name) in the editor pane header
+- `checkAfterSaveAndKeepEditing()` assert the save callout and that the editor remains open
+- `getCreatedMarcBib(marcBibTitle, timeOutSeconds = 120)` poll until a MARC bib with the title exists and return it
+- `getCreatedMarcHoldings(marcBibId, holdingsNote, timeOutSeconds = 120)` poll until a MARC holdings with the note exists for the bib and return it
+- `verifyDropdownValueOfLDRIsValid(dropdownLabel, isValid = true)` assert the LDR dropdown valid/invalid state
+- `verifyBoxLabelsInLDRFieldInMarcAuthorityRecord()` assert the LDR box labels for a MARC authority record
+- `verifyBoxLabelsInLDRFieldInMarcHoldingRecord()` assert the LDR box labels for a MARC holdings record
+- `verifyBoxLabelsInLDRFieldInMarcBibRecord()` assert the LDR box labels for a MARC bib record
+- `verifyInitialLDRFieldsValuesInMarcHoldingRecord()` assert the initial LDR box values of a MARC holdings record
+- `verifyBoxValuesInLDRFieldInMarcAuthorityRecord(field0to4value, statusOption, typeOption, field7to16value, elvlOption, punctOption, field19to23value)` assert all LDR box/dropdown values of a MARC authority record
+- `fillInElvlBoxInLDRField(value)` fill the ELvl box in the LDR field
+- `verifyValueInElvlBoxInLDRField(boxValue)` assert the ELvl box value in the LDR field
+- `selectValidOptionsFor008FieldWhenUpdatingTypeDropdownInLDRField(selectedDropdownTypeOption)` select the 008 options valid for the chosen LDR Type option
+- `check008FieldBoxesAbsent(...boxesNames)` assert the named 008 boxes are absent
+- `verifyAllBoxesInARowAreDisabled(rowNumber, isDisabled = true, indicatorsShown = true, tagFieldDisabled = true)` assert all boxes in the row are disabled/enabled
+- `selectOptionsIn008FieldRelfDropdowns(...options)` select the options in the 008 Relf dropdowns in order
+- `checkOptionsSelectedIn008FieldRelfDropdowns(...options)` assert the selected options in the 008 Relf dropdowns in order
+- `checkDropdownMarkedAsInvalid(tag, dropdownLabel, isMarked = true)` assert the dropdown in the tag row is (not) marked invalid
+- `checkFieldContainsValueByIndex(rowIndex, value, tag)` assert the row (by index) has the tag and contains the value
+- `checkLinkedFieldContainsControlledValueByIndex(rowIndex, value, tag)` assert the linked row has the tag and the controlled value
+- `closeModalWithEscapeKey()` press Esc and assert the modal closes
+- `verifySlowInternetConnectionModal()` assert the slow internet connection modal and spinner
+- `discardChangesWithEscapeKey(index)` move the cursor to the tag box and press Esc in the row
+- `verifyValidationCallout(warningCount, failCount = 0)` assert the validation callout with warning/fail counts
+- `checkErrorMessageForFieldByTag(tagValue, errorMessage)` assert the error message in the tag row
+- `checkWarningMessageForFieldByTag(tagValue, warningMessage)` assert the warning message in the tag row
+- `checkDerivePaneheader()` assert the derive pane header text
+- `fillInTextBoxInField(tag, boxLabel, value, row = null)` fill a labelled text box in the tag (or row) field
+- `verifyTextBoxValueInField(tag, boxLabel, value, row = null)` assert a labelled text box value in the tag (or row) field
+- `verifyDropdownsShownInField(rowIndex, isShown = true)` assert dropdowns (selects) are shown/absent in the row
+- `checkSearchButtonShownIn010Field({ checkHoverText = false })` assert the search button in the 010 field (optionally its tooltip)
+- `checkAddButtonShownInField(tag, isShown = true)` assert the Add field button is shown/absent in the tag row
+- `clickSearchButtonIn010Field()` click the search button in the 010 field
+- `verifyFieldDropdownFocused(tag, dropdownLabel, isFocused = true, row = null)` assert the dropdown focus state in the tag/row
+- `verifyIndicatorBoxIsFocused(tag, indicatorIndex, row = null)` assert the indicator box is focused in the tag/row
+- `focusOnFieldsDropdown(tag, dropdownLabel, row = null)` focus the dropdown in the tag/row
+- `checkSomeDropdownsMarkedAsInvalid(tag, someInvalid = true)` assert some dropdowns in the tag row are (not) invalid
+- `checkUnlinkButtonShown(tag, isShown = true, rowIndex = null)` assert the Unlink button is shown/absent for the tag or row
+- `linkMarcRecordsViaApi({ bibId, authorityIds, bibFieldTags, authorityFieldTags, finalBibFieldContents, bibFieldIndexes = null })` link bib fields to authority records via API
+- `verifyValuesInLdrNonEditableBoxes({ positions0to4BoxValues, positions9to16BoxValues, positions20to23BoxValues })` assert the non-editable LDR boxes values (bib/authority)
+- `verifyValuesInLdrNonEditableBoxesHoldings({ positions0to4BoxValues, positions7to16BoxValues, positions19to23BoxValues })` assert the non-editable LDR boxes values (holdings)
+- `checkMarcBibHeader({ instanceTitle, status }, userName)` assert the MARC bib edit pane header (title, status, updated date within +-2 min, user)
+- `verifyBoxIsFocusedInLinkedField(tag, boxNumber)` assert the box (by number) is focused in the linked field
+- `focusOnBoxInLinkedField(tag, boxNumber)` focus the box (by number) in the linked field
+- `verifyFieldTextBoxFocused(tag, boxLabel, isFocused = true, row = null)` assert the labelled text box focus state in the tag/row
+- `verifyRowOrderByTags(expectedTagsOrder)` assert the rows appear in the given tag order
+- `toggleHoldingsLocationModal(isOpened = true)` open or close the holdings location modal
+- `verifyInstitutionFoundInHoldingsLocationModal(institutionName, isFound = true)` assert the institution is (not) among the modal options
+- `focusOnContentBox(rowIndex)` focus the content text area of the row
+- `checkMarcHoldingsEditHeader({ status = 'Current', user })` assert the MARC holdings edit pane header (status, date within +-2 min, user)
+- `verifyAuthorityIdForViewAuthorityIcon(tag, authorityId, rowIndex = null)` assert the View authority icon link points to the authority id
+- `verifyCursorPositionInBoxOfLinkedField(rowIndex, boxNumber, expectedPosition)` assert the cursor position in the linked field box
+- `setCursorPositionInBoxOfLinkedField(rowIndex, boxNumber, position)` set the cursor position in the linked field box
+- `verifyInlineValidationErrorLink(rowIndex, linkText)` assert the link text in the inline validation error of the row
+- `verifyOptimisticLockingBanner({ isShown = true })` assert the optimistic locking banner is shown/absent
+- `clickViewLatestVersionLink()` click the View latest version link in the optimistic locking banner
+- `verifyIndicatorBoxesAbsentInField(tag, row = null)` assert indicator boxes are absent in the tag/row field
+- `checkErrorMessageAndHelpLinkForField({ errorMessage, tag, helpLinkUrl, rowIndex })` assert the error message and its help link URL in the field
+- `verifyDropdownsPresent(tag, dropdownLabels, row = null)` assert the labelled dropdowns are present in the tag/row
+
+- checkCallout(callout)
+- close()
+- verifyTagField(rowIndex, tag, secondBox, thirdBox, subfieldS, subfieldI)

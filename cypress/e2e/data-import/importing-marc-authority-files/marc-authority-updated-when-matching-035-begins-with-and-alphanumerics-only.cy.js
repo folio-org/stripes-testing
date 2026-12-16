@@ -82,11 +82,13 @@ describe('Data Import', () => {
             const apId = apResponse.body.id;
             return NewMatchProfile.createMatchProfileWithIncomingAndExistingRecordsViaApi(
               matchProfile,
-            ).then((mpResponse) => NewJobProfile.createJobProfileWithLinkedMatchAndActionProfilesViaApi(
-              jobProfile.profileName,
-              mpResponse.body.id,
-              apId,
-            ));
+            ).then((mpResponse) =>
+              NewJobProfile.createJobProfileWithLinkedMatchAndActionProfilesViaApi(
+                jobProfile.profileName,
+                mpResponse.body.id,
+                apId,
+              ),
+            );
           });
 
         // Build both files from scratch - no need for a reusable binary template here, since
@@ -178,6 +180,7 @@ describe('Data Import', () => {
         // duplicated
         Logs.waitFileIsImported(editedUpdateFileName);
         Logs.checkJobStatus(editedUpdateFileName, JOB_STATUS_NAMES.COMPLETED);
+        Logs.waitJobLogDetailsReady(editedUpdateFileName);
         Logs.openFileDetails(editedUpdateFileName);
         [
           FileDetails.columnNameInResultList.srsMarc,

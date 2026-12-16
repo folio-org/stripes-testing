@@ -1,0 +1,27 @@
+# `cypress/support/fragments/inventory/item/inventoryItems.js`
+
+API-level helpers and UI actions for managing item records in Inventory, including CRUD via Okapi, status changes, and bound-with operations.
+Functions:
+- confirmMarkAsMissing()
+- cancelMarkAsMissing()
+- openActions()
+- clickNewRequestButton()
+- edit()
+- editItemViaApi(item, ignoreErrors)
+- markAsMissing()
+- markItemAsMissingByUserIdViaApi(userId)
+- updateItemStatusViaAPI(itemId, status)
+- markAsWithdrawn()
+- markAsInProcess(param)
+- markAsUnknown()
+- closeItem()
+- closeItemInHeader()
+- getItemViaApi(searchParams)
+- getItemByIdViaApi(itemId)
+- createItemViaApi(item)
+- deleteItemViaApi(itemId, ignoreErrors)
+- addItemToHoldingViaApi({ barcode, status, holdingsRecordId })
+- verifyNewRequestButtonIsAbsent()
+- getItemsInHoldingsViaApi(holdingsRecordId, { limit, sortBy })
+- updateItemsOwnershipViaApi(itemIds, newHoldingsId, newTenant)
+- boundItemWithHoldingViaApi(itemId, holdingsRecordId)

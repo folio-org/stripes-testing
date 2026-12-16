@@ -4,7 +4,7 @@ import {
   Selection,
   SelectionList,
   SelectionOption,
-  TextField,
+  TextArea,
   Button,
   Checkbox,
   List,
@@ -139,7 +139,7 @@ export default {
     cy.expect(packageAccessAccordion.has({ open: isOpen }));
   },
   byName(name = '*') {
-    cy.do(TextField({ id: 'eholdings-search' }).fillIn(name));
+    cy.do(TextArea({ id: 'eholdings-search' }).fillIn(name));
     cy.do(Button('Search').click());
     eHoldingsPackages.waitLoading();
   },
