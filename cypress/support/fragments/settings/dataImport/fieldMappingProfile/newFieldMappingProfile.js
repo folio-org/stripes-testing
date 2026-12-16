@@ -2406,43 +2406,73 @@ export default {
       });
   },
 
-  createHoldingsMappingProfileForUpdateViaApi: (profile) => {
+  // Updates ONLY the given Holdings fields: adminNote - administrative note ("Add these to
+  // existing"), statisticalCode - "<type>: <code> - <name>" combination ("Add these to
+  // existing"), holdingsType - the name of the holdings type
+  createHoldingsMappingProfileForUpdateViaApi: ({
+    name,
+    adminNote,
+    statisticalCode,
+    holdingsType,
+  }) => {
+    const extendExisting = (fieldName, path, subfields) => ({
+      name: fieldName,
+      enabled: true,
+      path,
+      value: '',
+      subfields: [{ order: 0, path, fields: subfields }],
+      repeatableFieldAction: 'EXTEND_EXISTING',
+    });
+    const mappingFields = [];
+
+    if (holdingsType) {
+      mappingFields.push({
+        name: 'holdingsTypeId',
+        enabled: true,
+        path: 'holdings.holdingsTypeId',
+        value: `"${holdingsType}"`,
+        subfields: [],
+      });
+    }
+    if (statisticalCode) {
+      mappingFields.push(
+        extendExisting('statisticalCodeIds', 'holdings.statisticalCodeIds[]', [
+          {
+            name: 'statisticalCodeId',
+            enabled: true,
+            path: 'holdings.statisticalCodeIds[]',
+            value: `"${statisticalCode}"`,
+          },
+        ]),
+      );
+    }
+    if (adminNote) {
+      mappingFields.push(
+        extendExisting('administrativeNotes', 'holdings.administrativeNotes[]', [
+          {
+            name: 'administrativeNote',
+            enabled: true,
+            path: 'holdings.administrativeNotes[]',
+            value: `"${adminNote}"`,
+          },
+        ]),
+      );
+    }
+
     return cy
       .okapiRequest({
         method: 'POST',
         path: 'data-import-profiles/mappingProfiles',
         body: {
           profile: {
-            name: profile.name,
+            name,
             incomingRecordType: 'MARC_BIBLIOGRAPHIC',
             existingRecordType: 'HOLDINGS',
             description: '',
             mappingDetails: {
               name: 'holdings',
               recordType: 'HOLDINGS',
-              mappingFields: [
-                {
-                  name: 'administrativeNotes',
-                  enabled: true,
-                  path: 'holdings.administrativeNotes[]',
-                  value: '',
-                  subfields: [
-                    {
-                      order: 0,
-                      path: 'holdings.administrativeNotes[]',
-                      fields: [
-                        {
-                          name: 'administrativeNote',
-                          enabled: true,
-                          path: 'holdings.administrativeNotes[]',
-                          value: `"${profile.adminNote}"`,
-                        },
-                      ],
-                    },
-                  ],
-                  repeatableFieldAction: 'EXTEND_EXISTING',
-                },
-              ],
+              mappingFields,
             },
           },
           addedRelations: [],

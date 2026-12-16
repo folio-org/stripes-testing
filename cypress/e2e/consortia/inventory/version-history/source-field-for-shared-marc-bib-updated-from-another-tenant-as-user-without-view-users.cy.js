@@ -3,7 +3,6 @@ import Permissions from '../../../../support/dictionary/permissions';
 import InventoryInstance from '../../../../support/fragments/inventory/inventoryInstance';
 import InventoryInstances from '../../../../support/fragments/inventory/inventoryInstances';
 import InventorySearchAndFilter from '../../../../support/fragments/inventory/inventorySearchAndFilter';
-import InventoryViewSource from '../../../../support/fragments/inventory/inventoryViewSource';
 import VersionHistorySection from '../../../../support/fragments/inventory/versionHistorySection';
 import QuickMarcEditor from '../../../../support/fragments/quickMarcEditor';
 import ConsortiumManager from '../../../../support/fragments/settings/consortium-manager/consortium-manager';
@@ -29,29 +28,21 @@ describe('MARC', () => {
           date: DateTools.getFormattedDateWithSlashes({ date: new Date() }),
         };
 
-        const verifySourceInFirstCard = () => {
-          // The updated date/time stamp, "Source" - the user who updated the record, "Current
-          // version" label and the bold "Changed" link with the changed field under it
-          VersionHistorySection.verifyVersionHistoryCard(
-            0,
-            testData.date,
-            testData.userB.firstName,
-            testData.userB.lastName,
-            false,
-            true,
-          );
-          VersionHistorySection.verifyChangedLinkIsBold(0);
-          VersionHistorySection.checkChangeByTag(tag245, VersionHistorySection.fieldActions.EDITED);
-        };
-
         const openSourceVersionHistory = () => {
           InventoryInstances.searchByTitle(testData.instanceId);
           InventoryInstances.selectInstanceById(testData.instanceId);
           InventoryInstance.waitLoading();
           InventoryInstance.waitInstanceRecordViewOpened();
-          InventoryInstance.viewSource();
-          InventoryViewSource.clickVersionHistoryButton();
-          VersionHistorySection.waitLoading();
+          VersionHistorySection.openFromInstanceDetailView();
+        };
+
+        const verifySourceInFirstCard = () => {
+          VersionHistorySection.verifySourceInFirstCard({
+            date: testData.date,
+            firstName: testData.userB.firstName,
+            lastName: testData.userB.lastName,
+            tag: tag245,
+          });
         };
 
         before('Create test data and users', () => {

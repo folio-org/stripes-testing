@@ -448,8 +448,9 @@ export default {
       });
   },
 
-  // Separate matches (not nested into each other), each with its action under "If matched":
-  // matchesWithActions - [{ matchProfileId, actionProfileId }, ...], in the order of the job
+  // Separate matches (not nested into each other), each with its action(s) under "If matched":
+  // matchesWithActions - [{ matchProfileId, actionProfileId }, ...] or
+  // [{ matchProfileId, actionProfileIds: [id1, id2, ...] }, ...], in the order of the job
   createJobProfileWithLinkedSeparateMatchAndActionProfilesViaApi: (
     profileName,
     matchesWithActions,
@@ -464,7 +465,7 @@ export default {
             dataType: ACCEPTED_DATA_TYPE_NAMES.MARC,
           },
           addedRelations: matchesWithActions.flatMap(
-            ({ matchProfileId, actionProfileId }, index) => [
+            ({ matchProfileId, actionProfileId, actionProfileIds = [actionProfileId] }, index) => [
               {
                 masterProfileId: null,
                 masterWrapperId: null,
@@ -474,16 +475,16 @@ export default {
                 detailProfileType: 'MATCH_PROFILE',
                 order: index,
               },
-              {
+              ...actionProfileIds.map((id, actionIndex) => ({
                 masterProfileId: matchProfileId,
                 masterWrapperId: null,
                 masterProfileType: 'MATCH_PROFILE',
-                detailProfileId: actionProfileId,
+                detailProfileId: id,
                 detailWrapperId: null,
                 detailProfileType: 'ACTION_PROFILE',
-                order: 0,
+                order: actionIndex,
                 reactTo: 'MATCH',
-              },
+              })),
             ],
           ),
           deletedRelations: [],

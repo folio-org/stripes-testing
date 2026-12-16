@@ -15,6 +15,8 @@ import {
   Spinner,
 } from '../../../../interactors';
 import UsersCard from '../users/usersCard';
+import InventoryInstance from './inventoryInstance';
+import InventoryViewSource from './inventoryViewSource';
 
 const rootSection = Pane({ title: 'Version history' });
 const paneHeader = rootSection.find(PaneHeader());
@@ -343,5 +345,21 @@ export default {
     changes.forEach((change) => {
       cy.expect(targetCard.find(ListItem({ text: change })).exists());
     });
+  },
+
+  // From the Instance detail view: Actions >> View source >> "Version history" icon
+  openFromInstanceDetailView() {
+    InventoryInstance.viewSource();
+    InventoryViewSource.clickVersionHistoryButton();
+    this.waitLoading();
+  },
+
+  // The first card of the updated record: date/time stamp, "Source" - the user who updated the
+  // record (even if the viewing user cannot view users), "Current version" label and the bold
+  // "Changed" link with the changed field under it
+  verifySourceInFirstCard({ date, firstName, lastName, tag, action = fieldActions.EDITED }) {
+    this.verifyVersionHistoryCard(0, date, firstName, lastName, false, true);
+    this.verifyChangedLinkIsBold(0);
+    this.checkChangeByTag(tag, action);
   },
 };
