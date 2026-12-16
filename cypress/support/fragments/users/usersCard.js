@@ -26,11 +26,13 @@ import {
   TextArea,
   TextField,
   Row,
+  matching,
 } from '../../../../interactors';
 import DateTools from '../../utils/dateTools';
 import MultiColumnListHelper from '../multiColumnList';
 import NewNote from '../notes/newNote';
 import { NO_VALUE, SORT_DIRECTIONS } from '../../constants';
+import { escapeRegex } from '../../utils/stringTools';
 
 const affiliationsAccordion = Accordion('Affiliations');
 const patronBlocksAccordion = Accordion('Patron blocks');
@@ -487,6 +489,11 @@ export default {
     cy.do(patronBlocksSection.find(MultiColumnListCell(including(text))).click());
   },
 
+  // The opened block form belongs to the block with this description
+  verifyPatronBlockFormDescription(description) {
+    cy.expect(TextArea({ name: 'desc' }).has({ value: description }));
+  },
+
   verifyBlockInfo() {
     cy.expect([
       Accordion('Block information'),
@@ -561,6 +568,49 @@ export default {
     );
   },
 
+  // Indexation starts from 1 for a row. Use when the order of the rows is not defined
+  verifyPatronBlockDescriptionOneOf(row, descriptions) {
+    cy.expect(
+      patronBlocksSection
+        .find(MultiColumnList({ id: 'patron-block-mcl' }))
+        .find(MultiColumnListRow({ index: row - 1 }))
+        .find(MultiColumnListCell({ columnIndex: 1 }))
+        .has({ content: matching(new RegExp(`^(${descriptions.map(escapeRegex).join('|')})$`)) }),
+    );
+  },
+
+  // A patron block that cannot be edited does not open the block form on click.
+  // The list of the blocks must still be shown, so the page was not replaced by something else
+  verifyPatronBlockFormAbsent() {
+    cy.expect([
+      patronBlocksSection.find(MultiColumnList({ id: 'patron-block-mcl' })).exists(),
+      TextArea({ id: 'patronBlockForm-desc' }).absent(),
+      Button({ id: 'patron-block-delete' }).absent(),
+    ]);
+  },
+
+  // Indexation starts from 1 for a row
+  verifyPatronBlockType(row, type) {
+    cy.expect(
+      patronBlocksSection
+        .find(MultiColumnList({ id: 'patron-block-mcl' }))
+        .find(MultiColumnListRow({ index: row - 1 }))
+        .find(MultiColumnListCell({ columnIndex: 0 }))
+        .has({ content: type }),
+    );
+  },
+
+  // Indexation starts from 1 for a row
+  verifyPatronBlockedActions(row, blockedActions) {
+    cy.expect(
+      patronBlocksSection
+        .find(MultiColumnList({ id: 'patron-block-mcl' }))
+        .find(MultiColumnListRow({ index: row - 1 }))
+        .find(MultiColumnListCell({ columnIndex: 2 }))
+        .has({ content: blockedActions }),
+    );
+  },
+
   submitNewBlockPageOpen() {
     cy.expect([
       TextArea({ id: 'patronBlockForm-desc' }).exists(),
@@ -588,6 +638,23 @@ export default {
     cy.do([
       Button({ id: 'patron-block-delete' }).click(),
       Button({ id: 'clickable-patron-block-confirmation-modal-confirm' }).click(),
+    ]);
+  },
+
+  // The banner text depends on the number of blocks: 'Patron has block in place.' / 'Patron has blocks in place.'
+  verifyPatronHasBlocksBanner(blocksCount = 1) {
+    cy.expect(
+      rootSection
+        .find(HTML(`Patron has ${blocksCount === 1 ? 'block' : 'blocks'} in place.`))
+        .exists(),
+    );
+  },
+
+  // Neither the singular nor the plural banner is shown when the patron has no blocks
+  verifyPatronHasNoBlocksBanner() {
+    cy.expect([
+      rootSection.find(HTML('Patron has block in place.')).absent(),
+      rootSection.find(HTML('Patron has blocks in place.')).absent(),
     ]);
   },
 
