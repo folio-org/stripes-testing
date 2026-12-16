@@ -244,7 +244,8 @@ describe('Inventory', () => {
             );
             cy.wait('@getInstances').its('response.statusCode').should('eq', 200);
             InventorySearchAndFilter.verifyResultListExists();
-            InventoryInstances.checkAllFoundInstancesHaveHoldings();
+            // the result list is tenant-wide: check only this test's instances, other specs change theirs
+            InventoryInstances.checkAllFoundInstancesHaveHoldings(true, instancePrefix);
 
             InventorySearchAndFilter.selectSearchOption(searchOptions.normalized);
             InventorySearchAndFilter.verifyDefaultSearchOptionSelected(searchOptions.normalized);

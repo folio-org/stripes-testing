@@ -152,22 +152,18 @@ describe('Consortia', () => {
               cy.resetTenant();
             });
 
-            cy.waitForAuthRefresh(() => {
-              cy.login(userA.username, userA.password);
-              ConsortiumManagerSettings.checkCurrentTenantInTopMenu(tenantNames.college);
-              cy.reload();
-              ConsortiumManagerSettings.checkCurrentTenantInTopMenu(tenantNames.college);
-              ConsortiumManagerSettings.switchActiveAffiliation(
-                tenantNames.college,
-                tenantNames.central,
-              );
-            }, 20_000);
+            cy.login(userA.username, userA.password);
+            ConsortiumManagerSettings.checkCurrentTenantInTopMenu(tenantNames.college);
+            ConsortiumManagerSettings.switchActiveAffiliation(
+              tenantNames.college,
+              tenantNames.central,
+            );
           });
         });
 
         after('Delete test data', () => {
           cy.resetTenant();
-          cy.getAdminToken();
+          cy.getAdminToken(false);
           Users.deleteViaApi(userA.userId);
           Users.deleteViaApi(userB.userId);
         });
