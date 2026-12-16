@@ -137,6 +137,7 @@ Functions:
 - verifyNotesCounter(expectedCount)
 - verifyOpenedFeeFines(count, totalAmount)
 - verifyPatronHasBlocksBanner(blocksCount)
+- verifyPatronHasNoBlocksBanner()
 - verifyPatronBlockDescription(row, description)
 - verifyPatronBlockDescriptionOneOf(row, descriptions)
 - verifyPatronBlockFormAbsent()

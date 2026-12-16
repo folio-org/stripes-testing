@@ -675,6 +675,14 @@ export default {
     );
   },
 
+  // Neither the singular nor the plural banner is shown when the patron has no blocks
+  verifyPatronHasNoBlocksBanner() {
+    cy.expect([
+      rootSection.find(HTML('Patron has block in place.')).absent(),
+      rootSection.find(HTML('Patron has blocks in place.')).absent(),
+    ]);
+  },
+
   submitThatUserHasPatrons() {
     cy.expect(
       TextField({ id: 'patron-block-place' }).has({ value: 'Patron has block(s) in place' }),
