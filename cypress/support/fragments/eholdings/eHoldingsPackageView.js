@@ -304,14 +304,6 @@ export default {
     cy.expect(customAlternateNamesKeyValue.has({ value: including(alternateName) }));
   },
 
-  verifyPackageAccess(access) {
-    cy.expect(packageAccessKeyValue.has({ value: access }));
-  },
-
-  verifyCustomDescription(description) {
-    cy.expect(customDescriptionKeyValue.has({ value: including(description) }));
-  },
-
   verifyPackageUrlLink(url) {
     cy.expect(packageUrlKeyValue.find(Link({ href: url })).exists());
   },
@@ -734,7 +726,7 @@ export default {
   // Works in both view and edit modes (same markup). The link has to open in a new tab
   // (target="_blank") and show the external link icon. Cypress can't switch browser tabs and a real
   // click would navigate away from the app in the test tab, so the link is not clicked.
-  verifyPackageUrlLink(url) {
+  verifyPackageUrlExternalLink(url) {
     cy.expect(packageUrlKeyValue.exists());
     cy.contains('[class^="kvLabel"]', 'Package URL')
       .parent()

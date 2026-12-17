@@ -175,7 +175,7 @@ describe('eHoldings', () => {
         EHoldingsPackageView.verifyProxy(testData.ezProxyName);
         EHoldingsPackageView.verifyAccessStatusType(testData.trialAccessType);
         EHoldingsPackageView.verifyPackageDisplayName(testData.displayName);
-        EHoldingsPackageView.verifyPackageUrlLink(testData.packageUrl);
+        EHoldingsPackageView.verifyPackageUrlExternalLink(testData.packageUrl);
         EHoldingsPackageView.verifyCustomAlternateNamesOnSeparateLines([
           testData.alternateName1,
           testData.alternateName2,
@@ -188,7 +188,7 @@ describe('eHoldings', () => {
 
         // Steps 2-3: Package URL link. It is not clicked: it opens in a new tab, which Cypress can't switch to
         // (and can't close), so its target, rel and external link icon are verified instead
-        EHoldingsPackageView.verifyPackageUrlLink(testData.packageUrl);
+        EHoldingsPackageView.verifyPackageUrlExternalLink(testData.packageUrl);
 
         // Step 4: Actions -> Edit. The edit form shows the values from the precondition
         EHoldingsPackageView.edit();
@@ -236,7 +236,7 @@ describe('eHoldings', () => {
         EHoldingsPackageView.verifyProxyNoValue();
         EHoldingsPackageView.verifyAccessStatusType(testData.paidAccessType);
         EHoldingsPackageView.verifyPackageDisplayName(testData.updatedDisplayName);
-        EHoldingsPackageView.verifyPackageUrlLink(testData.updatedPackageUrl);
+        EHoldingsPackageView.verifyPackageUrlExternalLink(testData.updatedPackageUrl);
         // the order of alternate names is decided by the backend
         EHoldingsPackageView.verifyCustomAlternateNamesOnSeparateLines(
           [testData.updatedAlternateName1, testData.alternateName2],

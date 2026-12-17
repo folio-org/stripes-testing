@@ -9,7 +9,6 @@ import {
   including,
   Select,
   Pane,
-  Section,
   RichEditor,
   Label,
 } from '../../../../interactors';

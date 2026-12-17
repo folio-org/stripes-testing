@@ -176,10 +176,10 @@ describe('eHoldings', () => {
           testData.alternateName2,
         ]);
         EHoldingsPackageView.verifyCustomDescription(testData.description);
-        cy.then(() => EHoldingsPackageView.verifyPackageUrlLink(packageUrl));
+        cy.then(() => EHoldingsPackageView.verifyPackageUrlExternalLink(packageUrl));
 
         // Step 3: Package URL link (view mode) - attributes only, see Step 2
-        cy.then(() => EHoldingsPackageView.verifyPackageUrlLink(packageUrl));
+        cy.then(() => EHoldingsPackageView.verifyPackageUrlExternalLink(packageUrl));
 
         // Step 4: Actions -> Edit
         EHoldingsPackageView.edit();
@@ -196,10 +196,10 @@ describe('eHoldings', () => {
           alternateNames: [testData.alternateName1, testData.alternateName2],
           description: testData.description,
         });
-        cy.then(() => EHoldingsPackageView.verifyPackageUrlLink(packageUrl));
+        cy.then(() => EHoldingsPackageView.verifyPackageUrlExternalLink(packageUrl));
 
         // Step 6: Package URL link (edit mode) - attributes only, see Step 2
-        cy.then(() => EHoldingsPackageView.verifyPackageUrlLink(packageUrl));
+        cy.then(() => EHoldingsPackageView.verifyPackageUrlExternalLink(packageUrl));
 
         // Step 7: info icon of "Package display name".
         // The icon is a click-toggled popover (not a hover tooltip) in the app
@@ -236,7 +236,7 @@ describe('eHoldings', () => {
             `${originalTokenValue()}${testData.tokenSuffix}`,
           );
           // Package URL is updated on BE side: the value added to the provider token is appended to it
-          EHoldingsPackageView.verifyPackageUrlLink(`${packageUrl}${testData.tokenSuffix}`);
+          EHoldingsPackageView.verifyPackageUrlExternalLink(`${packageUrl}${testData.tokenSuffix}`);
           EHoldingsPackageView.verifyPackageInformation(packageInformation);
         });
 
