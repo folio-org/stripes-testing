@@ -3,7 +3,7 @@
 
 /**
  * fix-param-mismatches.js
- * 
+ *
  * USED FOR FRAGMENT_REGISTRY MAINTENANCE ONLY (./doc/fragments) — NOT PART OF NORMAL TESTING!!!
  *
  * Applies targeted signature fixes to detail files based on the audit JSON.
@@ -19,15 +19,15 @@
  *   name-private   — source uses _param convention → keep detail
  */
 
-const fs   = require('fs');
+const fs = require('fs');
 const path = require('path');
 
-const ROOT         = path.join(__dirname, '..', '..');
+const ROOT = path.join(__dirname, '..', '..');
 const RESULTS_PATH = path.join(ROOT, 'doc', 'fragments', 'audit-results.json');
 
 const DRY_RUN = !process.argv.includes('--apply');
 if (DRY_RUN) console.log('DRY RUN — pass --apply to write\n');
-else         console.log('APPLY MODE\n');
+else console.log('APPLY MODE\n');
 
 // ── Methods to skip (detail is correct, source is wrong or limited) ───────────
 const SKIP = new Set([
@@ -37,20 +37,20 @@ const SKIP = new Set([
   'createInstanceNoteTypeViaApi',
   'createModesOfIssuanceViaApi',
   'getDefaultCheckInConfig',
-  'createViaApi',           // statisticalCodes — body=getDefaultStatisticalCode()
-  'getDefaultNewOwner',     // {id=uuid(), name, desc}={}
+  'createViaApi', // statisticalCodes — body=getDefaultStatisticalCode()
+  'getDefaultNewOwner', // {id=uuid(), name, desc}={}
   // Source typos (detail spelling is correct):
-  'verifyModalView',        // source: lsLastPiece (typo)
-  'verifySelectItemModal',  // source: _instanceTitle (private convention)
-  'createBatchGroupCredentialsViaApi',   // source: credintials
-  'updateBatchGroupCredentialsViaApi',   // source: credintials
-  'verifyPasswordDisplayed',  // source: interfceCredentials
-  'fillInfoSectionFields',    // source: descripription
+  'verifyModalView', // source: lsLastPiece (typo)
+  'verifySelectItemModal', // source: _instanceTitle (private convention)
+  'createBatchGroupCredentialsViaApi', // source: credintials
+  'updateBatchGroupCredentialsViaApi', // source: credintials
+  'verifyPasswordDisplayed', // source: interfceCredentials
+  'fillInfoSectionFields', // source: descripription
 ]);
 
 // ── Load audit results ──────────────────────────────────────────────────────
-const data    = JSON.parse(fs.readFileSync(RESULTS_PATH, 'utf8'));
-const byFile  = new Map();
+const data = JSON.parse(fs.readFileSync(RESULTS_PATH, 'utf8'));
+const byFile = new Map();
 
 for (const r of data.results) {
   for (const p of r.issues.paramMismatches) {
@@ -83,20 +83,30 @@ function replaceSig(text, name, newSig) {
 
     // Verify it's not part of a longer identifier (preceding char must be non-word)
     const before = idx > 0 ? text[idx - 1] : ' ';
-    if (/\w/.test(before)) { pos = idx + 1; continue; }
+    if (/\w/.test(before)) {
+      pos = idx + 1;
+      continue;
+    }
 
     // Find matching close paren
-    let depth = 0, i = idx + name.length;
+    let depth = 0,
+      i = idx + name.length;
     let closeIdx = -1;
     while (i < text.length) {
       if (text[i] === '(') depth++;
       else if (text[i] === ')') {
         depth--;
-        if (depth === 0) { closeIdx = i; break; }
+        if (depth === 0) {
+          closeIdx = i;
+          break;
+        }
       }
       i++;
     }
-    if (closeIdx === -1) { pos = idx + 1; continue; }
+    if (closeIdx === -1) {
+      pos = idx + 1;
+      continue;
+    }
 
     // Replace name(old) with newSig
     text = text.slice(0, idx) + newSig + text.slice(closeIdx + 1);
@@ -108,7 +118,8 @@ function replaceSig(text, name, newSig) {
 }
 
 // ── Process each file ────────────────────────────────────────────────────────
-let totalFixed = 0, totalSkipped = 0;
+let totalFixed = 0,
+  totalSkipped = 0;
 const log = [];
 
 for (const [detailFile, fixes] of byFile) {
@@ -118,15 +129,19 @@ for (const [detailFile, fixes] of byFile) {
     continue;
   }
 
-  let text    = fs.readFileSync(detailPath, 'utf8');
+  let text = fs.readFileSync(detailPath, 'utf8');
   let changed = false;
-  const applied = [], skipped = [];
+  const applied = [],
+    skipped = [];
 
   for (const p of fixes) {
     // Extract just the params from sourceSig: "name(params)" → "params"
     const srcParamStart = p.sourceSig.indexOf('(');
-    const srcParamEnd   = p.sourceSig.lastIndexOf(')');
-    if (srcParamStart === -1) { skipped.push(p.name + ' (no parens in sourceSig)'); continue; }
+    const srcParamEnd = p.sourceSig.lastIndexOf(')');
+    if (srcParamStart === -1) {
+      skipped.push(p.name + ' (no parens in sourceSig)');
+      continue;
+    }
     const srcParams = p.sourceSig.slice(srcParamStart + 1, srcParamEnd);
 
     // New signature = name(srcParams)
@@ -134,7 +149,7 @@ for (const [detailFile, fixes] of byFile) {
 
     const updated = replaceSig(text, p.name, newSig);
     if (updated !== null) {
-      text    = updated;
+      text = updated;
       changed = true;
       applied.push({ name: p.name, from: p.detailSig, to: newSig });
       totalFixed++;
@@ -153,7 +168,9 @@ for (const [detailFile, fixes] of byFile) {
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────
-console.log(`${DRY_RUN ? '[DRY RUN] Would fix' : 'Fixed'} ${totalFixed} signatures across ${log.filter(l=>l.applied.length).length} files. ${totalSkipped} not found.\n`);
+console.log(
+  `${DRY_RUN ? '[DRY RUN] Would fix' : 'Fixed'} ${totalFixed} signatures across ${log.filter((l) => l.applied.length).length} files. ${totalSkipped} not found.\n`,
+);
 
 for (const entry of log) {
   if (entry.applied.length === 0 && entry.skipped.length === 0) continue;

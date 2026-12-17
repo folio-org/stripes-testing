@@ -931,4 +931,19 @@ export default {
     resource: 'UI-Circulation Settings Other-Settings',
     action: CAPABILITY_ACTIONS.MANAGE,
   },
+  uiEholdingsPackageTitleSelectUnselectExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Eholdings Package-Title Select-Unselect',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiEholdingsAppView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Eholdings App',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiEholdingsRecordsEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Eholdings Records',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
 };
