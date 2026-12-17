@@ -152,13 +152,19 @@ describe('Receiving', () => {
       });
   };
 
-  const sendClaimForPiece = () => {
+  // The claim is sent first and then the piece is marked late, so that the claim can be sent again
+  const sendClaimAndMarkPieceLate = () => {
     return Receiving.getPiecesViaApi(testData.orderLine.id).then(([piece]) => {
       return Pieces.updateOrderPiecesStatusesBatchViaApi({
         pieceIds: [piece.id],
         receivingStatus: RECEIVING_PIECE_STATUSES.CLAIM_SENT,
         claimingInterval: 5,
-      });
+      }).then(() =>
+        Pieces.updateOrderPiecesStatusesBatchViaApi({
+          pieceIds: [piece.id],
+          receivingStatus: RECEIVING_PIECE_STATUSES.LATE,
+        }),
+      );
     });
   };
 
@@ -187,7 +193,7 @@ describe('Receiving', () => {
       .then(fetchReferenceData)
       .then(createOrderWithOrderLine)
       .then(openOrder)
-      .then(sendClaimForPiece)
+      .then(sendClaimAndMarkPieceLate)
       .then(createUserAndLogin);
   });
 
@@ -220,7 +226,7 @@ describe('Receiving', () => {
       Receiving.selectFromResultsList(testData.orderLine.titleOrPackage);
       ReceivingDetails.checkTitlePaneIsDisplayed(testData.orderLine.titleOrPackage);
       ReceivingDetails.verifyExpectedRecordsCount(1);
-      ReceivingDetails.checkExpectedTableContent([{ status: RECEIVING_PIECE_STATUSES.CLAIM_SENT }]);
+      ReceivingDetails.checkExpectedTableContent([{ status: RECEIVING_PIECE_STATUSES.LATE }]);
 
       // Step 3: Open the piece, create new holdings for a different location
       ReceivingDetails.openEditPieceModal();
@@ -287,6 +293,19 @@ describe('Receiving', () => {
           date: statusLogDate,
           interval: '1',
           updatedBy: getUserName(testData.user),
+        },
+        // The form saves the new interval before the claim is sent
+        {
+          status: RECEIVING_PIECE_STATUSES.LATE,
+          date: statusLogDate,
+          interval: '1',
+          updatedBy: getUserName(testData.user),
+        },
+        {
+          status: RECEIVING_PIECE_STATUSES.LATE,
+          date: statusLogDate,
+          interval: '5',
+          updatedBy: getUserName(testData.adminUser),
         },
         {
           status: RECEIVING_PIECE_STATUSES.CLAIM_SENT,
