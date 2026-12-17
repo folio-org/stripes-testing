@@ -33,8 +33,14 @@ try {
 
 console.log(`# ${path.basename(file)} sheets: ${wb.SheetNames.join(' | ')}`);
 for (const name of wb.SheetNames) {
-  const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', blankrows: false });
-  console.log(`\n== sheet: ${name} (${rows.length} rows${rows.length > maxRows ? `, showing ${maxRows}` : ''})`);
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], {
+    header: 1,
+    defval: '',
+    blankrows: false,
+  });
+  console.log(
+    `\n== sheet: ${name} (${rows.length} rows${rows.length > maxRows ? `, showing ${maxRows}` : ''})`,
+  );
   rows.slice(0, maxRows).forEach((r) => {
     const line = r
       .map((c) => String(c).replace(/\s+/g, ' ').trim())

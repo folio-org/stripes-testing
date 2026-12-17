@@ -3,7 +3,7 @@
 
 /**
  * Fragment Registry Audit v2
- * 
+ *
  * USED FOR FRAGMENT_REGISTRY MAINTENANCE ONLY (./doc/fragments) — NOT PART OF NORMAL TESTING!!!
  *
  * Improvements over v1:
@@ -17,21 +17,54 @@
  *      likely-private    — module-scope, not on the export at all
  */
 
-const fs   = require('fs');
+const fs = require('fs');
 const path = require('path');
 
-const ROOT          = path.join(__dirname, '..', '..');
+const ROOT = path.join(__dirname, '..', '..');
 const REGISTRY_PATH = path.join(ROOT, 'doc', 'fragments', 'FRAGMENT_REGISTRY.md');
-const DETAILS_DIR   = path.join(ROOT, 'doc', 'fragments', 'details');
+const DETAILS_DIR = path.join(ROOT, 'doc', 'fragments', 'details');
 const FRAGMENTS_DIR = path.join(ROOT, 'cypress', 'support', 'fragments');
-const E2E_DIR       = path.join(ROOT, 'cypress', 'e2e');
+const E2E_DIR = path.join(ROOT, 'cypress', 'e2e');
 
 const SKIP_NAMES = new Set([
-  'if','for','while','switch','catch','try','do','with','function','class',
-  'return','throw','new','delete','typeof','instanceof','void','in','of',
-  'case','break','continue','constructor','get','set','then','catch',
-  'finally','describe','it','before','after','beforeEach','afterEach',
-  'context','cy','expect','assert',
+  'if',
+  'for',
+  'while',
+  'switch',
+  'catch',
+  'try',
+  'do',
+  'with',
+  'function',
+  'class',
+  'return',
+  'throw',
+  'new',
+  'delete',
+  'typeof',
+  'instanceof',
+  'void',
+  'in',
+  'of',
+  'case',
+  'break',
+  'continue',
+  'constructor',
+  'get',
+  'set',
+  'then',
+  'catch',
+  'finally',
+  'describe',
+  'it',
+  'before',
+  'after',
+  'beforeEach',
+  'afterEach',
+  'context',
+  'cy',
+  'expect',
+  'assert',
 ]);
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -79,11 +112,16 @@ function normalizeParam(p) {
 function parseParams(str) {
   if (!str || !str.trim()) return [];
   const result = [];
-  let depth = 0, current = '';
+  let depth = 0,
+    current = '';
   for (const ch of str + ',') {
-    if ('({['.includes(ch)) { depth++; current += ch; }
-    else if (')}]'.includes(ch)) { depth--; current += ch; }
-    else if (ch === ',' && depth === 0) {
+    if ('({['.includes(ch)) {
+      depth++;
+      current += ch;
+    } else if (')}]'.includes(ch)) {
+      depth--;
+      current += ch;
+    } else if (ch === ',' && depth === 0) {
       const p = normalizeParam(current.trim());
       if (p) result.push(p);
       current = '';
@@ -110,49 +148,97 @@ function stripCommentsAndStrings(text) {
   const len = text.length;
 
   while (i < len) {
-    const ch  = text[i];
+    const ch = text[i];
     const ch2 = text[i + 1];
 
     // Block comment /* ... */
     if (ch === '/' && ch2 === '*') {
       i += 2;
       while (i < len) {
-        if (text[i] === '\n') { result += '\n'; i++; }
-        else if (text[i] === '*' && text[i + 1] === '/') { i += 2; break; }
-        else { result += ' '; i++; }
+        if (text[i] === '\n') {
+          result += '\n';
+          i++;
+        } else if (text[i] === '*' && text[i + 1] === '/') {
+          i += 2;
+          break;
+        } else {
+          result += ' ';
+          i++;
+        }
       }
       continue;
     }
 
     // Line comment // ...
     if (ch === '/' && ch2 === '/') {
-      while (i < len && text[i] !== '\n') { result += ' '; i++; }
+      while (i < len && text[i] !== '\n') {
+        result += ' ';
+        i++;
+      }
       continue;
     }
 
     // Single / double quoted strings
     if (ch === '"' || ch === "'") {
-      result += ' '; i++;
+      result += ' ';
+      i++;
       while (i < len) {
-        if (text[i] === '\n') { result += '\n'; i++; break; }
-        if (text[i] === '\\') { result += '  '; i += 2; continue; }
-        if (text[i] === ch)   { result += ' '; i++; break; }
-        result += ' '; i++;
+        if (text[i] === '\n') {
+          result += '\n';
+          i++;
+          break;
+        }
+        if (text[i] === '\\') {
+          result += '  ';
+          i += 2;
+          continue;
+        }
+        if (text[i] === ch) {
+          result += ' ';
+          i++;
+          break;
+        }
+        result += ' ';
+        i++;
       }
       continue;
     }
 
     // Template literals (simplified — doesn't recurse into ${})
     if (ch === '`') {
-      result += ' '; i++;
+      result += ' ';
+      i++;
       let depth = 0;
       while (i < len) {
-        if (text[i] === '\\')                       { result += '  '; i += 2; continue; }
-        if (text[i] === '$' && text[i+1] === '{')   { depth++; result += '  '; i += 2; continue; }
-        if (depth > 0 && text[i] === '}')           { depth--; result += ' '; i++; continue; }
-        if (depth === 0 && text[i] === '`')         { result += ' '; i++; break; }
-        if (text[i] === '\n')                        { result += '\n'; i++; }
-        else                                         { result += ' '; i++; }
+        if (text[i] === '\\') {
+          result += '  ';
+          i += 2;
+          continue;
+        }
+        if (text[i] === '$' && text[i + 1] === '{') {
+          depth++;
+          result += '  ';
+          i += 2;
+          continue;
+        }
+        if (depth > 0 && text[i] === '}') {
+          depth--;
+          result += ' ';
+          i++;
+          continue;
+        }
+        if (depth === 0 && text[i] === '`') {
+          result += ' ';
+          i++;
+          break;
+        }
+        if (text[i] === '\n') {
+          result += '\n';
+          i++;
+        } else {
+          result += ' ';
+          i++;
+        }
       }
       continue;
     }
@@ -231,9 +317,9 @@ function tryExtractMethodLine(trimmed, context) {
 
 function extractExportedMethods(rawText) {
   const stripped = stripCommentsAndStrings(rawText);
-  const lines    = stripped.split('\n');
+  const lines = stripped.split('\n');
 
-  const exported    = new Map();
+  const exported = new Map();
   const moduleScope = new Map();
 
   // ── Pass 1: Named exports at module scope (always public) ────────
@@ -244,28 +330,48 @@ function extractExportedMethods(rawText) {
     // export [async] function[*] name(params)
     let m = line.match(/^export\s+(?:async\s+)?function\s*\*?\s*(\w+)\s*\(([^)]*)\)/);
     if (m && !SKIP_NAMES.has(m[1])) {
-      exported.set(m[1], { name: m[1], params: parseParams(m[2] || ''), raw: line.trim(), source: 'named-export' });
+      exported.set(m[1], {
+        name: m[1],
+        params: parseParams(m[2] || ''),
+        raw: line.trim(),
+        source: 'named-export',
+      });
       continue;
     }
 
     // export const name = [async] (params) =>
     m = line.match(/^export\s+const\s+(\w+)\s*=\s*(?:async\s+)?\(([^)]*)\)\s*=>/);
     if (m && !SKIP_NAMES.has(m[1])) {
-      exported.set(m[1], { name: m[1], params: parseParams(m[2] || ''), raw: line.trim(), source: 'named-export' });
+      exported.set(m[1], {
+        name: m[1],
+        params: parseParams(m[2] || ''),
+        raw: line.trim(),
+        source: 'named-export',
+      });
       continue;
     }
 
     // export const name = [async] function*(params)
     m = line.match(/^export\s+const\s+(\w+)\s*=\s*(?:async\s+)?function\s*\*?\s*\(([^)]*)\)/);
     if (m && !SKIP_NAMES.has(m[1])) {
-      exported.set(m[1], { name: m[1], params: parseParams(m[2] || ''), raw: line.trim(), source: 'named-export' });
+      exported.set(m[1], {
+        name: m[1],
+        params: parseParams(m[2] || ''),
+        raw: line.trim(),
+        source: 'named-export',
+      });
       continue;
     }
 
     // export const name = [async] param =>
     m = line.match(/^export\s+const\s+(\w+)\s*=\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/);
     if (m && !SKIP_NAMES.has(m[1]) && !SKIP_NAMES.has(m[2])) {
-      exported.set(m[1], { name: m[1], params: [normalizeParam(m[2])], raw: line.trim(), source: 'named-export' });
+      exported.set(m[1], {
+        name: m[1],
+        params: [normalizeParam(m[2])],
+        raw: line.trim(),
+        source: 'named-export',
+      });
       continue;
     }
   }
@@ -282,8 +388,10 @@ function extractExportedMethods(rawText) {
       exportDefaultLine = i;
       break;
     }
-    if (/^export\s+default\s+(?:Object\.(freeze|assign)\s*\(?\s*)?\{/.test(t) ||
-        /^export\s+default\s*\{/.test(t)) {
+    if (
+      /^export\s+default\s+(?:Object\.(freeze|assign)\s*\(?\s*)?\{/.test(t) ||
+      /^export\s+default\s*\{/.test(t)
+    ) {
       exportDefaultType = 'object';
       exportDefaultLine = i;
       break;
@@ -323,7 +431,8 @@ function extractExportedMethods(rawText) {
           exported.set(sig.name, {
             ...sig,
             raw: trimmed,
-            source: exportDefaultType === 'class' ? 'export-default-class' : 'export-default-object',
+            source:
+              exportDefaultType === 'class' ? 'export-default-class' : 'export-default-object',
           });
         }
       }
@@ -338,7 +447,7 @@ function extractExportedMethods(rawText) {
     const line = lines[i];
 
     // Must start at column 0 and must NOT start with 'export'
-    if (/^\s/.test(line)) continue;    // indented → inside something
+    if (/^\s/.test(line)) continue; // indented → inside something
     if (/^export/.test(line)) continue; // already handled
     if (/^import/.test(line)) continue;
     if (/^\/[/*]/.test(line)) continue;
@@ -392,7 +501,7 @@ function parseSigToken(sig) {
   }
   // Strip trailing description after em/en dash or plain space description
   sig = sig.split(/\s+[—–]\s+/)[0].trim();
-  const parenOpen  = sig.indexOf('(');
+  const parenOpen = sig.indexOf('(');
   const parenClose = sig.lastIndexOf(')');
   if (parenOpen > -1 && parenClose >= parenOpen) {
     const name = sig.slice(0, parenOpen).trim();
@@ -406,7 +515,7 @@ function parseSigToken(sig) {
 
 function parseDetailFunctions(text) {
   const lines = text.split('\n');
-  const fns   = [];
+  const fns = [];
 
   for (const line of lines) {
     const t = line.trim();
@@ -442,7 +551,7 @@ function parseDetailFunctions(text) {
       // Strip everything up to and including the first "Functions...:"
       const rest = t.replace(/^.*?\bFunctions\b[^:]*:\s*/, '');
       // Only capture backtick tokens that contain '(' — those are method signatures
-      const re   = /`([^`]*\([^`]*)`/g;
+      const re = /`([^`]*\([^`]*)`/g;
       let m;
       while ((m = re.exec(rest)) !== null) {
         const entry = parseSigToken(m[1]);
@@ -456,8 +565,10 @@ function parseDetailFunctions(text) {
 
 function classifyDetailFile(text) {
   const header = text.split('\n').slice(0, 6).join('\n').toLowerCase();
-  if (/barrel|re-export|re-exports|contains no (interactive )?functions/.test(header)) return 'barrel';
-  if (/exports.*constant|string constant|constants module|static.*data|no.*function/.test(header)) return 'constants';
+  if (/barrel|re-export|re-exports|contains no (interactive )?functions/.test(header))
+    return 'barrel';
+  if (/exports.*constant|string constant|constants module|static.*data|no.*function/.test(header))
+    return 'constants';
   return 'normal';
 }
 
@@ -469,7 +580,7 @@ function classifyDetailFile(text) {
 
 function buildTestUsageIndex(e2eDir) {
   console.log('Building test-usage index from cypress/e2e/ …');
-  const testFiles = findFiles(e2eDir, n => n.endsWith('.cy.js'));
+  const testFiles = findFiles(e2eDir, (n) => n.endsWith('.cy.js'));
   console.log(`  Found ${testFiles.length} test files`);
 
   const usageCount = new Map();
@@ -525,7 +636,7 @@ function compareParams(detailParams, sourceParams) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const registryText = fs.readFileSync(REGISTRY_PATH, 'utf8');
-const detailFiles  = parseRegistry(registryText);
+const detailFiles = parseRegistry(registryText);
 console.log(`Found ${detailFiles.length} registry entries`);
 
 // Build test-usage index once
@@ -534,16 +645,20 @@ const usageIndex = buildTestUsageIndex(E2E_DIR);
 // Counters for summary
 const classCounts = {
   confirmedPublic: 0,
-  unconfirmed:     0,
-  likelyPrivate:   0,
-  extraInDetail:   0,
-  paramMismatch:   0,
+  unconfirmed: 0,
+  likelyPrivate: 0,
+  extraInDetail: 0,
+  paramMismatch: 0,
 };
 
 const counts = {
   total: detailFiles.length,
-  ok: 0, issues: 0, noFunctionsSection: 0, skipped: 0,
-  missingSource: 0, missingDetail: 0,
+  ok: 0,
+  issues: 0,
+  noFunctionsSection: 0,
+  skipped: 0,
+  missingSource: 0,
+  missingDetail: 0,
 };
 
 const results = [];
@@ -569,33 +684,45 @@ for (const detailFileName of detailFiles) {
   };
 
   if (!fs.existsSync(detailPath)) {
-    result.status = 'missing-detail'; counts.missingDetail++; results.push(result); continue;
+    result.status = 'missing-detail';
+    counts.missingDetail++;
+    results.push(result);
+    continue;
   }
 
   const detailText = fs.readFileSync(detailPath, 'utf8');
   result.kind = classifyDetailFile(detailText);
 
   if (!fs.existsSync(sourcePath)) {
-    result.status = 'missing-source'; counts.missingSource++; results.push(result); continue;
+    result.status = 'missing-source';
+    counts.missingSource++;
+    results.push(result);
+    continue;
   }
 
   if (result.kind !== 'normal') {
-    result.status = 'skipped'; counts.skipped++; results.push(result); continue;
+    result.status = 'skipped';
+    counts.skipped++;
+    results.push(result);
+    continue;
   }
 
   const detailFns = parseDetailFunctions(detailText);
   result.detailFnCount = detailFns.length;
 
   if (detailFns.length === 0 && !detailText.includes('Functions:')) {
-    result.status = 'no-functions-section'; counts.noFunctionsSection++; results.push(result); continue;
+    result.status = 'no-functions-section';
+    counts.noFunctionsSection++;
+    results.push(result);
+    continue;
   }
 
   const sourceText = fs.readFileSync(sourcePath, 'utf8');
   const { exported, moduleScope } = extractExportedMethods(sourceText);
-  result.exportedFnCount    = exported.size;
+  result.exportedFnCount = exported.size;
   result.moduleScopeFnCount = moduleScope.size;
 
-  const detailMap = new Map(detailFns.map(f => [f.name, f]));
+  const detailMap = new Map(detailFns.map((f) => [f.name, f]));
 
   // ── Missing from detail (in exported, not in detail) ─────────────
   for (const [name, fn] of exported) {
@@ -609,8 +736,13 @@ for (const detailFileName of detailFiles) {
         classification,
         usageCount,
       });
-      classCounts[classification === 'confirmed-public' ? 'confirmedPublic' :
-                  classification === 'unconfirmed'      ? 'unconfirmed'     : 'likelyPrivate']++;
+      classCounts[
+        classification === 'confirmed-public'
+          ? 'confirmedPublic'
+          : classification === 'unconfirmed'
+            ? 'unconfirmed'
+            : 'likelyPrivate'
+      ]++;
     }
   }
 
@@ -645,12 +777,15 @@ for (const detailFileName of detailFiles) {
     }
   }
 
-  const hasIssues = result.issues.missingFromDetail.length +
-                    result.issues.extraInDetail.length +
-                    result.issues.paramMismatches.length > 0;
+  const hasIssues =
+    result.issues.missingFromDetail.length +
+      result.issues.extraInDetail.length +
+      result.issues.paramMismatches.length >
+    0;
 
   result.status = hasIssues ? 'issues' : 'ok';
-  if (hasIssues) counts.issues++; else counts.ok++;
+  if (hasIssues) counts.issues++;
+  else counts.ok++;
 
   results.push(result);
   done++;
@@ -669,7 +804,7 @@ const output = {
   meta: {
     date: now,
     totalFragments: counts.total,
-    totalTestFiles: findFiles(E2E_DIR, n => n.endsWith('.cy.js')).length,
+    totalTestFiles: findFiles(E2E_DIR, (n) => n.endsWith('.cy.js')).length,
     counts,
     classCounts,
   },
@@ -680,7 +815,7 @@ const jsonPath = path.join(ROOT, 'doc', 'fragments', 'audit-results.json');
 fs.writeFileSync(jsonPath, JSON.stringify(output), 'utf8');
 
 const bytes = fs.statSync(jsonPath).size;
-console.log(`JSON: ${jsonPath} (${(bytes/1024).toFixed(0)} KB)`);
+console.log(`JSON: ${jsonPath} (${(bytes / 1024).toFixed(0)} KB)`);
 
 // ── Console summary ───────────────────────────────────────────────
 console.log('\n=== AUDIT v2 COMPLETE ===');

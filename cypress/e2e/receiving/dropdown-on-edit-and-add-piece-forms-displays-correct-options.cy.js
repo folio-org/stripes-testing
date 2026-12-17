@@ -43,15 +43,13 @@ const {
   UNRECEIVABLE,
 } = RECEIVING_PIECE_FORM_ACTIONS_LABELS;
 
+// "Send claim" is available only for a piece in "Late" status
 const EXPECTED_PIECE_ACTIONS = [
-  SAVE_AND_CREATE,
-  QUICK_RECEIVE,
-  MARK_LATE,
-  SEND_CLAIM,
-  DELAY_CLAIM,
-  UNRECEIVABLE,
-  DELETE,
-].map((option) => ({ option, disabled: false }));
+  ...[SAVE_AND_CREATE, QUICK_RECEIVE, MARK_LATE, DELAY_CLAIM, UNRECEIVABLE, DELETE].map(
+    (option) => ({ option, disabled: false }),
+  ),
+  { option: SEND_CLAIM, absent: true },
+];
 const UNRECEIVABLE_PIECE_ACTIONS = [SAVE_AND_CREATE, EXPECT, DELETE].map((option) => ({
   option,
   disabled: false,
