@@ -3,7 +3,7 @@
 
 /**
  * add-missing-to-detail.js
- * 
+ *
  * USED FOR FRAGMENT_REGISTRY MAINTENANCE ONLY (./doc/fragments) — NOT PART OF NORMAL TESTING!!!
  *
  * For each fragment detail file that has confirmed-public methods missing,
@@ -19,15 +19,18 @@
  *  - Dry-run by default; pass --apply to write files
  */
 
-const fs   = require('fs');
+const fs = require('fs');
 const path = require('path');
 
-const ROOT        = path.join(__dirname, '..', '..');
+const ROOT = path.join(__dirname, '..', '..');
 const RESULTS_PATH = path.join(ROOT, 'doc', 'fragments', 'audit-results.json');
 
-const args     = process.argv.slice(2);
-const DRY_RUN  = !args.includes('--apply');
-const MODULE   = (() => { const i = args.indexOf('--module'); return i >= 0 ? args[i + 1] : null; })();
+const args = process.argv.slice(2);
+const DRY_RUN = !args.includes('--apply');
+const MODULE = (() => {
+  const i = args.indexOf('--module');
+  return i >= 0 ? args[i + 1] : null;
+})();
 
 if (DRY_RUN) {
   console.log('DRY RUN — pass --apply to write files\n');
@@ -51,7 +54,10 @@ function extractPresentNames(text) {
 
     // Plain list entry: - `name( or - name(
     const listM = t.match(/^-\s+`?(\w+)\s*\(/);
-    if (listM) { names.add(listM[1]); continue; }
+    if (listM) {
+      names.add(listM[1]);
+      continue;
+    }
 
     // Subheader list line: "- Label: `fn1()`, `fn2()` ..."
     // Any list line that has a word label ending in ':' before the first backtick
@@ -91,17 +97,17 @@ function inlineToListItems(inlineLine) {
   // We split on `,\s*(?=`)` to avoid splitting inside descriptions
   const parts = content.split(/,\s*(?=`)/);
   return parts
-    .map(p => p.trim())
+    .map((p) => p.trim())
     .filter(Boolean)
-    .map(p => `- ${p}`);
+    .map((p) => `- ${p}`);
 }
 
 // ── Filter to fragments with confirmed-public missing ─────────────
-let targets = data.results.filter(r =>
-  r.issues.missingFromDetail.some(i => i.classification === 'confirmed-public')
+let targets = data.results.filter((r) =>
+  r.issues.missingFromDetail.some((i) => i.classification === 'confirmed-public'),
 );
 if (MODULE) {
-  targets = targets.filter(r => r.sourceFile.includes(MODULE));
+  targets = targets.filter((r) => r.sourceFile.includes(MODULE));
 }
 
 console.log(`Fragments to update: ${targets.length}`);
@@ -111,14 +117,14 @@ const log = [];
 
 for (const r of targets) {
   const detailPath = path.join(ROOT, r.detailFile);
-  const confirmed  = r.issues.missingFromDetail
-    .filter(i => i.classification === 'confirmed-public')
+  const confirmed = r.issues.missingFromDetail
+    .filter((i) => i.classification === 'confirmed-public')
     .sort((a, b) => a.name.localeCompare(b.name));
 
   if (confirmed.length === 0) continue;
 
   const original = fs.readFileSync(detailPath, 'utf8');
-  const lines    = original.split('\n');
+  const lines = original.split('\n');
 
   // Build set of names already present (works for both formats).
   // After inlineToListItems conversion the names appear twice — once from
@@ -128,15 +134,15 @@ for (const r of targets) {
   const alreadyPresent = extractPresentNames(original);
 
   // Which ones are genuinely absent?
-  const toAdd = confirmed.filter(i => !alreadyPresent.has(i.name));
+  const toAdd = confirmed.filter((i) => !alreadyPresent.has(i.name));
   if (toAdd.length === 0) continue;
 
-  const newEntries = toAdd.map(i => `- ${i.sig}`);
+  const newEntries = toAdd.map((i) => `- ${i.sig}`);
 
   // ── Detect format and find the Functions: line index ─────────────
   // Matches: "Functions:", "Functions (100+):", "text. Functions: ..."
-  let fnLineIdx  = -1;
-  let isInline   = false;
+  let fnLineIdx = -1;
+  let isInline = false;
 
   for (let i = 0; i < lines.length; i++) {
     const t = lines[i].trim();
@@ -153,30 +159,27 @@ for (const r of targets) {
   if (fnLineIdx === -1) {
     // No Functions: section at all — append a new list section
     updated = original.trimEnd() + '\nFunctions:\n' + newEntries.join('\n') + '\n';
-
   } else if (isInline) {
     // Convert inline → list, then append new entries that aren't already in the converted list
     const listItems = inlineToListItems(lines[fnLineIdx]);
     // Names already covered by the converted list items
     const convertedNames = new Set(
-      listItems.map(li => { const m = li.match(/^-\s+`?(\w+)\s*[(\s]/); return m ? m[1] : null; }).filter(Boolean)
+      listItems
+        .map((li) => {
+          const m = li.match(/^-\s+`?(\w+)\s*[(\s]/);
+          return m ? m[1] : null;
+        })
+        .filter(Boolean),
     );
-    const newEntriesFiltered = newEntries.filter(e => {
+    const newEntriesFiltered = newEntries.filter((e) => {
       const m = e.match(/^-\s+`?(\w+)\s*[(\s]/);
       return m ? !convertedNames.has(m[1]) : true;
     });
 
     const before = lines.slice(0, fnLineIdx);
-    const after  = lines.slice(fnLineIdx + 1);
+    const after = lines.slice(fnLineIdx + 1);
 
-    updated = [
-      ...before,
-      'Functions:',
-      ...listItems,
-      ...newEntriesFiltered,
-      ...after,
-    ].join('\n');
-
+    updated = [...before, 'Functions:', ...listItems, ...newEntriesFiltered, ...after].join('\n');
   } else {
     // List format — find last non-blank line of the Functions: section
     let insertAfter = fnLineIdx;
@@ -188,15 +191,15 @@ for (const r of targets) {
     }
 
     const before = lines.slice(0, insertAfter + 1);
-    const after  = lines.slice(insertAfter + 1);
-    const sep    = lines[insertAfter].trim() !== '' ? [''] : [];
+    const after = lines.slice(insertAfter + 1);
+    const sep = lines[insertAfter].trim() !== '' ? [''] : [];
     updated = [...before, ...sep, ...newEntries, ...after].join('\n');
   }
 
   log.push({
-    file:   r.detailFile,
+    file: r.detailFile,
     format: fnLineIdx === -1 ? 'no-section' : isInline ? 'inline→list' : 'list',
-    added:  toAdd.map(i => i.sig),
+    added: toAdd.map((i) => i.sig),
     skippedAlreadyPresent: confirmed.length - toAdd.length,
   });
 
@@ -209,7 +212,9 @@ for (const r of targets) {
 }
 
 // ── Report ────────────────────────────────────────────────────────
-console.log(`\n${ DRY_RUN ? '[DRY RUN] Would modify' : 'Modified' } ${filesModified} files, adding ${totalAdded} method entries.\n`);
+console.log(
+  `\n${DRY_RUN ? '[DRY RUN] Would modify' : 'Modified'} ${filesModified} files, adding ${totalAdded} method entries.\n`,
+);
 
 for (const entry of log) {
   console.log(`\n  ${entry.file}`);
