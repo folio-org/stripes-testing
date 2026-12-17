@@ -2,6 +2,7 @@ import Credentials from './credentials';
 import {
   Button,
   including,
+  matching,
   Modal,
   MultiColumnListRow,
   MultiColumnListCell,
@@ -10,6 +11,7 @@ import {
   TextField,
 } from '../../../../../interactors';
 import SettingsPane from '../settingsPane';
+import InteractorsTools from '../../../utils/interactorsTools';
 
 const TAB_NAME = 'Access status types';
 const rootPane = Pane(TAB_NAME);
@@ -164,10 +166,39 @@ export default {
     );
   },
 
+  verifyDeleteModal(name) {
+    cy.expect([
+      deleteModal.exists(),
+      deleteModal.has({
+        content: including(`Are you sure you want to delete the access status type ${name}?`),
+      }),
+      deleteModal.find(cancelButton).has({ disabled: false }),
+      deleteModal.find(deleteButton).has({ disabled: false }),
+    ]);
+  },
+
+  verifyDeleteModalWithRecordsCount(name, recordsCount) {
+    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const recordsWord = Number(recordsCount) === 1 ? 'record' : 'records';
+    const modalTextRegExp = new RegExp(
+      `This access status type ${escapedName} will be removed from\\s*${recordsCount}\\s*${recordsWord}\\.\\s*Are you sure you want to delete this access status type\\?`,
+    );
+    cy.expect([
+      deleteModal.exists(),
+      deleteModal.has({ content: matching(modalTextRegExp) }),
+      deleteModal.find(cancelButton).has({ disabled: false }),
+      deleteModal.find(deleteButton).has({ disabled: false }),
+    ]);
+  },
+
   confirmDeleteAccessStatusType(confirm = true) {
     if (confirm) cy.do(deleteModal.find(deleteButton).click());
     else cy.do(deleteModal.find(cancelButton).click());
     cy.expect(deleteModal.absent());
+  },
+
+  verifyDeleteCallout(name) {
+    InteractorsTools.checkCalloutMessage(`The access status type ${name} has been deleted.`);
   },
 
   fillInTextFields(name, description) {

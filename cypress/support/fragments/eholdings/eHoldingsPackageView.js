@@ -7,6 +7,7 @@ import {
   Section,
   KeyValue,
   including,
+  matching,
   Modal,
   RadioButton,
   Accordion,
@@ -202,6 +203,11 @@ export default {
   getCalloutMessageText,
   close() {
     cy.do(closeIconButton.click());
+    EHoldingsPackages.waitLoading();
+  },
+
+  closePackageView(packageName) {
+    cy.do(Button({ ariaLabel: `Close ${packageName}` }).click());
     EHoldingsPackages.waitLoading();
   },
 
@@ -655,6 +661,14 @@ export default {
 
   verifyAccessStatusType(accessStatusTypeName) {
     cy.expect(accessStatusTypeKeyValue.has({ value: accessStatusTypeName }));
+  },
+
+  verifyNoAccessStatusType() {
+    cy.expect(
+      accessStatusTypeKeyValue.has({
+        value: matching(/-$/),
+      }),
+    );
   },
 
   clickActionsButtonInTitlesSection(dropdownMenuOpened = true) {
