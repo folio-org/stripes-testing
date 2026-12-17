@@ -116,14 +116,33 @@ Cypress.Commands.add('logoutAllViaApi', (additionalHeaders = {}) => {
   });
 });
 
-Cypress.Commands.add('updateCredentials', (username, oldPassword, newPassword, userId) => {
-  const body = userId
-    ? { username, password: oldPassword, newPassword, userId }
-    : { username, password: oldPassword, newPassword };
+// options (both optional):
+// token - sent as the "x-okapi-token" header (the request cookies are sent as well, so clear them
+// first to have the token as the only credentials)
+// omitPassword - the "password" property is not sent at all (not even empty)
+Cypress.Commands.add(
+  'updateCredentials',
+  (username, oldPassword, newPassword, userId, { token, omitPassword = false } = {}) => {
+    const body = { username, newPassword };
+    if (!omitPassword) body.password = oldPassword;
+    if (userId) body.userId = userId;
+    return cy.okapiRequest({
+      method: 'POST',
+      path: 'authn/update',
+      body,
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode: false,
+      additionalHeaders: token ? { 'x-okapi-token': token } : null,
+    });
+  },
+);
+
+// Eureka login with the token expiry; the response is yielded whatever its status is
+Cypress.Commands.add('loginWithExpiryViaApi', (username, password) => {
   return cy.okapiRequest({
     method: 'POST',
-    path: 'authn/update',
-    body,
+    path: 'authn/login-with-expiry',
+    body: { username, password },
     isDefaultSearchParamsRequired: false,
     failOnStatusCode: false,
   });
