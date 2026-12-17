@@ -11,6 +11,7 @@ import {
   including,
 } from '../../../../interactors';
 import { REQUEST_METHOD } from '../../constants';
+import Tenant from '../../tenant';
 
 const itemDetailsButton = Button('Item details');
 
@@ -40,12 +41,15 @@ export default {
     servicePointId,
     userBarcode,
   }) {
+    const useBff = Cypress.env('ecsEnabled') && Tenant.get() !== Cypress.env('OKAPI_TENANT');
     return cy
       .okapiRequest({
         method: REQUEST_METHOD.POST,
-        path: 'circulation/check-out-by-barcode',
+        path: useBff
+          ? 'circulation-bff/loans/check-out-by-barcode'
+          : 'circulation/check-out-by-barcode',
         body: {
-          id,
+          ...(useBff ? {} : { id }),
           loanDate,
           itemBarcode,
           servicePointId,
@@ -100,11 +104,13 @@ export default {
   },
 
   verifyResultsInTheRow: (allContentToCheck, rowIndex = 0) => {
-    return allContentToCheck.forEach((contentToCheck) => cy.expect(
-      MultiColumnListRow({ indexRow: `row-${rowIndex}` })
-        .find(MultiColumnListCell({ content: including(contentToCheck) }))
-        .exists(),
-    ));
+    return allContentToCheck.forEach((contentToCheck) =>
+      cy.expect(
+        MultiColumnListRow({ indexRow: `row-${rowIndex}` })
+          .find(MultiColumnListCell({ content: including(contentToCheck) }))
+          .exists(),
+      ),
+    );
   },
 
   verifyModal(header, content) {
