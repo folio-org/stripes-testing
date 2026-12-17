@@ -12,6 +12,7 @@ import {
   MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
+  MultiSelect,
   Pane,
   PaneContent,
   PaneHeader,
@@ -2739,6 +2740,18 @@ export default {
     cy.do([quantityPhysicalLocationField.fillIn(quantity), saveAndCloseButton.click()]);
     cy.wait(4000);
     submitOrderLine();
+  },
+
+  openLocationLookUp() {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, ORDER_LINE_FILTER_LABELS.LOCATION);
+    cy.expect(
+      filtersPane
+        .find(Section({ label: ORDER_LINE_FILTER_LABELS.LOCATION }))
+        .find(MultiSelect())
+        .has({ disabled: true }),
+    );
+    cy.do(locationLookUpButton.click());
+    SelectLocationModal.waitLoading();
   },
 
   selectLocationInFilters(locationName, options = {}) {
