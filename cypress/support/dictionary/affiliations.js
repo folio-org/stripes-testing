@@ -21,9 +21,9 @@ export default {
     College: 'college',
   },
   trillium: {
-    Consortia: 'consortium',
-    University: 'university',
-    College: 'college',
+    Consortia: 'cs00000int',
+    University: 'cs00000int_0005',
+    College: 'cs00000int_0001',
   },
 }[currentEnv];
 
@@ -49,7 +49,7 @@ export const tenantNames = {
     professional: 'Professional',
   },
   trillium: {
-    central: 'Consortium',
+    central: 'Central Office',
     college: 'College',
     university: 'University',
     professional: 'Professional',
