@@ -241,6 +241,14 @@ export default {
   switchToHoldings: () => cy.do(holdingsToggleButton.click()),
   switchToItem: () => cy.do(itemToggleButton.click()),
 
+  // Chooses the search option and searches (the search is executed without the waits of
+  // searchByParameter)
+  searchByOption(searchOption, value) {
+    cy.do([searchOptionSelect.choose(searchOption), searchInput.fillIn(value)]);
+    this.clickSearchButton();
+  },
+
+  // The click on the header toggles the accordion: expands it only when it is collapsed
   expandSelectInstanceAccordion(accordion) {
     cy.do(selectInstanceModal.find(Accordion(accordion)).clickHeader());
   },

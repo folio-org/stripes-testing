@@ -13,6 +13,7 @@ import {
   MultiColumnListRow,
   MultiColumnListCell,
   MultiSelect,
+  MultiSelectMenu,
   MultiSelectOption,
   Callout,
   TextField,
@@ -162,6 +163,9 @@ const titleExportFieldOptions = [
   'Custom label',
   'Description',
   'Edition',
+  'Exclude from MARC export',
+  'Hide in Full Text Finder',
+  'Hide in Publication Finder',
   'Holdings Status',
   'ISBN_Online',
   'ISBN_Print',
@@ -174,11 +178,11 @@ const titleExportFieldOptions = [
   'Proxy',
   'Publication Type',
   'Publisher',
-  'Show to patron',
   'Subjects',
   'Tags',
   'Title ID',
   'Title name',
+  'Title Proxied URL',
   'Title Type',
   'URL',
 ];
@@ -415,6 +419,24 @@ export default {
     titleExportFieldOptions.forEach((option) => {
       cy.expect(MultiSelectOption(including(option)).exists());
     });
+  },
+
+  verifyTitleFieldsOptionsList(expectedOptions = titleExportFieldOptions) {
+    cy.then(() => MultiSelectMenu().optionList()).then((options) => {
+      // optionList() returns textContent, which includes the trailing "+" / "-" action marker
+      const names = options.map((option) => option.replace(/[+-]$/, ''));
+      expect(names, 'Title fields options').to.deep.equal(expectedOptions);
+    });
+  },
+
+  filterTitleFieldsOptions(value, expectedOptions) {
+    cy.do(titleFieldsSelect.fillIn(value));
+    this.verifyTitleFieldsOptionsList(expectedOptions);
+  },
+
+  clearTitleFieldsInput() {
+    cy.do(titleFieldsSelect.fillIn(''));
+    this.verifyTitleFieldsOptionsList();
   },
 
   clearSelectedFieldsToExport() {

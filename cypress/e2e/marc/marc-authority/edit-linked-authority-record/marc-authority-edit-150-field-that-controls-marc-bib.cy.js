@@ -106,6 +106,7 @@ describe('MARC', () => {
           QuickMarcEditor.pressSaveAndClose();
           QuickMarcEditor.checkAfterSaveAndClose();
 
+          cy.unloadApp();
           cy.createTempUser([
             Permissions.uiMarcAuthoritiesAuthorityRecordEdit.gui,
             Permissions.uiMarcAuthoritiesAuthorityRecordView.gui,

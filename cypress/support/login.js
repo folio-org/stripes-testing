@@ -80,6 +80,17 @@ Cypress.Commands.add('logout', () => {
   cy.expect(loginAgainButton.exists());
 });
 
+// Unloads the FOLIO app before the auth changes while its UI may still be busy (clearing cookies in
+// createTempUser / getAdminToken, another login): its requests in flight would get 401 and the app
+// would end the session by itself (authn/refresh without a cookie, redirect to the login page).
+// Unloading cancels those requests and leaves no app code to react, so no wait is needed.
+Cypress.Commands.add('unloadApp', () => {
+  cy.window({ log: false }).then((win) => {
+    win.location.href = 'about:blank';
+  });
+  cy.url().should('eq', 'about:blank');
+});
+
 Cypress.Commands.add('loginAsAdmin', (visitPath) => {
   cy.login(Cypress.env('diku_login'), Cypress.env('diku_password'), visitPath);
   if (Cypress.env('eureka')) {
@@ -168,9 +179,10 @@ Cypress.Commands.add(
   (
     visitPath = {
       path: Cypress.env('LOCATE_HOST'),
-      waiter: () => cy.expect(
-        Heading(including('Choose a filter or enter a search query to show results.')).exists(),
-      ),
+      waiter: () =>
+        cy.expect(
+          Heading(including('Choose a filter or enter a search query to show results.')).exists(),
+        ),
     },
   ) => {
     cy.visit(visitPath.path);

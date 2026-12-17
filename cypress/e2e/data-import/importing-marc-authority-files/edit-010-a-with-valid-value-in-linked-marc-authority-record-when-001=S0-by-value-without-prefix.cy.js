@@ -260,6 +260,7 @@ describe('Data Import', () => {
         JobProfiles.runImportFile();
         Logs.waitFileIsImported(testData.uploadModifiedMarcFile);
         Logs.checkStatusOfJobProfile(JOB_STATUS_NAMES.COMPLETED);
+        Logs.waitJobLogDetailsReady(testData.uploadModifiedMarcFile);
         Logs.openFileDetails(testData.uploadModifiedMarcFile);
         [
           FileDetails.columnNameInResultList.srsMarc,

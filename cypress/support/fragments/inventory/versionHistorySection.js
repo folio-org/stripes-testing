@@ -15,6 +15,8 @@ import {
   Spinner,
 } from '../../../../interactors';
 import UsersCard from '../users/usersCard';
+import InventoryInstance from './inventoryInstance';
+import InventoryViewSource from './inventoryViewSource';
 
 const rootSection = Pane({ title: 'Version history' });
 const paneHeader = rootSection.find(PaneHeader());
@@ -178,6 +180,11 @@ export default {
     }
   },
 
+  // the "Changed" link of the card is in bold
+  verifyChangedLinkIsBold(index = 0) {
+    cy.expect(rootSection.find(Card({ index })).has({ innerHTML: including('<b>Changed</b>') }));
+  },
+
   checkChangeForCard(index, changeText, action, isShown = true) {
     const targetCard = rootSection.find(Card({ index }));
     const bullet = `${changeText} (${action})`;
@@ -269,6 +276,15 @@ export default {
     cy.expect(changesModal.find(MultiColumnListRow({ content })).exists());
   },
 
+  // the table of the "Changed" modal is sorted by the "Action" column
+  checkActionInModalByRowIndex(rowIndex, action) {
+    cy.expect(
+      Modal(matching(changesModalHeaderDefaultRegexp))
+        .find(MultiColumnListCell({ row: rowIndex, columnIndex: 0 }))
+        .has({ content: action }),
+    );
+  },
+
   checkChangesCountInModal(changesCount) {
     const targetModal = Modal(matching(changesModalHeaderDefaultRegexp));
     cy.expect(targetModal.find(MultiColumnList()).has({ rowCount: changesCount }));
@@ -329,5 +345,21 @@ export default {
     changes.forEach((change) => {
       cy.expect(targetCard.find(ListItem({ text: change })).exists());
     });
+  },
+
+  // From the Instance detail view: Actions >> View source >> "Version history" icon
+  openFromInstanceDetailView() {
+    InventoryInstance.viewSource();
+    InventoryViewSource.clickVersionHistoryButton();
+    this.waitLoading();
+  },
+
+  // The first card of the updated record: date/time stamp, "Source" - the user who updated the
+  // record (even if the viewing user cannot view users), "Current version" label and the bold
+  // "Changed" link with the changed field under it
+  verifySourceInFirstCard({ date, firstName, lastName, tag, action = fieldActions.EDITED }) {
+    this.verifyVersionHistoryCard(0, date, firstName, lastName, false, true);
+    this.verifyChangedLinkIsBold(0);
+    this.checkChangeByTag(tag, action);
   },
 };

@@ -1,21 +1,11 @@
 import { Permissions } from '../../support/dictionary';
 import ServicePoints from '../../support/fragments/settings/tenant/servicePoints/servicePoints';
 import TopMenu from '../../support/fragments/topMenu';
+import AutomatedAndManualPatronBlocks from '../../support/fragments/users/automatedAndManualPatronBlocks';
 import UserEdit from '../../support/fragments/users/userEdit';
 import Users from '../../support/fragments/users/users';
 import UsersCard from '../../support/fragments/users/usersCard';
 import UsersSearchPane from '../../support/fragments/users/usersSearchPane';
-
-function addPatronBlock(description, user) {
-  return cy.createBlockApi({
-    desc: description,
-    borrowing: true,
-    renewals: true,
-    requests: true,
-    type: 'Manual',
-    userId: user.userId,
-  });
-}
 
 describe('Fees&Fines', () => {
   describe('Manual Patron Blocks', () => {
@@ -44,11 +34,17 @@ describe('Fees&Fines', () => {
         })
         .then(() => {
           UserEdit.addServicePointViaApi(testData.servicePoint.id, userData.user.userId);
-          addPatronBlock(blockDescriptions.firstBlock, userData.user).then((body) => {
+          AutomatedAndManualPatronBlocks.addManualPatronBlockViaApi(
+            blockDescriptions.firstBlock,
+            userData.user,
+          ).then((body) => {
             blockIds.id1 = body.id;
           });
           cy.wait(2000);
-          addPatronBlock(blockDescriptions.secondBlock, userData.user).then((body) => {
+          AutomatedAndManualPatronBlocks.addManualPatronBlockViaApi(
+            blockDescriptions.secondBlock,
+            userData.user,
+          ).then((body) => {
             blockIds.id2 = body.id;
           });
         });

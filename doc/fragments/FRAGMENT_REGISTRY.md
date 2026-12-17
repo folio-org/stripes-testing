@@ -767,6 +767,7 @@ details/sudoc__sudoc.md -> Encapsulates the SuDoc (Superintendent of Documents) 
 ## users
 
 details/users__addNewStaffInfo.md -> Add new staff information form
+details/users__automatedAndManualPatronBlocks.md -> Test data for a patron with two automated and three manual patron blocks (API setup and teardown)
 details/users__billActualCostModal.md -> Bill actual cost modal (for lost items)
 details/users__cancelFeeFine.md -> Cancel fee/fine modal
 details/users__doNotBillModal.md -> "Do not bill" modal for lost items

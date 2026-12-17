@@ -23,6 +23,7 @@ describe('eHoldings', () => {
       selectedStatus: 'Selected',
       searchQuery: 'Journal',
       packageExportFields: ['Package Name', 'Package Type', 'Tags'],
+      titleFieldsFilter: 'finder',
       titleExportFields: ['Title name', 'Publisher', 'Tags'],
       expectedCsvHeaders: ['Package Name', 'Package Type', 'Title Name', 'Publisher'],
       packageData: `C356413_package_data_${getRandomPostfix()}.csv`,
@@ -103,14 +104,24 @@ describe('eHoldings', () => {
         ]);
         cy.wait(1000);
 
-        // Step 10-11: select some (not all) Title fields
+        // Step 10: new Title fields are present in the list
         EHoldingsPackageView.verifySelectedTitleFieldsOptions();
+
+        // Step 11: filter by "finder" (match anywhere in the name), then clear the input
+        // Uncoment after UIEH-1602 is fixed
+        // EHoldingsPackageView.filterTitleFieldsOptions(testData.titleFieldsFilter, [
+        //   'Hide in Full Text Finder',
+        //   'Hide in Publication Finder',
+        // ]);
+        // EHoldingsPackageView.clearTitleFieldsInput();
+
+        // Step 12: select some (not all) Title fields
         testData.titleExportFields.forEach((titleField) => {
           EHoldingsPackageView.selectTitleFieldsToExport(titleField);
         });
         EHoldingsPackageView.verifySelectedTitleFieldsToExport(testData.titleExportFields);
 
-        // Step 12: deselect one Title field option, verify remaining selection
+        // Step 13: deselect one Title field option, verify remaining selection
         EHoldingsPackageView.closeTitleFieldOption(testData.titleExportFields[2]);
         EHoldingsPackageView.verifySelectedTitleFieldsToExport([
           testData.titleExportFields[0],
@@ -118,17 +129,17 @@ describe('eHoldings', () => {
         ]);
         cy.wait(1000);
 
-        // Step 13: click "Export" - back on the Package detail view, success toast shown
+        // Step 14: click "Export" - back on the Package detail view, success toast shown
         ExportSettingsModal.clickExportButton();
         EHoldingsPackageView.waitLoading();
         EHoldingsPackageView.verifyCalloutMessage(calloutMessage);
 
         EHoldingsPackageView.getJobIDFromCalloutMessage().then((jobId) => {
-          // Step 14: Export manager - verify the job row (Job ID, Status, Job type, Source)
+          // Step 15: Export manager - verify the job row (Job ID, Status, Job type, Source)
           TopMenuNavigation.navigateToApp(APPLICATION_NAMES.EXPORT_MANAGER);
           ExportManagerSearchPane.searchByEHoldings();
 
-          // Step 15: download the exported ".csv" file, verify its name format -
+          // Step 16: download the exported ".csv" file, verify its name format -
           // exportJobRecursively waits (reloading) until the job leaves "In progress" before
           // clicking the Job ID link, so it must run before checking for a "Successful" status
           ExportManagerSearchPane.exportJobRecursively({ jobId });
@@ -147,7 +158,7 @@ describe('eHoldings', () => {
             testData.expectedCsvHeaders,
           );
 
-          // Step 16: "Package" row - known value, and only the selected columns are present
+          // Step 17: "Package" row - known value, and only the selected columns are present
           FileManager.writeToSeparateFile({
             readFileName: testData.fileMask,
             writeFileName: testData.packageData,
@@ -161,7 +172,7 @@ describe('eHoldings', () => {
             ]);
           });
 
-          // Step 16: "Title" rows - only the selected columns are present
+          // Step 17: "Title" rows - only the selected columns are present
           FileManager.writeToSeparateFile({
             readFileName: testData.fileMask,
             writeFileName: testData.titleData,

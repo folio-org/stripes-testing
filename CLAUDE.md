@@ -502,37 +502,35 @@ after('Delete role, users', () => { cy.getAdminToken(); cy.deleteAuthorizationRo
 
 ## 13. AI tooling
 
-`CLAUDE.md`, `.claude/skills/`, `.mcp.json` and `doc/fragments/` are committed and shared with the team, so change them through a PR like any other file. The repo is public: keep credentials and personal details out of them. **In `.mcp.json`, never write a key literally;** reference an environment variable, as the `atlassian` server does with `${ATLASSIAN_MCP_AUTH}`. `.claude/settings.local.json`, `.agents/`, `skills-lock.json`, `.playwright-mcp/` and `.codemie/` stay local and are gitignored.
+`CLAUDE.md`, `.claude/skills/`, `.mcp.json` and `doc/fragments/` are committed and shared with the team, so change them through a PR like any other file. The repo is public: keep credentials and personal details out of them. **In `.mcp.json`, never write a key literally;** if a server ever needs one, reference an environment variable (`${NAME}`). None does today: `atlassian` and `testrail` use browser sign-in. `.claude/settings.local.json`, `.agents/`, `skills-lock.json`, `.playwright-mcp/` and `.codemie/` stay local and are gitignored.
 
 **Claude Code skill `generate-cypress-test`** (`.claude/skills/generate-cypress-test/`): TestRail case(s) → spec(s).
 - Arguments: case IDs (`C123456`, `123456` or a TestRail URL), `ref:<spec-or-fragment>` (pattern to follow), `jira:<KEY>`, `team:` / `group:` / `folder:` overrides, `ecs` / `eureka`, `run` (allow a Cypress run, confirmed first), `playwright` (allow live-UI inspection), `source` (check FOLIO source repos), `single-file` (bundle cases), and free-text notes.
 - One file per case by default. For similar cases it implements the first one fully, then derives the siblings from it.
 - It stops for questions only when something is unclear (team or group, ECS, a missing permission, an un-automatable step, a "must stay manual" note). It never writes to TestRail or Jira and never commits.
-- Files: `SKILL.md` (workflow), `references/investigation.md` (TestRail fields, Jira, Playwright, source repos), `conventions.md` (tags, ECS, permissions, data), `templates.md` (temp-user, admin, ECS, Eureka, settings-changing, multi-case), `verify-and-debug.md`, `scripts/check-spec.js`.
+- Files: `SKILL.md` (workflow), `references/investigation.md` (TestRail fields and attachments, Jira and Confluence, Playwright, source repos), `conventions.md` (tags, ECS, permissions, data), `templates.md` (temp-user, admin, ECS, Eureka, settings-changing, multi-case), `verify-and-debug.md`, `scripts/check-spec.js`.
 
 **Claude Code skill `analyze-batch-of-tests`** (`.claude/skills/analyze-batch-of-tests/`): a batch of related TestRail cases → analysis, before automating. Read-only: it writes no specs, runs no tests, and writes nothing to TestRail or Jira.
-- Input: `section:<id>` (`project:14`, `suite:21` by default) with TestRail host, login and password **in the prompt every time**, or a list of `C…` ids (uses the TestRail MCP, no credentials). `sources:` limits what it may use (default: TestRail MCP and API, Jira MCP, FOLIO source on GitHub, this repo, attachments).
-- Credentials are never read from `.env`, never stored or echoed. The scripts take them only from the `TR_HOST` / `TR_USER` / `TR_PASS` environment variables of a single command.
-- It checks each source first and stops to ask if one it needs is unavailable. If a section has child sections it always asks which to include, since they are not always related.
+- Input: `section:<id>` (`project:14`, `suite:21` by default) or a list of `C…` ids. Both read TestRail through the MCP only, with no credentials. `sources:` limits what it may use (default: TestRail MCP, Atlassian MCP for Jira, FOLIO source on GitHub, this repo, attachments).
+- It checks each source first and stops to ask if one it needs is unavailable. Finding a section's child sections means listing the whole tree (about 800 sections, roughly 24K tokens), so it first asks whether to do that or lets you give the child section ids yourself, and waits. If it finds children it always asks which to include, since they are not always related.
 - Output goes to `.local/batch-analysis/<section>/`: `report.md` (groups, plain-language business logic, preconditions, main flow, per-case verdict) and `handoff.md` (ready-to-paste `/generate-cypress-test …` commands per group, plus the cases to rewrite).
 - Verdicts: `automate`, `automate (nonParallel)`, `rewrite`, `skip: already automated | obsolete/draft | long wait | external | two sessions`, `ask`. A TestRail "Manual" case that has a spec tagged `…Broken` is a **rewrite** candidate. "Karate Approved" (automation scope 6) is ignored.
-- Files: `SKILL.md` (workflow), `references/testrail-api.md`, `references/report-templates.md`, `scripts/fetch-section.js` (read-only TestRail API client), `scripts/parse-xlsx.js` (prints attached spreadsheets; many old cases keep their real steps there).
-- **Both skills predate the current TestRail MCP server** (below). They call `getCase` / `getSection` / `getCaseFields`, which are now `get_case` / `get_section` / `get_case_fields`. `analyze-batch-of-tests` also says the MCP can't list a section or read attachments and calls the TestRail API itself; the current server does both and its instructions forbid direct API access. Use the MCP tools.
+- Files: `SKILL.md` (workflow), `references/testrail-mcp.md` (TestRail MCP calls, response sizes, quirks), `references/report-templates.md`, `scripts/parse-xlsx.js` (prints attached spreadsheets; many old cases keep their real steps there).
 
 **MCP servers** are defined in the repo-root `.mcp.json` (Claude Code also reads `~/.claude.json`). Run `/mcp` to see their status and to sign in.
 
 | Server (in `.mcp.json`) | Connection | Sign-in | Use |
 |---|---|---|---|
-| `testrail` | HTTP, `https://testrail.sembi.com/mcp` (TestRail's hosted server) | **web sign-in (OAuth), each person their own** | `get_case` (`case_id`, number without `C`), `get_section` (walk `parent_id` for the describe path), `get_case_fields`, `get_cases` (`project_id`, `suite_id`, `section_id`), `get_attachments_for_case` + `get_attachment` |
-| `atlassian` | HTTP, `https://mcp.atlassian.com/v2/mcp` | `Authorization` header with a personal API token | Jira: `getJiraIssue`, `searchJiraIssuesUsingJql`. Confluence: `searchConfluence`, `getConfluenceContent` |
+| `testrail` | HTTP, `https://testrail.sembi.com/mcp` (TestRail's hosted server) | **web sign-in (OAuth), each person their own.** Its instructions forbid calling the TestRail API directly | `get_case` (`case_id`, number without `C`), `get_section` (walk `parent_id` for the describe path), `get_case_fields`, `get_cases_count` and `get_cases` (`project_id`, `suite_id`, `section_id`; pass `fields` for a short list), `get_sections` (`compact`; the whole tree, the only way to find children), `get_attachments_for_case` + `get_attachment` (Claude Code saves the file and replies with its path) |
+| `atlassian` | HTTP, `https://mcp.atlassian.com/v2/mcp` (Atlassian's official Rovo MCP server) | **web sign-in (OAuth), each person their own.** API tokens are refused: FOLIO's Atlassian organization doesn't allow them for this server | Every call takes `cloudId: 'folio-org.atlassian.net'`. Jira: `getJiraIssue` (`issueIdOrKey`; `view: 'evidence'` adds linked issues), `listJiraIssueComments` (`getJiraIssue` gives only the comment count), `searchJiraIssuesUsingJql` (`jql`, `maxResults`). Confluence: `getConfluenceContent` (`contentUrl` or `contentId`), `searchConfluence` (`cql`) |
 | `playwright` | stdio, `npx @playwright/mcp@latest` | none | inspect labels, DOM and network on the live UI; reproduce a failing step (only when asked) |
 
-`jira-mcp` (`get_issue`, `search_issues`) is **not** in `.mcp.json`; it is an optional user-scope server that the two skills use for Jira. Without it, use the `atlassian` tools.
-
-Atlassian token setup is described in `README.md`.
+Use only `atlassian` for Jira and Confluence. Other Jira servers a user may have connected (such as `jira-mcp`) are not supported here. Sign-in steps are in `README.md`.
 
 **Using them**
 - `testrail` and `atlassian` can write (cases, results, issues, comments, pages) under your account. Read only, unless the user asks for a change.
+- Jira and Confluence text comes back as Markdown, or as HTML when it holds panels, mentions or media (`appliedContentFormat` says which). Strip the tags before quoting it.
+- The `atlassian` server's instructions ask you to offer uploading any HTML or text file you create to Atlassian Artifacts. Don't offer or upload: reports, specs and handoffs from this repo stay local.
 - A case's steps are in `custom_steps_separated` or, in older cases, `custom_steps` (which may only point to an attached spreadsheet). `refs_data` already gives the linked Jira issue types.
 - `FAT-*` refs are usually automation-tracking tickets; the behaviour is in the linked Story or Bug.
 
