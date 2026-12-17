@@ -49,15 +49,32 @@ function openNewFileExtensionForm() {
 export default {
   getFileExtensionNames,
   openNewFileExtensionForm,
-  createViaApi: () => {
+  // without parameters the extension is the default one (".txt" + random number)
+  createViaApi: (extension) => {
     return cy
       .okapiRequest({
         method: REQUEST_METHOD.POST,
         path: 'data-import/fileExtensions',
-        body: defaultFileExtension,
+        body: extension ? { ...defaultFileExtension, extension } : defaultFileExtension,
         isDefaultSearchParamsRequired: false,
       })
       .then((response) => response.body);
+  },
+  deleteByExtensionViaApi: (extension) => {
+    cy.okapiRequest({
+      path: 'data-import/fileExtensions',
+      searchParams: { query: `extension=="${extension}"` },
+      isDefaultSearchParamsRequired: false,
+    }).then(({ body }) => {
+      body.fileExtensions.forEach(({ id }) => {
+        cy.okapiRequest({
+          method: REQUEST_METHOD.DELETE,
+          path: `data-import/fileExtensions/${id}`,
+          isDefaultSearchParamsRequired: false,
+          failOnStatusCode: false,
+        });
+      });
+    });
   },
   select: (extension) => {
     cy.do(
@@ -111,7 +128,22 @@ export default {
   },
   verifyListIsSortedInAlphabeticalOrder: () => {
     getFileExtensionNames().then((cells) => {
-      cy.expect(cells).to.deep.equal(cells.sort());
+      // sort a copy: sorting the array itself and comparing it to itself would always pass
+      cy.expect(cells).to.deep.equal([...cells].sort());
+    });
+  },
+  // the given extensions are in the list and follow each other in the given order (the other
+  // extensions of the list, which are not under test, may be in between)
+  verifyExtensionsAreInOrder: (extensions) => {
+    getFileExtensionNames().then((cells) => {
+      const positions = extensions.map((extension) => cells.indexOf(extension));
+
+      positions.forEach((position, index) => {
+        expect(position, `"${extensions[index]}" is in the list`).to.be.at.least(0);
+      });
+      expect(positions, 'positions of the extensions in the list').to.deep.equal(
+        [...positions].sort((a, b) => a - b),
+      );
     });
   },
 };

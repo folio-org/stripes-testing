@@ -1551,6 +1551,22 @@ export default {
     ]);
   },
 
+  // the same as verifyTagFieldAfterUnlinkingByTag, for a tag that is repeated in the record: the
+  // row is found by the tag and a part of its content
+  verifyTagFieldAfterUnlinkingByTagAndContentPart(tag, contentPart, secondBox, thirdBox, content) {
+    const targetRow = QuickMarcEditorRow({ tagValue: tag, content: including(contentPart) });
+    cy.expect([
+      targetRow.find(tagBox).has({ value: tag, disabled: false }),
+      targetRow.find(firstIndicatorBox).has({ value: secondBox, disabled: false }),
+      targetRow.find(secondIndicatorBox).has({ value: thirdBox, disabled: false }),
+      targetRow.find(fourthBox).has({ value: content, disabled: false }),
+      targetRow.find(fourthBoxInLinkedField).absent(),
+      targetRow.find(fifthBoxInLinkedField).absent(),
+      targetRow.find(sixthBoxInLinkedField).absent(),
+      targetRow.find(seventhBoxInLinkedField).absent(),
+    ]);
+  },
+
   verifyTagFieldNotLinked(rowIndex, tag, secondBox, thirdBox, content) {
     cy.expect([
       QuickMarcEditorRow({ index: rowIndex })
