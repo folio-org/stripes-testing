@@ -156,7 +156,6 @@ describe('Data Import', () => {
           collectionOfMappingAndActionProfiles[0].mappingProfile.name,
         );
 
-        FieldMappingProfiles.openNewMappingProfileForm();
         FieldMappingProfiles.createItemMappingProfile(
           collectionOfMappingAndActionProfiles[1].mappingProfile,
         );

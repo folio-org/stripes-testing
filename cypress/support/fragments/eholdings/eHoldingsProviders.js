@@ -205,6 +205,45 @@ export default {
       });
   },
 
+  // Provider token is shared by all packages of the provider. Returns { prompt, helpText, value }
+  getProviderTokenViaApi(providerId) {
+    return cy
+      .okapiRequest({
+        path: `eholdings/providers/${providerId}`,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ body }) => body.data.attributes.providerToken || {});
+  },
+
+  setProviderTokenValueViaApi(providerId, tokenValue) {
+    return cy
+      .okapiRequest({
+        path: `eholdings/providers/${providerId}`,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ body: { data } }) => {
+        const { packagesSelected, proxy, providerToken } = data.attributes;
+
+        return cy.okapiRequest({
+          method: 'PUT',
+          path: `eholdings/providers/${providerId}`,
+          contentTypeHeader: 'application/vnd.api+json',
+          body: {
+            data: {
+              id: data.id,
+              type: 'providers',
+              attributes: {
+                packagesSelected,
+                proxy,
+                providerToken: { ...providerToken, value: tokenValue },
+              },
+            },
+          },
+          isDefaultSearchParamsRequired: false,
+        });
+      });
+  },
+
   toggleShowColumnsOption(columnName, { isChecked = true } = {}) {
     this.clickActionsButtonInPackagesSection();
     const targetCheckbox = DropdownMenu().find(Checkbox(columnName));

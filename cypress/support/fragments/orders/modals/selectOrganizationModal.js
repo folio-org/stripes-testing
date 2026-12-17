@@ -18,11 +18,14 @@ import {
 import {
   COMMON_BUTTON_LABELS,
   DEFAULT_WAIT_TIME,
+  ORGANIZATION_LOOKUP_LABELS,
   RESULTS_PANE_CHOOSE_FILTER_MESSAGE,
 } from '../../../constants';
 import FiltersPane from '../../filtersPane';
 
-const selectOrganizationModal = Modal(including('Select Organization'));
+const selectOrganizationModal = Modal(
+  including(ORGANIZATION_LOOKUP_LABELS.SELECT_ORGANIZATION_MODAL),
+);
 const filtersPane = selectOrganizationModal.find(Pane('Search & filter'));
 const searchField = selectOrganizationModal.find(SearchField({ id: 'input-record-search' }));
 const searchButton = selectOrganizationModal.find(Button(COMMON_BUTTON_LABELS.SEARCH));

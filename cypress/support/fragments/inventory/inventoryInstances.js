@@ -663,7 +663,9 @@ export default {
     cy.getInstance({ limit: 1, expandAll: true, query: `"id"=="${instanceId}"` }).then(
       (instance) => {
         instance.items?.forEach((item) => cy.deleteItemViaApi(item.id));
-        instance.holdings?.forEach((holding) => cy.deleteHoldingRecordViaApi(holding.id, { skipWait: true }));
+        instance.holdings?.forEach((holding) =>
+          cy.deleteHoldingRecordViaApi(holding.id, { skipWait: true }),
+        );
         InventoryInstance.deleteInstanceViaApi(instance.id);
       },
     );
@@ -1787,8 +1789,10 @@ export default {
     });
   },
 
-  checkAllFoundInstancesHaveHoldings(haveHoldings = true) {
+  // titlePart: check only instances whose title contains it (records of parallel specs can change mid-check)
+  checkAllFoundInstancesHaveHoldings(haveHoldings = true, titlePart) {
     cy.get('a[id^="record-title-"]').each(($instanceLink) => {
+      if (titlePart && !$instanceLink.text().includes(titlePart)) return;
       const instanceId = $instanceLink.attr('id').replace('record-title-', '');
       this.checkIfInstanceHasHoldingsApi(instanceId, haveHoldings);
     });

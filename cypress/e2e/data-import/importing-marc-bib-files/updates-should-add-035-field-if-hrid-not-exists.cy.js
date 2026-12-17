@@ -116,6 +116,8 @@ describe('Data Import', () => {
       });
 
       afterEach('Delete user', () => {
+        // leave the app before the cookies change, so it cannot end the next session (retry)
+        cy.unloadApp();
         // delete created files in fixtures
         FileManager.deleteFile(`cypress/fixtures/${marcFileNameForUpdate}`);
         cy.getAdminToken().then(() => {

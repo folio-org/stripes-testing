@@ -215,11 +215,11 @@ describe('Data Import', () => {
         InventorySearchAndFilter.exportInstanceAsMarc();
         // download exported marc file
         TopMenuNavigation.navigateToApp(APPLICATION_NAMES.DATA_EXPORT);
-        ExportFile.getExportedFileNameViaApi().then((name) => {
-          testData.exportedFileName = name;
+        // own export job: the newest one of the tenant can be another test's export
+        ExportFile.getLatestExportJobOfUserViaApi(testData.user.userId).then((exportJob) => {
+          testData.exportedFileName = exportJob.exportedFiles[0].fileName;
 
-          cy.wait(4000);
-          ExportFile.downloadExportedMarcFile(testData.exportedFileName);
+          ExportFile.downloadExportedMarcFile(testData.exportedFileName, exportJob);
 
           DataImport.editMarcFile(
             testData.exportedFileName,

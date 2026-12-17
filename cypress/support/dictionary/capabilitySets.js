@@ -279,6 +279,11 @@ export default {
     resource: 'UI-Users Loans',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiUsersLoansClaimItemReturnedExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Users Loans-Claim-Item-Returned',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
   uiUsersLoansRenew: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Users Loans-Renew',
@@ -925,5 +930,20 @@ export default {
     type: CAPABILITY_TYPES.SETTINGS,
     resource: 'UI-Circulation Settings Other-Settings',
     action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiEholdingsPackageTitleSelectUnselectExecute: {
+    type: CAPABILITY_TYPES.PROCEDURAL,
+    resource: 'UI-Eholdings Package-Title Select-Unselect',
+    action: CAPABILITY_ACTIONS.EXECUTE,
+  },
+  uiEholdingsAppView: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Eholdings App',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiEholdingsRecordsEdit: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Eholdings Records',
+    action: CAPABILITY_ACTIONS.EDIT,
   },
 };

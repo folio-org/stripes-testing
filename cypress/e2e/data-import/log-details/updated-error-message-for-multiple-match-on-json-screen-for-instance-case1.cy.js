@@ -177,6 +177,7 @@ describe('Data Import', () => {
       NewJobProfile.saveAndClose();
       JobProfiles.checkJobProfilePresented(jobProfile.profileName);
 
+      cy.unloadApp();
       cy.createTempUser([
         Permissions.moduleDataImportEnabled.gui,
         Permissions.settingsDataImportEnabled.gui,
@@ -218,6 +219,7 @@ describe('Data Import', () => {
         JobProfiles.runImportFile();
         Logs.waitFileIsImported(testData.fileName);
         Logs.checkJobStatus(testData.fileName, JOB_STATUS_NAMES.COMPLETED_WITH_ERRORS);
+        Logs.waitJobLogDetailsReady(testData.fileName);
         Logs.openFileDetails(testData.fileName);
         FileDetails.openJsonScreen(testData.title);
         JsonScreenView.verifyJsonScreenIsOpened();

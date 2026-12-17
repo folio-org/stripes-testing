@@ -79,32 +79,149 @@ const getdefaultPackage = () => {
   return defaultPackage;
 };
 
+// Mirrors the way ui-eholdings builds the PUT eholdings/packages/{id} body for a managed package:
+// - populatePackageAttributesFromForm (src/utils/populate-package-attributes-from-form.js)
+//   formats editable values
+// - serialize() of the package model (src/redux/package.js) adds "isFullPackage" and drops
+//   read-only/managed attributes (isAvailableForSelection, managedDescription, selectedCount, ...)
+// "url" and "isFreeAccess" are editable for custom packages only: BE rejects them for managed ones
+// ("Can not update url for a managed package"), so they must not be sent even if unchanged
+const PACKAGE_PUT_ATTRIBUTES = [
+  'name',
+  'isSelected',
+  'allowKbToAddTitles',
+  'contentType',
+  'customCoverage',
+  'visibility',
+  'isCustom',
+  'proxy',
+  'packageToken',
+  'accessTypeId',
+  'customAltNames',
+  'customDisplayName',
+  'customDescription',
+];
+
+// Custom packages are updated by the UI with a different set of attributes (see CustomPackageEdit and
+// populatePackageAttributesFromForm in ui-eholdings): "url" and "isFreeAccess" are editable, while
+// "allowKbToAddTitles" and "packageToken" are not part of the custom package edit form
+const CUSTOM_PACKAGE_PUT_ATTRIBUTES = [
+  'name',
+  'isSelected',
+  'contentType',
+  'customCoverage',
+  'visibility',
+  'isCustom',
+  'proxy',
+  'accessTypeId',
+  'customAltNames',
+  'customDisplayName',
+  'customDescription',
+  'url',
+  'isFreeAccess',
+];
+
+// same rule as the "isPartiallySelected" getter of the package model in ui-eholdings
+const isPackagePartiallySelected = ({ selectedCount, titleCount }) => {
+  return selectedCount > 0 && selectedCount !== titleCount;
+};
+
+const populatePackageAttributes = (currentAttributes, attributeOverrides) => {
+  const attributes = { ...currentAttributes, ...attributeOverrides };
+
+  // proxy is always sent as explicitly set, never as inherited
+  if (attributeOverrides.proxy) {
+    attributes.proxy = {
+      ...currentAttributes.proxy,
+      ...attributeOverrides.proxy,
+      inherited: false,
+    };
+  }
+
+  return attributes;
+};
+
+const serializePackageAttributes = (attributes, attributeNames = PACKAGE_PUT_ATTRIBUTES) => {
+  const serialized = {};
+  attributeNames.forEach((attributeName) => {
+    if (attributes[attributeName] !== undefined) {
+      serialized[attributeName] = attributes[attributeName];
+    }
+  });
+  serialized.isFullPackage =
+    Boolean(attributes.isSelected) && !isPackagePartiallySelected(attributes);
+
+  return serialized;
+};
+
+// Body of the request the UI sends when a package is removed from holdings:
+// only name, contentType, isCustom and proxy are taken from the package record
+const buildDeselectPackageBody = ({ id, attributes }) => ({
+  data: {
+    id,
+    type: 'packages',
+    attributes: {
+      name: attributes.name,
+      isSelected: false,
+      allowKbToAddTitles: false,
+      contentType: attributes.contentType,
+      customCoverage: {},
+      visibility: null,
+      isCustom: attributes.isCustom,
+      proxy: attributes.proxy,
+      isFullPackage: false,
+      accessTypeId: null,
+      customAltNames: [],
+    },
+  },
+});
+
+// Builds the package PUT body the way ui-eholdings does (serializePackageAttributes,
+// populatePackageAttributesFromForm, deselectPackage in usePackageModel): only the editable
+// attributes, taken from the package data (GET response) with the caller's changes.
+// undefined drops a field (cy.request() uses JSON.stringify); the backend rejects empty
+// customDisplayName, customDescription and url values.
 const generatePackageBodyForUpdate = (updatedPackageData) => {
+  const packageAttributes = updatedPackageData.attributes;
+  const { isSelected, isCustom, selectedCount, titleCount } = packageAttributes;
+  const isPartiallySelected = selectedCount > 0 && selectedCount !== titleCount;
+  const attributes = {
+    name: packageAttributes.name,
+    isSelected,
+    allowKbToAddTitles: packageAttributes.allowKbToAddTitles,
+    contentType: packageAttributes.contentType,
+    customCoverage: packageAttributes.customCoverage,
+    visibility: packageAttributes.visibility,
+    isCustom,
+    proxy: packageAttributes.proxy,
+    packageToken: packageAttributes.packageToken,
+    // true selects all titles of the package
+    isFullPackage: isSelected && !isPartiallySelected,
+    accessTypeId: packageAttributes.accessTypeId,
+    customAltNames: packageAttributes.customAltNames,
+    customDisplayName: packageAttributes.customDisplayName || undefined,
+    customDescription: packageAttributes.customDescription || undefined,
+    // editable on custom packages only (a managed package PUT with them gets 403 from HoldingsIQ)
+    url: (isCustom && packageAttributes.url) || undefined,
+    isFreeAccess: isCustom ? packageAttributes.isFreeAccess : undefined,
+  };
+  if (!isSelected && !isCustom) {
+    // an unselected managed package keeps no customizations (ManagedPackagePutBodyValidator)
+    Object.assign(attributes, {
+      allowKbToAddTitles: false,
+      visibility: null,
+      customCoverage: {},
+      accessTypeId: null,
+      packageToken: undefined,
+      url: undefined,
+      isFreeAccess: undefined,
+    });
+  }
   return {
     data: {
       id: updatedPackageData.id,
       type: updatedPackageData.type,
-      attributes: {
-        name: updatedPackageData.attributes.name,
-        // backend does not allow for empty customDisplayName values
-        // undefined value drops the whole field as cy.request() uses JSON.stringify
-        customDisplayName: updatedPackageData.attributes.customDisplayName || undefined,
-        isSelected: updatedPackageData.attributes.isSelected,
-        allowKbToAddTitles:
-          updatedPackageData.attributes.isSelected && !updatedPackageData.attributes.isCustom,
-        contentType: updatedPackageData.attributes.contentType,
-        customCoverage: updatedPackageData.attributes.customCoverage,
-        customAltNames: updatedPackageData.attributes.customAltNames,
-        visibility: updatedPackageData.attributes.isSelected
-          ? updatedPackageData.attributes.visibility
-          : null,
-        isCustom: updatedPackageData.attributes.isCustom,
-        proxy: updatedPackageData.attributes.isSelected
-          ? updatedPackageData.attributes.proxy
-          : null,
-        packageToken: updatedPackageData.attributes.packageToken,
-        isFullPackage: true,
-      },
+      attributes,
     },
   };
 };
@@ -477,16 +594,105 @@ export default {
       const targetPackage = searchResponse.body.data.filter(
         (pkg) => pkg.attributes.name === packageName,
       )[0];
-      this.getPackageDataViaApi(targetPackage.id).then(({ body: { data } }) => {
-        data.attributes.isSelected = false;
-        data.attributes.visibility = null;
-        data.attributes.customCoverage = {
-          beginCoverage: '',
-          endCoverage: '',
-        };
-        this.updatePackageViaApi(data);
+      this.setPackageSelectionViaApi(targetPackage.id, false);
+    });
+  },
+
+  // Selects or deselects a package like the "Add to holdings" / "Remove from holdings" actions;
+  // a package already in that state is not updated (HoldingsIQ rejects updates of an unselected package)
+  setPackageSelectionViaApi(packageId, isSelected = true) {
+    return this.getPackageDataViaApi(packageId).then(({ body: { data } }) => {
+      if (data.attributes.isSelected === isSelected) return;
+      data.attributes.isSelected = isSelected;
+      if (isSelected) {
+        // whole package, with the KB adding its new titles (selectPackage in ui-eholdings)
+        data.attributes.selectedCount = data.attributes.titleCount;
+        data.attributes.allowKbToAddTitles = true;
+        data.attributes.customCoverage = {};
+      }
+      this.updatePackageViaApi(data);
+    });
+  },
+
+  // Returns the package (exact name match) from the search results
+  getPackageByExactNameViaApi(packageName) {
+    return this.getPackageViaApi(packageName).then(({ body }) => {
+      return body.data.find((pkg) => pkg.attributes.name === packageName);
+    });
+  },
+
+  // Updates a package the same way the UI does: merges "attributeOverrides" (real package record
+  // attribute names/shapes, e.g. customDescription, accessTypeId, visibility, proxy) into the
+  // current attributes of the package, formats them and sends only the editable attributes.
+  updatePackageAttributesViaApi(packageId, attributeOverrides = {}) {
+    return this.getPackageDataViaApi(packageId).then(({ body: { data } }) => {
+      const attributes = serializePackageAttributes(
+        populatePackageAttributes(data.attributes, attributeOverrides),
+      );
+
+      return cy.okapiRequest({
+        method: 'PUT',
+        path: `eholdings/packages/${packageId}`,
+        contentTypeHeader: 'application/vnd.api+json',
+        body: { data: { id: packageId, type: 'packages', attributes } },
+        isDefaultSearchParamsRequired: false,
       });
     });
+  },
+
+  // Same as updatePackageAttributesViaApi, but for a custom package: besides the common custom fields
+  // it can set "url" and "isFreeAccess" (Package access: true = Public, false = Controlled)
+  updateCustomPackageAttributesViaApi(packageId, attributeOverrides = {}) {
+    return this.getPackageDataViaApi(packageId).then(({ body: { data } }) => {
+      const attributes = serializePackageAttributes(
+        populatePackageAttributes(data.attributes, attributeOverrides),
+        CUSTOM_PACKAGE_PUT_ATTRIBUTES,
+      );
+
+      return cy.okapiRequest({
+        method: 'PUT',
+        path: `eholdings/packages/${packageId}`,
+        contentTypeHeader: 'application/vnd.api+json',
+        body: { data: { id: packageId, type: 'packages', attributes } },
+        isDefaultSearchParamsRequired: false,
+      });
+    });
+  },
+
+  // Selects a managed package and sets the given custom attributes (see updatePackageAttributesViaApi)
+  setManagedPackageCustomFieldsViaApi(packageId, attributeOverrides = {}) {
+    return this.updatePackageAttributesViaApi(packageId, {
+      ...attributeOverrides,
+      isSelected: true,
+    });
+  },
+
+  // Removes a managed package from holdings, sending the same body as the UI does when deselecting.
+  // The KB drops all custom fields of an unselected package, so no other attributes are sent.
+  removeManagedPackageFromHoldingsViaApi(packageId) {
+    return this.getPackageDataViaApi(packageId).then(({ body: { data } }) => {
+      return cy.okapiRequest({
+        method: 'PUT',
+        path: `eholdings/packages/${packageId}`,
+        contentTypeHeader: 'application/vnd.api+json',
+        body: buildDeselectPackageBody(data),
+        isDefaultSearchParamsRequired: false,
+      });
+    });
+  },
+
+  // Polls the package until the KB reports the given selection status
+  waitForPackageSelectionViaApi(packageId, isSelected = true) {
+    return recurse(
+      () => this.getPackageDataViaApi(packageId),
+      ({ body: { data } }) => data.attributes.isSelected === isSelected,
+      {
+        timeout: 3 * 60_000,
+        delay: 5_000,
+        log: true,
+        error: `Package ${packageId} is not ${isSelected ? 'selected' : 'unselected'} in the KB after 3 minutes`,
+      },
+    );
   },
 
   createPackageViaAPI(packageBody = defaultPackage) {
@@ -596,6 +802,8 @@ export default {
         (pkg) => pkg.attributes.name === packageName,
       )[0];
       this.getPackageDataViaApi(targetPackage.id).then(({ body: { data } }) => {
+        // nothing to change (e.g. clearing the name of a package that has none, often unselected)
+        if ((data.attributes.customDisplayName || '') === (customDisplayName || '')) return;
         data.attributes.customDisplayName = customDisplayName;
         this.updatePackageViaApi(data);
       });

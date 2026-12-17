@@ -1,0 +1,3 @@
+# `cypress/support/fragments/data-export/selectJobProfile.js`
+
+Encapsulates the job profile selection modal shown after file upload in Data Export. Functions: `verifySelectJobPane()`, `verifyExistingJobProfiles()`, `verifySearchBox()`, `verifySearchButton(isDisabled)`, `searchForAJobProfile(profile)`, `verifySearchResult(filter, shouldBeEmpty=false)`, `pressBackspaceXTimes(times)`, `clearSearchField()`, `verifyClearedSearchBox()`, `verifySubtitle()`, `verifyTableColumns()`, `verifyJobProfileStatus(profileName, expectedStatus)`, `selectJobProfile(profileName)`, `selectRecordType(selectType)`, `verifyJobProfileAbsentInModal(profileName)`, `clickRunButton()`, `closeModal()`

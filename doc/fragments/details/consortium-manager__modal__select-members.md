@@ -1,0 +1,4 @@
+# `cypress/support/fragments/consortium-manager/modal/select-members.js`
+
+Encapsulates the "Select members" modal in Consortium Manager (choose which member tenants an action applies to).  
+Functions: `waitLoading()`, `verifyInitialStatusOfSearchAndFilterPane()`, `verifyAvailableTenants(tenantsList)`, `verifyMembersFound(count)`, `verifyInitialStatusOfMembersPane(count)`, `verifyTotalSelected(count='')`, `verifyModalCloseButtonEnabled()`, `verifyModalSaveButtonEnabled()`, `verifyModalCancelButtonEnabled()`, `verifySelectAllIsChecked()`, `verifyMemberIsSelected(member, status)`, `changeSelectAllCheckbox(status)`, `selectMembers(...members)`, `selectAllMembers()`, `searchTenant(tenant)`, `saveAndClose()`, `verifyStatusOfSelectMembersModal(members, total, allMembersSelected)`, `checkMember(tenantName, shouldBeChecked=true)`, `selectMember(memberName)`.

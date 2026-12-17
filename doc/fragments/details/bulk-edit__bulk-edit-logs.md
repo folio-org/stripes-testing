@@ -1,0 +1,76 @@
+# `cypress/support/fragments/bulk-edit/bulk-edit-logs.js`
+
+Encapsulates the Bulk Edit Logs tab (job history, filtering, downloading log files).
+
+Functions (60+):
+- `waitLogsTableLoading()` wait for logs table
+- `resetAllBtnIsDisabled(isDisabled)` / `resetAll()` reset button state
+- `logActionsIsAbsent()` / `verifyLogActionsButtonAbsentInARow(jobHrid)` actions button assertions
+- `checkLogsCheckbox(status)` / `resetStatuses()` / `checkHoldingsCheckbox()` / `checkItemsCheckbox()` / `checkUsersCheckbox()` / `checkInstancesCheckbox()` filter checkboxes
+- `verifyRecordTypesSortedAlphabetically()` assert record types in alphabetical order
+- `verifyCellsValues(column, expectedValue)` / `verifyDateCellsValues(column, fromDate, toDate)` cell content assertions
+- `clickLogsStatusesAccordion()` / `clickLogsStartedAccordion()` / `clickLogsEndedAccordion()` accordion toggles
+- Filter accordion verifiers and date filter functions (started/ended date range pickers)
+- `clickActionsOnTheRow(row)` / `verifyLogStatus(runByUsername, content)` / `clickActionsRunBy(runByUsername)` / `clickActionsByJobHrid(jobHrid)` row actions
+- `verifyLogsRowAction()` / `verifyLogsRowActionForBulkDelete()` / `verifyLogsRowActionWhenCompleted(isMarcInstance)` row action menu options
+- Download functions for matched records, changed records, errors, Marc files: `downloadQueryIdentifiers()`, `downloadFileUsedToTrigger()`, `downloadFileWithErrorsEncountered()`, `downloadFileWithMatchingRecords()`, `downloadFileWithProposedChanges()`, `downloadFileWithProposedChangesMarc()`, `downloadFileWithUpdatedRecords()`, `downloadFileWithUpdatedRecordsMarc()`, `downloadFileWithCommitErrors()`, `downloadQueryStatementFile()`, `downloadFileWithErrorsFromDeleting()`
+- `verifyLogsTableHeaders(verification)` verify column headers
+- `fillLogsStartDate(fromDate, toDate)` / `fillLogsEndDate(fromDate, toDate)` / `applyStartDateFilters()` / `applyEndDateFilters()` date filter interactions
+- Sort direction verifiers
+- `verifyLogsPagination(recordsNumber, isNextButtonDisabled)` pagination assertions
+- `clickChooseUserUnderUserAccordion()` click the "Select control" button in the User accordion (with 2 s waits)
+- `clickClearSelectedButton(accordion)` click the clear-selected button in the accordion
+- `clickClearSelectedDateButton(accordion, textField)` click the clear button of the date text field in the accordion
+- `clickClearSelectedFiltersButton(accordion)` click the clear-selected-filters (x) button in the accordion
+- `clickClearStartedFilter()` click "Clear selected Started filters" in the Started accordion
+- `clickLogHeader(header)` click the column header (sorts) and wait 2 s
+- `clickUserAccordion()` toggle the User accordion header
+- `fillLogsDate(accordion, dataPicker, value)` fill a date field in the accordion
+- `fillUserFilterInput(userName)` open the user selection and type the user name into its filter
+- `getRecordsFoundCount()` return the number parsed from the "N records found" subtitle (0 if none)
+- `noLogResultsFound()` assert "No results found. Please check your filters." and "0 records found"
+- `scrollLogsTableTo(direction)` scroll the logs table (if scrollable) to the direction
+- `selectUserFromDropdown(name)` open the user selection and choose the user
+- `verifyActionsRunBy(name)` assert a log row for the user ("Run by") exists
+- `verifyCheckboxIsSelected(checkbox, isChecked = false)` assert the checkbox (by name) checked state
+- `verifyClearSelectedButtonExists(accordion, presence = true)` assert the clear-selected button exists/absent in the accordion
+- `verifyClearSelectedDateButtonExists(accordion, textField)` assert the clear button exists in the date field
+- `verifyClearSelectedFiltersButton(accordion, verification = 'exists')` assert the clear-selected-filters button state in the accordion
+- `verifyDateAccordionValidationMessage(accordion, message)` assert the accordion validation message
+- `verifyDateFieldWithError(accordion, textField, errorMessage)` assert the date field shows the error icon, border and message
+- `verifyDirection(header, direction = 'descending')` assert the column header sort direction
+- `verifyNoDirection(header)` assert the column header has no sort direction
+- `verifyEditingColumnValue(runByUsername, content)` assert the Editing column value in the user's log row
+- `verifyEmptyUserDropdown()` assert the user dropdown shows "-List is empty-"
+- `verifyLogResultsFound()` assert the logs results list exists
+- `verifyLogsDateFilledIsEqual(accordion, fieldName, valueToVerify)` assert the date field value
+- `verifyLogsEndedAccordionCollapsed()` assert the Ended accordion is collapsed with no date fields
+- `verifyLogsEndedAccordionExistsWithElements()` assert the Ended accordion is open with its date fields
+- `verifyLogsPane()` assert the initial logs pane (statuses unchecked, toggle off, accordions)
+- `verifyLogsPaneHeader()` assert the "Bulk edit logs" header and "records found" subtitle
+- `verifyLogsRecordTypesAccordionCollapsed()` assert the Record types accordion is collapsed
+- `verifyLogsRecordTypesAccordionExistsAndUnchecked()` assert the Record types accordion is open with unchecked checkboxes
+- `verifyLogsRowActionForBulkDeleteWithErrors()` assert row actions: trigger, matching records, errors deleting; no preview of proposed changes
+- `verifyLogsRowActionForBulkDeleteWithQuery()` assert row actions: query identifiers, query statement, matching records, errors deleting
+- `verifyLogsRowActionWhenCompletedWithErrors()` assert row actions: trigger, matching records, errors encountered, preview of proposed changes, updated records, errors committing
+- `verifyLogsRowActionWhenCompletedWithErrorsWithoutModification()` assert row actions: trigger and errors encountered
+- `verifyLogsRowActionWhenCompletedWithQuery(isMarcInstance = false)` assert row actions: query identifiers, matching records, preview, updated records (plus MARC preview/updated records when isMarcInstance)
+- `verifyLogsRowActionWhenNoChangesApplied()` assert row actions: trigger, matching records, preview of proposed changes, errors committing
+- `verifyLogsRowActionWhenRunQuery()` assert row actions: query identifiers and matching records
+- `verifyLogsRowActionWhenRunQueryWithErrors()` assert row actions: query identifiers, matching records, errors encountered
+- `verifyLogsRowActionWhenRunQueryWithErrorsWithoutModification()` assert row actions: query identifiers and errors encountered
+- `verifyLogsRowActionWithoutMatchingErrorWithCommittingErrors()` assert row actions: trigger, matching records, preview, updated records, errors committing
+- `verifyLogsRowActionWithoutMatchingErrorWithCommittingErrorsQuery()` assert row actions: query identifiers, matching records, preview, updated records, errors committing
+- `verifyLogsStartedAccordionCollapsed()` assert the Started accordion is collapsed with no date fields
+- `verifyLogsStartedAccordionExistsWithElements()` assert the Started accordion is open with its date fields
+- `verifyLogsStatusesAccordionCollapsed()` assert the Statuses accordion is collapsed
+- `verifyLogsStatusesAccordionExistsAndUnchecked()` assert the Statuses accordion is open with unchecked checkboxes
+- `verifyNumberOfRecordsColumnValue(runByUsername, content)` assert the "# of records" value in the user's log row
+- `verifyOperationHrid(runByUsername, operationHrid)` assert the operation HRID cell in the user's log row
+- `verifyProcessedColumnValue(runByUsername, content)` assert the Processed column value in the user's log row
+- `verifyRecordTypesValues(expectedRecordTypes = ['Inventory - instances', 'Inventory - instances (MARC)'])` assert every value in the record type column is one of the expected types
+- `verifyTriggerLogsAction()` assert the trigger action button exists
+- `verifyUserAccordionCollapsed()` assert the User accordion is collapsed
+- `verifyUserIsInUserList(name)` assert the user option is in the list
+- `verifyUserIsNotInUserList(name)` assert the user option is not in the list
+- `waitingFileDownload()` wait 3 s for the file download

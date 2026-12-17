@@ -4,7 +4,13 @@ import {
   RECEIVING_PIECE_FORM_FIELD_LABELS,
   RECEIVING_PIECE_STATUSES,
 } from '../../support/constants';
-import { BasicOrderLine, NewOrder, OrderLines, Orders } from '../../support/fragments/orders';
+import {
+  BasicOrderLine,
+  NewOrder,
+  OrderLines,
+  Orders,
+  Pieces,
+} from '../../support/fragments/orders';
 import DateTools from '../../support/utils/dateTools';
 import InteractorsTools from '../../support/utils/interactorsTools';
 import InventoryInstances from '../../support/fragments/inventory/inventoryInstances';
@@ -117,6 +123,16 @@ describe('Receiving', () => {
       });
   };
 
+  // "Send claim" is available only for a piece in "Late" status
+  const markPieceLate = () => {
+    return Receiving.getPiecesViaApi(testData.orderLine.id).then(([piece]) => {
+      return Pieces.updateOrderPiecesStatusesBatchViaApi({
+        pieceIds: [piece.id],
+        receivingStatus: RECEIVING_PIECE_STATUSES.LATE,
+      });
+    });
+  };
+
   const createUserAndLogin = () => {
     return cy
       .createTempUser([
@@ -142,6 +158,7 @@ describe('Receiving', () => {
       .then(fetchReferenceData)
       .then(createOrderWithOrderLine)
       .then(openOrder)
+      .then(markPieceLate)
       .then(createUserAndLogin);
   });
 
@@ -166,6 +183,7 @@ describe('Receiving', () => {
       Receiving.selectFromResultsList(testData.orderLine.titleOrPackage);
       ReceivingDetails.checkTitlePaneIsDisplayed(testData.orderLine.titleOrPackage);
       ReceivingDetails.verifyExpectedRecordsCount(1);
+      ReceivingDetails.checkExpectedTableContent([{ status: RECEIVING_PIECE_STATUSES.LATE }]);
 
       // Step 2: Open the piece in "Expected" accordion
       ReceivingDetails.openEditPieceModal();
@@ -200,7 +218,12 @@ describe('Receiving', () => {
         { label: EXTERNAL_NOTE, conditions: { value: notes.first.external } },
       ]);
 
-      // Step 10: Send the claim again with edited notes
+      // Step 10: Mark the piece late, send the claim again with edited notes
+      EditPieceModal.openActionsMenu();
+      EditPieceModal.clickMarkLateButton();
+      ReceivingDetails.checkExpectedTableContent([{ status: RECEIVING_PIECE_STATUSES.LATE }]);
+      ReceivingDetails.openEditPieceModal();
+      EditPieceModal.waitLoading();
       EditPieceModal.openActionsMenu();
       EditPieceModal.clickSendClaimButton();
       SendClaimModal.fillClaimExpiryDate(claimExpiryDates.nextWeek);

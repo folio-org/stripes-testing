@@ -1,0 +1,55 @@
+# `cypress/support/fragments/finance/groups/groups.js`
+
+Fragment for the Finance Group list/search page, covering UI creation, fund assignment, filter operations, financial summary assertions, and CRUD API commands.
+
+**Exported functions:**
+- `getDefaultGroup()`
+- `createViaApi(groupProperties)`
+- `createDefaultGroup(defaultGroup)`
+- `createDefaultGroupAndCaptureId(defaultGroup)`
+- `waitForGroupDetailsLoading()`
+- `deleteGroupViaActions()`
+- `openSelectFundsModal()`
+- `addLedgerToGroup(ledgerName)`
+- `addFundToGroup(fundName)`
+- `checkAddingMultiplyFunds(secondFundName, firstFundName)`
+- `removeFundFromGroup(fundName)`
+- `verifyFundsCount(count)`
+- `waitLoading()`
+- `tryToCreateGroupWithoutMandatoryFields(groupName)`
+- `checkSearchResults(groupName)`
+- `resetFilters()`
+- `openAcquisitionAccordion()`
+- `selectNoAcquisitionUnit()`
+- `selectActiveStatus()`
+- `checkCreatedGroup(defaultGroup)`
+- `checkFYInGroup(fiscalYear)`
+- `deleteGroupViaApi(groupId)`
+- `selectGroup(GroupName)`
+- `checkCreatedInList(GroupName)`
+- `searchByName(name)`
+- `selectGroupByName(GroupName)`
+- `checkFinancialSummary({ summary, information, balance })`
+- `checkBalance({ name, value })`
+- `checkZeroSearchResultsHeader()`
+- `createGroupWithAcquisitionUnit(group, acquisitionUnitName)`
+- `createGroupWithAcquisitionUnitAndCaptureId(group, acquisitionUnitName)`
+- `checkPageTitle(expectedTitle)`
+- `closeDetailsPane()`
+- `clickResetAll()`
+- `verifySearchFieldIsEmpty()`
+- `filterByStatus(statusName)`
+- `filterByLedgerInModal(ledgerName)`
+- `filterByStatusInModal(statusName)`
+- `verifyTotalSelectedInModal(count)`
+- `verifyPreviousButtonInModal(enabled)`
+- `verifyNextButtonInModal(enabled)`
+- `clickNextButtonInModal()`
+- `clickPreviousButtonInModal()`
+- `selectAllFundsOnPage()`
+- `verifySelectAllCheckboxInModal(checked)`
+- `selectFundInModalByIndex(rowIndex)`
+- `verifyFundsCountInModal(count)`
+- `verifyRecordsFoundTextInModal()`
+- `verifyPaginationIndicatorInModal()`
+- `clickSaveInModal()`
