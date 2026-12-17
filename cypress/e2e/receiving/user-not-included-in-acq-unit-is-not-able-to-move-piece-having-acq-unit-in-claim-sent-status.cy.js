@@ -3,6 +3,7 @@ import {
   ACQUISITION_METHOD_NAMES_IN_PROFILE,
   ORDER_STATUSES,
   POL_CREATE_INVENTORY_SETTINGS,
+  RECEIVING_PIECE_STATUSES,
 } from '../../support/constants';
 import permissions from '../../support/dictionary/permissions';
 import InventoryInstances from '../../support/fragments/inventory/inventoryInstances';
@@ -10,6 +11,7 @@ import BasicOrderLine from '../../support/fragments/orders/basicOrderLine';
 import NewOrder from '../../support/fragments/orders/newOrder';
 import OrderLines from '../../support/fragments/orders/orderLines';
 import Orders from '../../support/fragments/orders/orders';
+import Pieces from '../../support/fragments/orders/pieces/pieces';
 import NewOrganization from '../../support/fragments/organizations/newOrganization';
 import Organizations from '../../support/fragments/organizations/organizations';
 import DeletePieceModal from '../../support/fragments/receiving/modals/deletePieceModal';
@@ -111,6 +113,14 @@ describe('Receiving', () => {
                       }).then(() => {
                         cy.getAdminToken();
                         cy.wait(3000);
+
+                        // "Send claim" is available only for a piece in "Late" status
+                        Receiving.getPiecesViaApi(orderLine.id).then((pieces) => {
+                          Pieces.updateOrderPiecesStatusesBatchViaApi({
+                            pieceIds: pieces.map(({ id }) => id),
+                            receivingStatus: RECEIVING_PIECE_STATUSES.LATE,
+                          });
+                        });
 
                         Receiving.getTitleByPoLineIdViaApi(orderLine.id).then((titleData) => {
                           Receiving.updateTitleViaApi({
