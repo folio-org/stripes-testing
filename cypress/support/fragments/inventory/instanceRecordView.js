@@ -229,6 +229,21 @@ export const actionsMenuOptions = {
 export default {
   waitLoading,
   clickActionsButton,
+  clickCustomLink(linkText) {
+    clickActionsButton();
+    cy.do(Button({ text: linkText }).click());
+  },
+  verifyCustomLinkInExternalLinks(linkText, isPresent = true) {
+    clickActionsButton();
+    cy.contains('External links').should(isPresent ? 'exist' : 'not.exist');
+    cy.contains('button', linkText).should(isPresent ? 'exist' : 'not.exist');
+  },
+  verifyCustomLinksInExternalLinks({ visible = [], absent = [] } = {}) {
+    clickActionsButton();
+    cy.contains('External links').should('exist');
+    visible.forEach((linkText) => cy.contains('button', linkText).should('exist'));
+    absent.forEach((linkText) => cy.contains('button', linkText).should('not.exist'));
+  },
   getMultiColumnListCellsValues,
   verifyResourceTitle,
   verifyIndexTitle,

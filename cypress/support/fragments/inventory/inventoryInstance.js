@@ -1180,9 +1180,10 @@ export default {
     cy.do(Button('Edit').click());
   },
 
-  closeInstancePage() {
-    cy.do(Button({ ariaLabel: 'Close ' }).click());
-    cy.expect(instanceDetailsSection.exists());
+  closeInstancePage(instanceTitle, isSharedInstance = false) {
+    const instanceType = isSharedInstance ? 'Shared instance' : 'Instance';
+    cy.do(Button({ ariaLabel: `Close ${instanceType} • ${instanceTitle} ` }).click());
+    cy.expect(instanceDetailsSection.absent());
   },
 
   addTag: (tagName) => {

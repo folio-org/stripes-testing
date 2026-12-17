@@ -1381,6 +1381,10 @@ export default {
     internal: 'ui-inventory.settings.list.view',
     gui: 'Settings (Inventory): View list of settings pages',
   },
+  uiSettingsInventoryManageInstanceCustomLinks: {
+    internal: 'ui-inventory.settings.instance-custom-links.manage',
+    gui: 'Settings (Inventory): Manage instance custom links',
+  },
   // Added the below permissions for custom label creation
 
   uiSettingsEHoldingsViewAccessStatusTypes: {
