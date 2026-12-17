@@ -102,6 +102,13 @@ export default {
     cy.expect(Callout(including('The FOLIO password has been successfully changed for')).exists());
   },
 
+  // clicks "Save" and waits for nothing - for the cases when the password change is expected to
+  // fail (saveNewPassword waits for the success callout)
+  clickSave() {
+    cy.expect(saveButton.is({ disabled: false }));
+    cy.do(saveButton.click());
+  },
+
   fillPasswordFields(currentPassword, newPassword, confirmPassword) {
     this.typeCurrentPassword(currentPassword);
     cy.wait(1000);

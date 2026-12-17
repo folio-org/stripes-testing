@@ -41,6 +41,10 @@ const resetButton = Button({ id: 'reset-fiscal-years-filters' });
 const searchField = SearchField({ id: 'input-record-search' });
 const searchButton = Button('Search');
 const cancelButton = Button(COMMON_BUTTON_LABELS.CANCEL);
+const nameField = TextField('Name*');
+const codeField = TextField('Code*');
+const periodStartField = TextField({ name: 'periodStart' });
+const periodEndField = TextField({ name: 'periodEnd' });
 
 const buttons = {
   [COMMON_BUTTON_LABELS.CANCEL]: cancelButton,
@@ -249,12 +253,13 @@ export default {
       body: fiscalYear,
     });
   },
-  deleteFiscalYearViaApi: (fiscalYearId, failOnStatusCode) => cy.okapiRequest({
-    method: 'DELETE',
-    path: `finance/fiscal-years/${fiscalYearId}`,
-    isDefaultSearchParamsRequired: false,
-    failOnStatusCode,
-  }),
+  deleteFiscalYearViaApi: (fiscalYearId, failOnStatusCode) =>
+    cy.okapiRequest({
+      method: 'DELETE',
+      path: `finance/fiscal-years/${fiscalYearId}`,
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode,
+    }),
 
   selectFY: (FYName) => {
     cy.wait(4000);
@@ -263,6 +268,19 @@ export default {
 
   expectFY: (FYName) => {
     cy.expect(fiscalYearResultsSection.find(Link(FYName)).exists());
+  },
+
+  checkFiscalYearAbsent: (FYName) => {
+    cy.expect(fiscalYearResultsSection.find(Link(FYName)).absent());
+  },
+
+  fillMandatoryFields(fiscalYear) {
+    cy.do([
+      nameField.fillIn(fiscalYear.name),
+      codeField.fillIn(fiscalYear.code),
+      periodStartField.fillIn(fiscalYear.periodBeginDate),
+      periodEndField.fillIn(fiscalYear.periodEndDate),
+    ]);
   },
 
   assignAU: (AUName) => {
@@ -355,7 +373,18 @@ export default {
         return fiscalYears[0];
       }
 
-      return this.createViaApi(this.defaultUiFiscalYear);
+      const year = new Date().getFullYear();
+
+      return this.createViaApi({
+        id: uuid(),
+        name: `Fiscal Year ${year}`,
+        code: DateTools.getCurrentFiscalYearCode(),
+        currency: 'USD',
+        periodStart: `${year}-01-01T00:00:00.000+00:00`,
+        periodEnd: `${year}-12-31T23:59:59.000+00:00`,
+        description: `Fiscal year for ${year}`,
+        series: 'FY',
+      });
     });
   },
 

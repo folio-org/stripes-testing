@@ -159,10 +159,10 @@ describe('Receiving', () => {
           { option: 'Save and create another', disabled: true },
           { option: 'Quick receive', disabled: true },
           { option: 'Mark late', disabled: true },
-          { option: 'Send claim', disabled: true },
           { option: 'Delay claim', disabled: true },
           { option: 'Unreceivable', disabled: true },
           { option: 'Delete', disabled: false },
+          { option: 'Send claim', absent: true },
         ]);
       },
     );

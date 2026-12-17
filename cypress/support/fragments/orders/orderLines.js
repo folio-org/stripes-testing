@@ -12,6 +12,7 @@ import {
   MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
+  MultiSelect,
   Pane,
   PaneContent,
   PaneHeader,
@@ -116,6 +117,7 @@ const paneHeaderOrderLinesDetailes = PaneHeader({ id: 'paneHeaderorder-lines-det
 const orderLineDetailsPane = Pane({ id: 'order-lines-details' });
 const physicalResourceDetailsAccordion = Accordion('Physical resource details');
 const eResourcesDetails = Accordion('E-resources details');
+const linkedInstanceAccordion = Accordion('Linked instance');
 const fundDistributionAccordion = Accordion({ id: 'FundDistribution' });
 const polListingAccordion = Section({ id: 'POListing' });
 const breakInstanceConnectionModal = Modal({ id: 'break-instance-connection-confirmation' });
@@ -1631,7 +1633,12 @@ export default {
     submitOrderLine();
   },
 
-  fillInPOLineInfoForExportWithLocationAndAccountNumber(AUMethod, location, accountNumber) {
+  fillInPOLineInfoForExportWithLocationAndAccountNumber(
+    AUMethod,
+    location,
+    accountNumber,
+    { automaticExport = false } = {},
+  ) {
     cy.wait(4000);
     cy.do([
       orderFormatSelect.choose(ORDER_FORMAT_NAMES.ELECTRONIC_RESOURCE),
@@ -1653,6 +1660,9 @@ export default {
       electronicUnitPriceTextField.has({ value: electronicUnitPrice }),
       quantityElectronicTextField.has({ value: quantityElectronic }),
     ]);
+    if (automaticExport) {
+      cy.do(Checkbox({ name: 'automaticExport' }).checkIfNotSelected());
+    }
     save();
     // If purchase order line will be dublicate, Modal with button 'Submit' will be activated
     cy.wait(2000);
@@ -2276,13 +2286,11 @@ export default {
     ]);
   },
 
-  openLinkedInstance() {
-    cy.do(Accordion('Linked instance').clickHeader());
-    cy.do(
-      Accordion('Linked instance')
-        .find(Link({ href: including('/inventory/view') }))
-        .click(),
-    );
+  openLinkedInstance({ shouldExpand = true } = {}) {
+    if (shouldExpand) {
+      cy.do(linkedInstanceAccordion.clickHeader());
+    }
+    cy.do(linkedInstanceAccordion.find(Link({ href: including('/inventory/view') })).click());
   },
 
   getAssignedPOLNumber: () =>
@@ -2732,6 +2740,18 @@ export default {
     cy.do([quantityPhysicalLocationField.fillIn(quantity), saveAndCloseButton.click()]);
     cy.wait(4000);
     submitOrderLine();
+  },
+
+  openLocationLookUp() {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, ORDER_LINE_FILTER_LABELS.LOCATION);
+    cy.expect(
+      filtersPane
+        .find(Section({ label: ORDER_LINE_FILTER_LABELS.LOCATION }))
+        .find(MultiSelect())
+        .has({ disabled: true }),
+    );
+    cy.do(locationLookUpButton.click());
+    SelectLocationModal.waitLoading();
   },
 
   selectLocationInFilters(locationName, options = {}) {

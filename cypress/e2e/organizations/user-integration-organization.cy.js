@@ -94,7 +94,7 @@ describe('Organizations', () => {
         vendorEDICodeFor2Integration,
         libraryEDICodeFor2Integration,
         organization.accounts[1].accountNo,
-        'Purchase At Vendor System',
+        'Purchase at vendor system',
       );
       InteractorsTools.checkCalloutMessage('Integration was saved');
       Organizations.checkTwoIntegationsAdd(

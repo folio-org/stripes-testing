@@ -337,13 +337,12 @@ export default {
   },
 
   clearAndVerifyErrorMessageAndEditName(name, newName) {
-    getRowIndexesByColumnValue(columnIndex.name, (text) => text === name).then(([index]) => {
-      this.clickEditByName(name);
-      this.clearSubjectTypeName();
-      clickSaveButton();
-      this.validateNameFieldWithError('Please fill this in to continue');
-      fillNameField(newName, index);
-    });
+    this.clickEditByName(name);
+    this.clearSubjectTypeName();
+    clickSaveButton();
+    this.validateNameFieldWithError('Please fill this in to continue');
+    // the row being edited has the only name field: no row index, which other specs' records can shift
+    cy.do(nameField.fillIn(newName));
     cy.expect([cancelButton.has({ disabled: false }), saveButton.has({ disabled: false })]);
     clickSaveButton();
   },

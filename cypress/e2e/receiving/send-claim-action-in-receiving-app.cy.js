@@ -7,6 +7,7 @@ import {
   EXPORT_MANAGER_JOBS_STATUS_LABELS,
   ORDER_STATUSES,
   ORGANIZATION_INTEGRATION_CONFIG,
+  RECEIVING_PIECE_FORM_ACTIONS_LABELS,
   RECEIVING_PIECE_FORM_FIELD_LABELS,
   RECEIVING_PIECE_STATUSES,
 } from '../../support/constants';
@@ -177,7 +178,7 @@ describe('Receiving', () => {
         );
       });
 
-      // Order #2: quantity 1
+      // Order #2: quantity 1, the piece is "Late"
       createOrderWithOrderLine({
         organization: testData.organization2,
         title: testData.orderLine2Title,
@@ -194,6 +195,7 @@ describe('Receiving', () => {
             Pieces.updateOrderPieceViaApi({
               ...piece,
               displaySummary: testData.noIntegrationPieceSummary,
+              receivingStatus: RECEIVING_PIECE_STATUSES.LATE,
             });
           },
         );
@@ -254,18 +256,14 @@ describe('Receiving', () => {
         RECEIVING_PIECE_STATUSES.LATE,
       );
 
-      // Step 2: Open the "Expected" piece, select "Send claim" option
+      // Steps 2-3: Open the "Expected" piece, "Send claim" option is not present in the dropdown
       ReceivingDetails.openEditPieceModal({ displaySummary: testData.expectedPieceSummary });
       EditPieceModal.waitLoading();
       EditPieceModal.openActionsMenu();
-      EditPieceModal.clickSendClaimButton();
-      SendClaimModal.verifyModalView({ hasIntegration: true });
-
-      // Step 3: Select a future date, click "Save & close"
-      SendClaimModal.fillClaimExpiryDate(testData.claimExpiryDate);
-      SendClaimModal.clickSaveAndCloseButton();
-      InteractorsTools.checkCalloutErrorMessage(ReceivingStates.pieceMustBeLate);
-      InteractorsTools.closeCalloutMessage();
+      EditPieceModal.verifyActionsMenuOptionsStates([
+        { option: RECEIVING_PIECE_FORM_ACTIONS_LABELS.MARK_LATE, disabled: false },
+        { option: RECEIVING_PIECE_FORM_ACTIONS_LABELS.SEND_CLAIM, absent: true },
+      ]);
 
       // Step 4: Close "Edit piece" form
       EditPieceModal.clickCancelButton();
@@ -285,6 +283,7 @@ describe('Receiving', () => {
       EditPieceModal.waitLoading();
       EditPieceModal.openActionsMenu();
       EditPieceModal.clickSendClaimButton();
+      SendClaimModal.verifyModalView({ hasIntegration: true });
       SendClaimModal.fillClaimExpiryDate(testData.claimExpiryDate);
       SendClaimModal.fillInternalNote(testData.internalNote);
       SendClaimModal.fillExternalNote(testData.externalNote);
@@ -382,10 +381,10 @@ describe('Receiving', () => {
       ReceivingDetails.verifyExpectedRecordsCount(1);
       ReceivingDetails.checkExpectedPieceStatus(
         testData.noIntegrationPieceSummary,
-        RECEIVING_PIECE_STATUSES.EXPECTED,
+        RECEIVING_PIECE_STATUSES.LATE,
       );
 
-      // Step 12: Open the "Expected" piece, select "Send claim" option
+      // Step 12: Open the "Late" piece, select "Send claim" option
       ReceivingDetails.openEditPieceModal({ displaySummary: testData.noIntegrationPieceSummary });
       EditPieceModal.waitLoading();
       EditPieceModal.openActionsMenu();

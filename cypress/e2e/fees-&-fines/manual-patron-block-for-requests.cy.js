@@ -2,21 +2,13 @@ import { Permissions } from '../../support/dictionary';
 import NewRequest from '../../support/fragments/requests/newRequest';
 import ServicePoints from '../../support/fragments/settings/tenant/servicePoints/servicePoints';
 import TopMenu from '../../support/fragments/topMenu';
+import AutomatedAndManualPatronBlocks from '../../support/fragments/users/automatedAndManualPatronBlocks';
 import UserEdit from '../../support/fragments/users/userEdit';
 import Users from '../../support/fragments/users/users';
 import UsersCard from '../../support/fragments/users/usersCard';
 import UsersSearchPane from '../../support/fragments/users/usersSearchPane';
 
-function addPatronBlock(description, user) {
-  return cy.createBlockApi({
-    desc: description,
-    borrowing: false,
-    renewals: false,
-    requests: true,
-    type: 'Manual',
-    userId: user.userId,
-  });
-}
+const blockedActions = { borrowing: false, renewals: false, requests: true };
 
 describe('Fees&Fines', () => {
   describe('Manual Patron Blocks', () => {
@@ -49,7 +41,11 @@ describe('Fees&Fines', () => {
         })
         .then(() => {
           UserEdit.addServicePointViaApi(testData.servicePoint.id, userData.user1.userId);
-          addPatronBlock(renewalsBlock.description1, userData.user1).then((body) => {
+          AutomatedAndManualPatronBlocks.addManualPatronBlockViaApi(
+            renewalsBlock.description1,
+            userData.user1,
+            blockedActions,
+          ).then((body) => {
             renewalsBlock.id11 = body.id;
           });
         });
@@ -67,10 +63,18 @@ describe('Fees&Fines', () => {
         })
         .then(() => {
           UserEdit.addServicePointViaApi(testData.servicePoint.id, userData.user2.userId);
-          addPatronBlock(renewalsBlock.description1, userData.user2).then((body) => {
+          AutomatedAndManualPatronBlocks.addManualPatronBlockViaApi(
+            renewalsBlock.description1,
+            userData.user2,
+            blockedActions,
+          ).then((body) => {
             renewalsBlock.id21 = body.id;
           });
-          addPatronBlock(renewalsBlock.description2, userData.user2).then((body) => {
+          AutomatedAndManualPatronBlocks.addManualPatronBlockViaApi(
+            renewalsBlock.description2,
+            userData.user2,
+            blockedActions,
+          ).then((body) => {
             renewalsBlock.id22 = body.id;
           });
         });

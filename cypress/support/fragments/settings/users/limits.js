@@ -38,6 +38,26 @@ export default {
       .then((response) => response.body.id);
   },
 
+  deleteViaApi: (limitId, ignoreErrors = false) => {
+    return cy.okapiRequest({
+      method: 'DELETE',
+      path: `patron-block-limits/${limitId}`,
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode: !ignoreErrors,
+    });
+  },
+
+  // Limits set through the UI have no known id, so they are found by the patron group
+  deleteAllForPatronGroupViaApi(patronGroupId) {
+    cy.okapiRequest({
+      path: 'patron-block-limits',
+      searchParams: { query: `patronGroupId==${patronGroupId}`, limit: 100 },
+      isDefaultSearchParamsRequired: false,
+    }).then(({ body }) => {
+      body.patronBlockLimits.forEach(({ id }) => this.deleteViaApi(id, true));
+    });
+  },
+
   getLimitIdViaApi(limitName) {
     return Conditions.getConditionsViaApi().then(
       (conditions) => conditions.find((condition) => condition.name === limitName).id,

@@ -394,6 +394,26 @@ const fillHoldingsType = (type) => {
   cy.wait(1000);
   cy.do(TextField('Holdings type').fillIn(`"${type}"`));
 };
+// The form is a redux-form: in the latest Chrome it ignores the value which is set by the
+// events dispatched from the code (even "choose" of the interactors), so the option is selected
+// with the real key presses (cypress-real-events) of the focused select, like a user does it.
+// selectOrName: the name attribute of the select, or a Select interactor
+const chooseOptionWithRealKeys = (selectOrName, optionText) => {
+  const select = typeof selectOrName === 'string' ? Select({ name: selectOrName }) : selectOrName;
+
+  cy.do(select.focus());
+  cy.focused()
+    .should('match', 'select')
+    .then(($select) => {
+      const selectElement = $select[0];
+      const steps =
+        [...selectElement.options].findIndex((option) => option.label === optionText) -
+        selectElement.selectedIndex;
+
+      Cypress._.times(Math.abs(steps), () => cy.realPress(steps > 0 ? 'ArrowDown' : 'ArrowUp'));
+    });
+  cy.expect(select.has({ checkedOptionText: optionText }));
+};
 const selectAdminNotesAction = (numberOfmappingField, action = actions.addTheseToExisting) => {
   // number needs for using this method in filling fields for holdings and item profiles
   const adminNoteFieldName = `profile.mappingDetails.mappingFields[${numberOfmappingField}].repeatableFieldAction`;
@@ -405,18 +425,10 @@ const selectAdminNotesAction = (numberOfmappingField, action = actions.addTheseT
 };
 const selectActionForStatisticalCode = (number, action = actions.addTheseToExisting) => {
   // number needs for using this method in filling fields for holdings and item profiles
-  const statisticalCodeFieldName = `profile.mappingDetails.mappingFields[${number}].repeatableFieldAction`;
-  const statisticalCodeSelect = `select[name="${statisticalCodeFieldName}"]`;
-
-  cy.get(statisticalCodeSelect).should('exist').select(action);
-  cy.get(statisticalCodeSelect)
-    .find('option:selected')
-    .should(($selectedOption) => {
-      const selectedText = $selectedOption.text().trim();
-      const selectedValue = $selectedOption.val();
-
-      expect(selectedText === action || selectedValue === action).to.equal(true);
-    });
+  chooseOptionWithRealKeys(
+    `profile.mappingDetails.mappingFields[${number}].repeatableFieldAction`,
+    action,
+  );
 };
 const addStatisticalCode = (name, number, action) => {
   selectActionForStatisticalCode(number, action);
@@ -441,23 +453,6 @@ const getNoteActionSelectName = (noteSection) => {
   const fieldIndex = noteMappingFieldIndexes[noteSection];
 
   return `profile.mappingDetails.mappingFields[${fieldIndex}].repeatableFieldAction`;
-};
-// The form is a redux-form: in the latest Chrome it ignores the value which is set by the
-// events dispatched from the code (even "choose" of the interactors), so the option is selected
-// with the real key presses (cypress-real-events) of the focused select, like a user does it
-const chooseOptionWithRealKeys = (selectName, optionText) => {
-  const select = Select({ name: selectName });
-
-  cy.do(select.focus());
-  cy.get(`select[name="${selectName}"]`).then(($select) => {
-    const selectElement = $select[0];
-    const steps =
-      [...selectElement.options].findIndex((option) => option.label === optionText) -
-      selectElement.selectedIndex;
-
-    Cypress._.times(Math.abs(steps), () => cy.realPress(steps > 0 ? 'ArrowDown' : 'ArrowUp'));
-  });
-  cy.expect(select.has({ checkedOptionText: optionText }));
 };
 const addItemNotes = (noteType, note, staffOnly) => {
   const noteFieldName = 'profile.mappingDetails.mappingFields[25].repeatableFieldAction';
@@ -1038,28 +1033,22 @@ export default {
   },
 
   addSuppressFromDiscovery: (suppressFromDiscavery = 'Mark for all affected records') => {
-    cy.do([
-      suppressFromDiscoverySelect.focus(),
-      suppressFromDiscoverySelect.choose(suppressFromDiscavery),
-    ]);
+    chooseOptionWithRealKeys(suppressFromDiscoverySelect, suppressFromDiscavery);
   },
 
   addStaffSuppress: (staffSuppress) => {
-    cy.do([staffSuppressSelect.focus(), staffSuppressSelect.choose(staffSuppress)]);
+    chooseOptionWithRealKeys(staffSuppressSelect, staffSuppress);
   },
 
   addPreviouslyHeld: (previouslyHeld) => {
-    cy.do([previouslyHeldSelect.focus(), previouslyHeldSelect.choose(previouslyHeld)]);
+    chooseOptionWithRealKeys(previouslyHeldSelect, previouslyHeld);
   },
 
   addNatureOfContentTerms: (value) => {
     const contentTerms = 'profile.mappingDetails.mappingFields[22].repeatableFieldAction';
 
-    cy.do([
-      Select({ name: contentTerms }).focus(),
-      Select({ name: contentTerms }).choose(actions.addTheseToExisting),
-      Button('Add nature of content term').click(),
-    ]);
+    chooseOptionWithRealKeys(contentTerms, actions.addTheseToExisting);
+    cy.do(Button('Add nature of content term').click());
     cy.wait(1000);
     cy.do(TextField('Nature of content term').fillIn(value));
   },
@@ -1381,6 +1370,45 @@ export default {
                   action: 'ADD',
                 },
               ],
+              marcMappingOption: 'MODIFY',
+            },
+          },
+          addedRelations: [],
+          deletedRelations: [],
+        },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ response }) => {
+        return response;
+      });
+  },
+
+  // MARC modifications profile (MARC Bibliographic -> MARC Bibliographic) with a "Delete" action for
+  // each of profile.deleteFields (tags, e.g. ['977', '978']); indicators and subfield of the rows
+  // are "*" (all) - the shape was captured from the UI form (fillModificationSectionWithDelete)
+  createDeleteFieldsMarcBibMappingProfileViaApi: (profile) => {
+    return cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'data-import-profiles/mappingProfiles',
+        body: {
+          profile: {
+            name: profile.name,
+            incomingRecordType: INCOMING_RECORD_NAMES.MARC_BIBLIOGRAPHIC,
+            existingRecordType: EXISTING_RECORD_NAMES.MARC_BIBLIOGRAPHIC,
+            mappingDetails: {
+              name: 'marcBib',
+              recordType: 'MARC_BIBLIOGRAPHIC',
+              marcMappingDetails: profile.deleteFields.map((tag, index) => ({
+                order: index,
+                field: {
+                  subfields: [{ subaction: null, position: null, data: null, subfield: '*' }],
+                  indicator1: '*',
+                  indicator2: '*',
+                  field: tag,
+                },
+                action: 'DELETE',
+              })),
               marcMappingOption: 'MODIFY',
             },
           },
@@ -2367,43 +2395,166 @@ export default {
       });
   },
 
-  createHoldingsMappingProfileForUpdateViaApi: (profile) => {
+  // Updates ONLY the given Holdings fields: adminNote - administrative note ("Add these to
+  // existing"), statisticalCode - "<type>: <code> - <name>" combination ("Add these to
+  // existing"), holdingsType - the name of the holdings type
+  createHoldingsMappingProfileForUpdateViaApi: ({
+    name,
+    adminNote,
+    statisticalCode,
+    holdingsType,
+  }) => {
+    const extendExisting = (fieldName, path, subfields) => ({
+      name: fieldName,
+      enabled: true,
+      path,
+      value: '',
+      subfields: [{ order: 0, path, fields: subfields }],
+      repeatableFieldAction: 'EXTEND_EXISTING',
+    });
+    const mappingFields = [];
+
+    if (holdingsType) {
+      mappingFields.push({
+        name: 'holdingsTypeId',
+        enabled: true,
+        path: 'holdings.holdingsTypeId',
+        value: `"${holdingsType}"`,
+        subfields: [],
+      });
+    }
+    if (statisticalCode) {
+      mappingFields.push(
+        extendExisting('statisticalCodeIds', 'holdings.statisticalCodeIds[]', [
+          {
+            name: 'statisticalCodeId',
+            enabled: true,
+            path: 'holdings.statisticalCodeIds[]',
+            value: `"${statisticalCode}"`,
+          },
+        ]),
+      );
+    }
+    if (adminNote) {
+      mappingFields.push(
+        extendExisting('administrativeNotes', 'holdings.administrativeNotes[]', [
+          {
+            name: 'administrativeNote',
+            enabled: true,
+            path: 'holdings.administrativeNotes[]',
+            value: `"${adminNote}"`,
+          },
+        ]),
+      );
+    }
+
     return cy
       .okapiRequest({
         method: 'POST',
         path: 'data-import-profiles/mappingProfiles',
         body: {
           profile: {
-            name: profile.name,
+            name,
             incomingRecordType: 'MARC_BIBLIOGRAPHIC',
             existingRecordType: 'HOLDINGS',
             description: '',
             mappingDetails: {
               name: 'holdings',
               recordType: 'HOLDINGS',
-              mappingFields: [
-                {
-                  name: 'administrativeNotes',
-                  enabled: true,
-                  path: 'holdings.administrativeNotes[]',
-                  value: '',
-                  subfields: [
-                    {
-                      order: 0,
-                      path: 'holdings.administrativeNotes[]',
-                      fields: [
-                        {
-                          name: 'administrativeNote',
-                          enabled: true,
-                          path: 'holdings.administrativeNotes[]',
-                          value: `"${profile.adminNote}"`,
-                        },
-                      ],
-                    },
-                  ],
-                  repeatableFieldAction: 'EXTEND_EXISTING',
-                },
-              ],
+              mappingFields,
+            },
+          },
+          addedRelations: [],
+          deletedRelations: [],
+        },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ response }) => {
+        return response;
+      });
+  },
+
+  // Updates ONLY the given Item fields - each of them with "Add these to existing" (the default
+  // Item mapping fields are in mappingDetails.js):
+  // adminNote - administrative note, statisticalCode - "<type>: <code> - <name>" combination,
+  // itemNote - { noteType, note, staffOnly = true } (the note type is given by its name)
+  createItemMappingProfileForUpdateViaApi: ({ name, adminNote, statisticalCode, itemNote }) => {
+    const extendExisting = (fieldName, path, subfields) => ({
+      name: fieldName,
+      enabled: true,
+      path,
+      value: '',
+      subfields: [{ order: 0, path, fields: subfields }],
+      repeatableFieldAction: 'EXTEND_EXISTING',
+    });
+    const mappingFields = [];
+
+    if (statisticalCode) {
+      mappingFields.push(
+        extendExisting('statisticalCodeIds', 'item.statisticalCodeIds[]', [
+          {
+            name: 'statisticalCodeId',
+            enabled: true,
+            path: 'item.statisticalCodeIds[]',
+            value: `"${statisticalCode}"`,
+          },
+        ]),
+      );
+    }
+    if (adminNote) {
+      mappingFields.push(
+        extendExisting('administrativeNotes', 'item.administrativeNotes[]', [
+          {
+            name: 'administrativeNote',
+            enabled: true,
+            path: 'item.administrativeNotes[]',
+            value: `"${adminNote}"`,
+          },
+        ]),
+      );
+    }
+    if (itemNote) {
+      mappingFields.push(
+        extendExisting('notes', 'item.notes[]', [
+          {
+            name: 'itemNoteTypeId',
+            enabled: true,
+            required: true,
+            path: 'item.notes[].itemNoteTypeId',
+            value: `"${itemNote.noteType}"`,
+          },
+          {
+            name: 'note',
+            enabled: true,
+            required: true,
+            path: 'item.notes[].note',
+            value: `"${itemNote.note}"`,
+          },
+          {
+            name: 'staffOnly',
+            enabled: true,
+            path: 'item.notes[].staffOnly',
+            value: null,
+            booleanFieldAction: itemNote.staffOnly === false ? 'ALL_FALSE' : 'ALL_TRUE',
+          },
+        ]),
+      );
+    }
+
+    return cy
+      .okapiRequest({
+        method: 'POST',
+        path: 'data-import-profiles/mappingProfiles',
+        body: {
+          profile: {
+            name,
+            incomingRecordType: 'MARC_BIBLIOGRAPHIC',
+            existingRecordType: 'ITEM',
+            description: '',
+            mappingDetails: {
+              name: 'item',
+              recordType: 'ITEM',
+              mappingFields,
             },
           },
           addedRelations: [],

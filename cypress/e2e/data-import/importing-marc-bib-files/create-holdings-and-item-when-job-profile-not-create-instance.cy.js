@@ -144,7 +144,6 @@ describe('Data Import', () => {
       { tags: ['criticalPath', 'promin', 'C368009'] },
       () => {
         // create mapping profiles
-        FieldMappingProfiles.openNewMappingProfileForm();
         FieldMappingProfiles.createItemMappingProfile(
           collectionOfMappingAndActionProfiles[0].mappingProfile,
         );
@@ -152,7 +151,6 @@ describe('Data Import', () => {
           collectionOfMappingAndActionProfiles[0].mappingProfile.name,
         );
 
-        FieldMappingProfiles.openNewMappingProfileForm();
         FieldMappingProfiles.createHoldingsMappingProfile(
           collectionOfMappingAndActionProfiles[1].mappingProfile,
         );

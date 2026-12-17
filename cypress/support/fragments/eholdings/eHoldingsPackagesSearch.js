@@ -4,7 +4,7 @@ import {
   Selection,
   SelectionList,
   SelectionOption,
-  TextField,
+  TextArea,
   Button,
   Checkbox,
   List,
@@ -19,6 +19,8 @@ import {
 } from '../../../../interactors';
 import eHoldingsPackages from './eHoldingsPackages';
 
+const searchFieldSelect = Select({ label: 'Select a field to search' });
+const searchModeSelect = Select({ label: 'Select a search mode' });
 const contentTypeAccordion = Accordion({ id: 'filter-packages-type' });
 // UIEH-1528: selection status + visibility, rendered as a Selection dropdown
 const selectionStatusAccordion = Accordion({ id: 'filter-packages-selectedVisibilityStatus' });
@@ -67,6 +69,36 @@ export default {
     cy.wait('@getFilteredPackages');
     eHoldingsPackages.waitLoading();
   },
+  // Chooses an option of the Selection status dropdown when the accordion is already open
+  // (bySelectionStatus always toggles the accordion header, so it can be used only for the first call)
+  chooseSelectionStatusOption: (option) => {
+    cy.intercept('GET', /\/eholdings\/packages\?/).as('getFilteredPackages');
+    cy.do(selectionStatusSelection.choose(option));
+  },
+
+  // The dropdown must be open. groupedOptions: { [groupLabel]: [optionText, ...] }
+  verifyGroupedOptions: (groupedOptions) => {
+    Object.entries(groupedOptions).forEach(([group, options]) => {
+      cy.expect(
+        SelectionList()
+          .find(ListItem({ className: including('groupLabel'), text: group }))
+          .exists(),
+      );
+      options.forEach((option) => {
+        cy.expect(SelectionList().find(SelectionOption(option)).exists());
+      });
+    });
+  },
+  // Same flow as bySelectionStatus(), but checks the grouped options while the dropdown is open
+  bySelectionStatusWithGroupedOptionsCheck(selectionStatus, groupedOptions) {
+    cy.intercept('GET', /\/eholdings\/packages\?/).as('getFilteredPackages');
+    cy.do(selectionStatusAccordion.clickHeader());
+    cy.do(selectionStatusSelection.open());
+    this.verifyGroupedOptions(groupedOptions);
+    cy.do(SelectionList().find(SelectionOption(selectionStatus)).click());
+    cy.wait('@getFilteredPackages');
+    eHoldingsPackages.waitLoading();
+  },
   // Opens the accordion, checks the given options, then closes it again so a following
   // bySelectionStatus() call (which always toggles the header open) still works as expected
   verifySelectionStatusOptions: (options) => {
@@ -79,7 +111,11 @@ export default {
     cy.do(selectionStatusAccordion.clickHeader());
   },
   resetSelectionStatusFilter: () => {
-    cy.do(selectionStatusAccordion.find(Button({ icon: 'times-circle-solid' })).click());
+    cy.do(
+      selectionStatusAccordion
+        .find(Button({ icon: 'times-circle-solid' }))
+        .perform((el) => cy.wrap(el).click()),
+    );
     eHoldingsPackages.waitLoading();
   },
   verifySelectionStatusSelected: (status) => {
@@ -116,9 +152,24 @@ export default {
     cy.expect(packageAccessAccordion.has({ open: isOpen }));
   },
   byName(name = '*') {
-    cy.do(TextField({ id: 'eholdings-search' }).fillIn(name));
+    cy.do(TextArea({ id: 'eholdings-search' }).fillIn(name));
     cy.do(Button('Search').click());
     eHoldingsPackages.waitLoading();
+  },
+  // does not wait for a non-empty list, so it can be used for queries without results
+  searchByQuery(query) {
+    cy.do(TextArea({ id: 'eholdings-search' }).fillIn(query));
+    cy.do(Button('Search').click());
+  },
+  selectSearchField(option) {
+    cy.do(searchFieldSelect.choose(option));
+    cy.expect(searchFieldSelect.has({ checkedOptionText: option }));
+  },
+  verifySearchField(option) {
+    cy.expect(searchFieldSelect.has({ checkedOptionText: option }));
+  },
+  verifySearchMode(mode) {
+    cy.expect(searchModeSelect.has({ checkedOptionText: mode }));
   },
   byTag: (specialTag) => {
     cy.do(tagsAccordion.clickHeader());
@@ -165,7 +216,7 @@ export default {
       cy.expect([
         result.absent(),
         resultSection
-          .find(HTML(or('No packages found.', 'Enter a query to show search results.')))
+          .find(HTML(or(including('No packages found'), 'Enter a query to show search results.')))
           .exists(),
       ]);
     }

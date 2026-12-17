@@ -1497,12 +1497,17 @@ export default {
     return ItemRecordView;
   },
   // holdingId tells apart holdings with the same location name
-  checkHoldingsTableContent({ name, holdingId, records = [], shouldOpen = true } = {}) {
+  checkHoldingsTableContent({ name, holdingId, itemsCount, records = [], shouldOpen = true } = {}) {
     const holdingsSection = holdingId
       ? Accordion({ id: including(holdingId) })
       : Accordion({
           label: including(`${HOLDING_TABLE_CONTENT.HOLDINGS} ${name}`),
         });
+
+    // the items count badge is visible only while the holdings accordion is collapsed
+    if (itemsCount !== undefined) {
+      cy.expect(holdingsSection.find(Badge()).has({ value: `${itemsCount}` }));
+    }
 
     if (shouldOpen) {
       cy.do(holdingsSection.clickHeader());

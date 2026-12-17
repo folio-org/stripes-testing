@@ -1,0 +1,281 @@
+# `cypress/support/fragments/marcAuthority/marcAuthorities.js`
+
+MARC Authority search and results list the main search/browse pane with full filter, export, and API helpers.
+Functions:
+- `waitLoading()`
+- `clickNewAuthorityButton()`
+- `clickActionsAndNewAuthorityButton()`
+- `clickActionsAndReportsButtons()`
+- `clickHeadingsUpdatesButton()`
+- `verifyHeadingsUpdatesButtonAbsent()`
+- `fillReportModal(today, tomorrow)`
+- `clickClearFieldIcon({ name })`
+- `clickExportButton()`
+- `clickCancelButtonOfReportModal()`
+- `checkValidationError({ name, error })`
+- `checkNoValidationErrors()`
+- `closeAuthReportModalUsingESC()`
+- `switchToSearch()`
+- `searchBeats(value)`
+- `checkFieldTagExists()`
+- `checkCalloutAfterExport(jobId)`
+- `checkCallout(text, type)`
+- `checkResultsExistance(type)`
+- `verifyMARCAuthorityFileName(actualName)`
+- `verifyAuthorityFileName(actualName)`
+- `verifyContentOfExportFile(actual, ...expectedArray)`
+- `verifyContentAbsentInExportFile(actual, ...notExpectedArray)`
+- `verifyContentOfHeadingsUpdateReportParsed(actual, rowIndex, originalHeading, newHeading, identifier, expectedLinkedCount)`
+- `select(specialInternalId)`
+- `selectFirst(title)`
+- `selectFirstRecord()`
+- `selectAuthorityById(specialInternalId)`
+- `selectTitle(title)`
+- `selectIncludingTitle(title)`
+- `selectItem(item, partName)`
+- `clickOnNumberOfTitlesLink(columnIndex, linkValue)`
+- `verifyNumberOfTitles(columnIndex, linkValue)`
+- `verifyNumberOfTitlesForRowWithValue(value, itemCount)`
+- `clickNumberOfTitlesByHeading(heading)`
+- `verifyEmptyNumberOfTitlesForRowWithValue(value)`
+- `clickOnNumberOfTitlesForRowWithValue(value, itemCount)`
+- `verifyFirstValueSaveSuccess(successMsg, txt)`
+- `verifyLDRFieldSavedSuccessfully(successMsg, statusDropdownValue, typeDropdownValue, elvlDropdownValue, punctDropdownValue)`
+- `checkRow(expectedHeadingReference)`
+- `checkRowsCount(expectedRowsCount)`
+- `checkRowsCountExistance(expectedRowsCount)`
+- `checkRowUpdatedAndHighlighted(expectedHeadingReference)`
+- `switchToBrowse()`
+- `checkDefaultBrowseOptions(searchValue)`
+- `searchBy(parameter, value, isLongValue)`
+- `searchByParameter(searchOption, value)`
+- `searchAndVerify(searchOption, value)`
+- `closeMarcViewPane()`
+- `checkRecordDetailPageMarkedValue(markedValue)`
+- `checkSearchOptions()`
+- `checkAuthorizedReferenceColumn(authorized, reference)`
+- `checkAuthorizedColumn(authorized)`
+- `checkAfterSearch(type, record)`
+- `checkSingleHeadingType(type, headingType)`
+- `checkAfterSearchHeadingType(type, headingTypeA, headingTypeB)`
+- `checkHeadingType(type, headingTypeA, headingTypeB, headingTypeC)`
+- `checkType(typeA, typeB, typeC)`
+- `verifyEmptySearchResults(value)`
+- `verifySearchErrorText(query)`
+- `clickNextPagination()`
+- `clickPreviousPagination()`
+- `clickLinkButton()`
+- `clickLinkIcon()`
+- `verifyLinkButtonExistOnMarcViewPane(isExist)`
+- `checkFieldAndContentExistence(tag, value)`
+- `checkHeadlineInBoldExistsInMarkViewPaneContent(heading)`
+- `verifyViewPaneContent(value)`
+- `verifyViewPaneContentAbsent(value)`
+- `verifyViewPaneContentExists(isExist)`
+- `getViewPaneContent()`
+- `check010FieldAbsence()`
+- `clickReset()`
+- `clickResetAndCheck(searchValue)`
+- `clickResetAndCheckBrowse(searchValue)`
+- `typeNotFullValueInMultiSelectFilterFieldAndCheck(accordionName, notFullValue, fullValue, isFound)`
+- `chooseTypeOfHeading(headingTypes)`
+- `enterTypeOfHeading(headingType)`
+- `clearTextInTypeOfHeading()`
+- `clickAccordionAndCheckResultList(accordion, record)`
+- `chooseAuthoritySourceOption(option)`
+- `verifyEmptyAuthorityField()`
+- `verifyEmptyAuthorityFieldInPlugin()`
+- `clickActionsButton()`
+- `verifyAbsenceOfSharedAccordion()`
+- `verifyExistanceOfSharedAccordion()`
+- `verifySharedAccordionOpen(isOpened)`
+- `clickAccordionByName(accordionName)`
+- `verifyCheckboxInAccordion(accordionName, checkboxValue, isChecked)`
+- `verifyFilterOptionCount(accordionName, optionName, expectedCount)`
+- `actionsSortBy(value)`
+- `verifyActionsSortedBy(value)`
+- `actionsSelectCheckbox(value)`
+- `setActionsCheckboxState(value, shouldBeChecked)`
+- `downloadSelectedRecordWithRowIdx(checkBoxNumber)`
+- `checkSelectAuthorityRecordCheckbox(recordTitle)`
+- `checkSelectAuthorityRecordCheckboxChecked(recordTitle, isChecked)`
+- `selectCheckboxByRowIndex(rowIndex)`
+- `selectAllRecords()`
+- `exportSelected()`
+- `verifyExportSelectedRecordsButtonAbsent()`
+- `verifyToastNotificationAfterExportAuthority()`
+- `getExportedCSVFileNameFromCallout()`
+- `checkRowsContent(contents)`
+- `checkColumnAbsent(content)`
+- `checkColumnExists(content)`
+- `clickOnColumnHeader(content)`
+- `chooseTypeOfHeadingAndCheck(headingType, headingTypeA, headingTypeB)`
+- `checkNoResultsMessage(absenceMessage)`
+- `clickAdvancedSearchButton()`
+- `fillAdvancedSearchField(rowIndex, value, searchOption, booleanOption, matchOption)`
+- `selectSearchOptionInAdvancedSearchModal(rowIndex, searchOption)`
+- `selectMatchOptionInAdvancedSearchModal(rowIndex, matchOption)`
+- `focusOnAdvancedSearchField(rowIndex)`
+- `verifyClearIconInAdvancedSearchField(rowIndex, shouldExist)`
+- `clickClearIconInAdvancedSearchField(rowIndex)`
+- `clickSearchButton()`
+- `checkSearchInput(value)`
+- `clickResetAllButtonInAdvSearchModal()`
+- `checkResetAllButtonInAdvSearchModalEnabled(enabled)`
+- `checkAdvancedSearchModalAbsence()`
+- `checkAdvancedSearchModalExists()`
+- `checkAdvancedSearchModalFields(row, value, searchOption, boolean, matchOption)`
+- `checkAdvancedSearchOption(rowIndex)`
+- `verifyAdvancedSarchInputFieldFocused(rowIndex)`
+- `checkAuthoritySourceDropdownHasOption(optionName, isShown)`
+- `checkAuthoritySourceOptions()`
+- `checkAuthoritySourceOptionsInPlugInModal()`
+- `checkResultsListRecordsCountLowerThan(totalRecord)`
+- `checkResultsListRecordsCountGreaterThan(totalRecord)`
+- `checkSelectedAuthoritySource(option)`
+- `checkResultsPaneRecordsCounter(totalRecord)`
+- `checkResultsPaneRecordsCounterAbsent()`
+- `checkSelectedAuthoritySourceInPlugInModal(option)`
+- `closeAuthoritySourceOption()`
+- `checkResultList(records)`
+- `checkSearchOption(searchOption)`
+- `verifyEmptyNumberOfTitles()`
+- `verifyAuthorityPropertiesAfterSearch(expectedProperties)`
+- `verifyHeadingsUpdatesDataViaAPI(startDate, endDate, expectedDataObject)`
+- `verifyNoHeadingsUpdatesDataViaAPI(startDate, endDate)`
+- `verifyHeadingsUpdateExistsViaAPI(startDate, endDate, newHeading, matchesCounter)`
+- `verifyHeadingsUpdatesCountAndStructureViaAPI(startDate, endDate, limit)`
+- `checkDetailViewIncludesText(text)`
+- `verifyEnabledSearchButton()`
+- `verifyDisabledSearchButton()`
+- `closeAuthorityLinkingModal()`
+- `verifyResultsRowContent(heading, type, headingType)`
+- `verifyResultRowContentSharedIcon(heading, isShared)`
+- `verifyTextOfPaneHeaderMarcAuthority(text)`
+- `verifyTextOfPaneHeaderMarcAuthorityAbsent(text)`
+- `waitResultsLoading()`
+- `verifySearchResultTabletIsAbsent(absent)`
+- `getMarcAuthoritiesViaApi(searchParams)`
+- `waitAuthorityLinked(authorityId, numberOfTitles)`
+- `checkValueResultsColumn(columnIndex, value)`
+- `checkMarcViewSectionIsVisible(isVisible)`
+- `checkDefaultSearchOptions(searchValue)`
+- `verifyThesaurusAccordionAndClick()`
+- `verifyTypeOfHeadingAccordionAndClick()`
+- `fillInTypeOfHeadingMultiSelectFilter(value)`
+- `fillInAuthoritySourceFilter(value)`
+- `checkFilterNoMatchMessage({ isPresent })`
+- `chooseThesaurus(thesaurusTypes)`
+- `verifySelectedTextOfThesaurus(thesaurusTypes)`
+- `checkHeadingReferenceColumnValueIsBold(rowNumber)`
+- `checkCellValueIsExists(rowNumber, columnIndex, value)`
+- `clickAuthoritySourceAccordion()`
+- `clickMultiSelectToggleButtonInAccordion(accordionName)`
+- `verifyAuthoritySourceAccordionCollapsed()`
+- `verifyAccordionOpenState(accordionName, isOpen)`
+- `checkResultsSelectedByAuthoritySource(options)`
+- `checkResultsListRecordsCount()`
+- `removeAuthoritySourceOption(option)`
+- `getResultsListByColumn(columnIndex)`
+- `checkBrowseReturnsRecordsAsExactMatchInAuthorityModal(recordTitle, numberOfRecord, recordType)`
+- `checkBrowseReturnsRecordsAsExactMatch(recordTitle, numberOfRecord, recordType)`
+- `checkResultListSortedByColumn(columnIndex, isAscending)`
+- `checkResultsSortedWithDiacriticFolding(columnIndex)`
+- `verifyOnlyOneAuthorityRecordInResultsList()`
+- `verifySelectedTextOfHeadingType(headingType)`
+- `checkTotalRecordsForOption(option, totalRecords)`
+- `checkTotalRecordsForOptionInPlugInModal(option, totalRecords)`
+- `verifyColumnValuesOnlyExist({ column, expectedValues, browsePane })`
+- `unselectHeadingType(headingType)`
+- `resetTypeOfHeading()`
+- `verifySelectedTextOfAuthoritySourceAndCount(authoritySource, count)`
+- `verifyAllCheckboxesAreUnchecked()`
+- `verifyValueDoesntExistInColumn(column, value)`
+- `verifyEveryRowContainsLinkButton()`
+- `verifySelectedTypeOfHeading(option, isExist)`
+- `verifySelectedTypeOfHeadingCount(selectedCount)`
+- `verifyMarcViewPaneIsOpened(isOpened)`
+- `checkSearchInputInFocus()`
+- `checkSearchInputIsEmpty()`
+- `checkResetAllButtonDisabled(isDisabled)`
+- `checkSearchButtonDisabled(isDisabled)`
+- `pressTabUntilFocused(matchFn, { shift, maxAttempts })`
+- `activateFocusedElementWithEnter()`
+- `activateFocusedElementWithSpace()`
+- `verifyAllAuthorizedAreBold()`
+- `verifyAllAuthorizedHaveLinks()`
+- `verifyPagination()`
+- `closeFindAuthorityModal()`
+- `checkLinkButtonToolTipText(text)`
+- `selectRecordByIndex(rowIndex)`
+- `checkRowByContent(rowContent)`
+- `checkRowAbsentByContent(rowContent)`
+- `selectSearchOptionInDropdown(searchOption)`
+- `checkSearchOptionsInDropdownInOrder()`
+- `checkBrowseOptionsInDropdownInOrder()`
+- `checkSelectOptionFieldContent(option)`
+- `checkRecordInBold(heading)`
+- `searchButtonClick()`
+- `checkRecordsResultListIsAbsent()`
+- `checkRecordsCountExistsInSharedFacet()`
+- `getRecordsCountInOptionsInSharedFacet(optionName)`
+- `checkTypeOfHeadingFacetCleared()`
+- `checkPreviousAndNextPaginationButtonsShown()`
+- `checkNextPaginationButtonEnabled(isEnabled)`
+- `checkPreviousPaginationButtonEnabled(isEnabled)`
+- `verifySharedIcon(row)`
+- `checkSharedTextInDetailView(isShared)`
+- `verifyAllResultsHaveSource(sourceNames)`
+- `checkButtonNewExistsInActionDropdown(buttonShown)`
+- `checkAuthorityActionsDropDownExpanded()`
+- `createMarcAuthorityViaAPI(authorityFilePrefix, authorityFileHridStartsWith, fields, LDR, tag008Values)`
+- `deleteMarcAuthorityByIdentifierViaAPI(identifier)`
+- `createMarcAuthorityRecordViaApiByReadingFromMrkFile(...)`
+- `closeAdvSearchModal()`
+- `verifyActionsMenu({ ... })`
+- `clickSaveCqlButton()`
+- `clickSaveUuidsButton()`
+- `verifyResultsPane()`
+- `checkSearchQuery(searchQuery)`
+- `verifyMultiselectFilterOptionsCount(accordionName, expectedCount)`
+- `verifyMultiselectFilterOptionExists(accordionName, optionName)`
+- `verifySearchTabIsOpened()`
+- `verifyBrowseTabIsOpened()`
+- `clickNextPaginationButtonIfEnabled()`
+- `verifyMultiSelectOptionNumber(accordionName, optionName, expectedCount)`
+- `verifyMultiSelectFilterNumberOfSelectedOptions(accordionName, numberOfOptions)`
+- `checkOptionsWithCountersExistInAccordion(accordionName)`
+- `getPaneAuthoritiesFilterWidth()`
+- `getPaneMarcViewWidth()`
+- `resizePaneAuthoritiesFilter(targetWidth)`
+- `resizePaneMarcView(targetWidth)`
+- `getNextPaginationButtonState()`
+- `getPreviousPaginationButtonState()`
+- `checkPaginationButtonsShown()`
+- `checkAfterDelete(heading)`
+- `verifyRecordNotFoundCallout()`
+- `checkAuthoritySourceFileViaApi(authorityId, expectedSourceFileId)` get the authority via API and assert its source file id
+- `checkCalloutAfterFailedLinkedBibUpdatesReport(jobId)` assert the callout shown after generating the failed linked bib updates report for the job
+- `clickClearIconInSharedFacet()` click the clear icon in the Shared accordion
+- `clickFailedLinkedBibUpdatesReportButton()` click the failed linked bib updates report (CSV) button
+- `deleteMarcAuthorityByTitleViaAPI(title, authRefType = "Authorized")` find authorities by keyword via API and delete them
+- `deleteViaAPI(internalAuthorityId, ignoreErrors = false)` delete an authority via API
+- `expandSharedAccordionIfCollapsed()` expand the Shared accordion if closed
+- `openActionsMenuAndVerifyReportOptions()` open Actions and assert the Reports section and its options
+- `setAuthoritySourceFileActivityViaAPI(sourceFileName, isActive = true)` set the authority source file active/inactive via API if it differs
+- `toggleAuthorityLccnValidationRule({ enable = true })` enable/disable the LCCN validation rule of the MARC authority specification via API
+- `verifyActionsMenuBrowse({ newShown = null, exportEnabled = null })` assert New / Export selected state and Show columns options in the Browse actions menu
+- `verifyCountersShownInSharedFacet()` assert Yes/No options in the Shared facet show numeric counters
+- `verifyOptionAvailableMultiselect(accordionName, optionName, isShown = true)` open the accordion multiselect and assert the option is shown/absent
+- `verifyPaneAuthoritiesFilterWidth(expectedWidth, tolerance = 5)` assert the filters pane width is close to the expected value
+- `verifyPaneMarcViewWidth(expectedWidth, tolerance = 5)` assert the MARC view pane width is close to the expected value
+- `verifyRecordFound(heading, isFound = true, { partialMatch = false })` assert a result row with the heading exists/is absent
+- `verifyRecordsInRelativeOrder(expectedOrderedHeadings, columnIndex = 2)` assert the headings are found and appear in the given relative order
+- `verifyReportsSectionShownInActionsMenu(isShown = true)` assert the Reports section in the Actions menu is shown/absent
+- `verifyResultRowsSharedIconPresence({ hasShared, hasLocal })` assert shared/local icons are present in result rows
+- `waitForAuthoritiesInSearchViaApi(authorityIds, { timeout = 60000, delay = 2000 })` poll the authorities search API until all ids are found
+
+Named exports (besides the default export):
+- `defaultLDR` = '00000nz\\\\a2200000o\\\\4500'
+- `valid008ValuesString` = '260930\\a|adznnaa|a\\\\\\\\\\\\\\\\\\\\||\\a||\\\\\\\\|d'
+- `valid008FieldValues` object with keys: `Cat Rules`, `Geo Subd`, `Govt Ag`, `Kind rec`, `Lang`, `Level Est`, `Main use`, `Mod Rec`, `Numb Series`, `Pers Name`, `RecUpd`, `RefEval`, `Roman`, `SH Sys`, `Series`, `Series use`, `Source`, `Subj use`, `Type Subd`, `Undef_18`, `Undef_30`, `Undef_34`

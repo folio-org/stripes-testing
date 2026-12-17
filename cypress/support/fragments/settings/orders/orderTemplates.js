@@ -28,6 +28,7 @@ import OrderTemplateForm from './orderTemplateForm';
 
 const FUND_RESTRICTION_ERROR = 'Location-restricted fund applied to invalid location';
 
+const templatesListContent = PaneContent({ id: 'order-settings-order-templates-list-content' });
 const templateViewPane = Pane({ id: 'order-settings-order-template-view' });
 const templatePaymentTermsSection = templateViewPane.find(Accordion({ id: 'paymentTerms' }));
 
@@ -58,11 +59,11 @@ export default {
   },
 
   checkTemplateCreated(templateName) {
-    cy.expect(
-      PaneContent({ id: 'order-settings-order-templates-list-content' })
-        .find(NavListItem(templateName))
-        .exists(),
-    );
+    cy.expect(templatesListContent.find(NavListItem(templateName)).exists());
+  },
+
+  checkTemplateAbsent(templateName) {
+    cy.expect(templatesListContent.find(NavListItem(templateName)).absent());
   },
 
   saveTemplate() {

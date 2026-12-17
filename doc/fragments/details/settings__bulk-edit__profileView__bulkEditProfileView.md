@@ -1,0 +1,4 @@
+# `cypress/support/fragments/settings/bulk-edit/profileView/bulkEditProfileView.js`
+
+Base profile detail view.  
+Functions: `waitLoading()`, `verifyProfileDetails(name, description)`, `verifyLockProfileCheckboxChecked(isChecked)`, `verifyMetadataSectionExists()`, `expandMetadataSection()`, `verifyMetadataSection(userCreated, userUpdated)`, `clickCollapseAllLinkAndVerify()`, `verifySelectedOption(option, rowIndex)`, `verifySelectedAction(action, rowIndex)`, `verifySelectedSecondAction(action, rowIndex)`, `verifySelectedLocation(location, rowIndex)`, `verifyTextInDataTextArea(text, rowIndex)`, `verifyStaffOnlyCheckboxChecked(rowIndex)`, `verifyActionsMenuOptions(config)`, `selectEditProfile()`, `selectDuplicateProfile()`, `selectDeleteProfile()`, `clickCloseFormButton()`, `clickActionsButton()`

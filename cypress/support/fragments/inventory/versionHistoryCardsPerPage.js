@@ -1,3 +1,4 @@
+import { Accordion } from '../../../../interactors';
 import { APPLICATION_NAMES, ITEM_STATUS_NAMES } from '../../constants';
 import Affiliations, { tenantNames } from '../../dictionary/affiliations';
 import Permissions from '../../dictionary/permissions';
@@ -35,26 +36,43 @@ const permissions = [
   Permissions.inventoryViewEditGeneralSettings.gui,
 ];
 
-// Runs updateFn(iteration) one after another for iterations 1..TOTAL_UPDATES
-const updateNTimes = (updateFn, iteration = 1) => {
-  if (iteration > TOTAL_UPDATES) return cy.wrap(null);
-  return updateFn(iteration).then(() => updateNTimes(updateFn, iteration + 1));
+// Runs updateFn(iteration) one after another for iterations 1..updatesCount
+const updateNTimes = (updateFn, updatesCount = TOTAL_UPDATES, iteration = 1) => {
+  if (iteration > updatesCount) return cy.wrap(null);
+  return updateFn(iteration).then(() => updateNTimes(updateFn, updatesCount, iteration + 1));
 };
 
 const openInstance = (instanceId) => {
   InventoryInstances.searchByTitle(instanceId);
   InventoryInstances.selectInstanceById(instanceId);
   InventoryInstance.waitLoading();
+  InventoryInstance.waitInstanceRecordViewOpened();
 };
 
-const verifyCardsDisplayed = (cardsCount) => {
+const verifyCardsDisplayed = (cardsCount, totalVersions = TOTAL_VERSIONS) => {
   VersionHistorySection.waitLoading();
-  VersionHistorySection.verifyVersionHistoryPane(cardsCount, true, TOTAL_VERSIONS);
+  VersionHistorySection.verifyVersionHistoryPane(
+    cardsCount,
+    cardsCount < totalVersions,
+    totalVersions,
+  );
 };
 
-const expandMemberHoldingsInCentral = (holdingId) => {
-  InstanceRecordView.expandConsortiaHoldings();
-  InstanceRecordView.expandMemberSubHoldings(tenantNames.college);
+// The accordions of the Instance pane keep their state between the Instances, so a blind click
+// on the header could collapse an accordion which is already open
+const expandAccordionIfCollapsed = (accordion) => {
+  cy.do(
+    accordion.perform((element) => {
+      const toggle = element.querySelector('button[aria-expanded]');
+      if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+    }),
+  );
+  cy.expect(accordion.has({ open: true }));
+};
+
+const expandMemberHoldingsInCentral = (instanceId, holdingId) => {
+  expandAccordionIfCollapsed(Accordion({ id: `consortialHoldings.${instanceId}` }));
+  expandAccordionIfCollapsed(Accordion(tenantNames.college));
   InstanceRecordView.verifyMemberSubSubHoldingsAccordion(
     tenantNames.college,
     Affiliations.College,
@@ -71,15 +89,16 @@ export default {
 
   // ---------- test data: updates (versions) ----------
 
-  updateFolioInstanceNTimes(instanceId, prefix) {
+  // updatesCount - the number of the updates (the number of the versions is one more)
+  updateFolioInstanceNTimes(instanceId, prefix, updatesCount) {
     return updateNTimes((iteration) => {
       return cy.getInstanceById(instanceId).then((instance) => {
         return cy.updateInstance({ ...instance, indexTitle: `${prefix}_index_${iteration}` });
       });
-    });
+    }, updatesCount);
   },
 
-  updateMarcInstanceNTimes(instanceId, title) {
+  updateMarcInstanceNTimes(instanceId, title, updatesCount) {
     return updateNTimes((iteration) => {
       return cy.getMarcRecordDataViaAPI(instanceId).then((marcData) => {
         const field245 = marcData.fields.find((field) => field.tag === '245');
@@ -91,10 +110,10 @@ export default {
             expect(status).to.be.greaterThan(200);
           });
       });
-    });
+    }, updatesCount);
   },
 
-  updateHoldingsNTimes(holdingId, prefix) {
+  updateHoldingsNTimes(holdingId, prefix, updatesCount) {
     return updateNTimes((iteration) => {
       return cy.getHoldings({ limit: 1, query: `"id"=="${holdingId}"` }).then((holdings) => {
         return cy.updateHoldingRecord(holdingId, {
@@ -102,15 +121,15 @@ export default {
           copyNumber: `${prefix}_${iteration}`,
         });
       });
-    });
+    }, updatesCount);
   },
 
-  updateItemNTimes(barcode, prefix) {
+  updateItemNTimes(barcode, prefix, updatesCount) {
     return updateNTimes((iteration) => {
       return cy.getItems({ limit: 1, query: `"barcode"=="${barcode}"` }).then((item) => {
         return cy.updateItemViaApi({ ...item, copyNumber: `${prefix}_${iteration}` });
       });
-    });
+    }, updatesCount);
   },
 
   // ---------- test data: setup and cleanup ----------
@@ -216,87 +235,146 @@ export default {
     VersionHistorySettings.selectCardsPerPageAndSave(value);
   },
 
+  // Steps 1-2 of the case where the value is changed on Member: the active affiliation is Member
+  changeMemberCardsPerPage(value = UPDATED_CARDS_PER_PAGE) {
+    ConsortiumManager.checkCurrentTenantInTopMenu(tenantNames.college);
+    SettingsInventory.goToSettingsInventory();
+    SettingsInventory.selectSettingsTab(VERSION_HISTORY_TAB);
+    VersionHistorySettings.waitLoading();
+    VersionHistorySettings.verifyCardsPerPageValue(DEFAULT_CARDS_PER_PAGE);
+    VersionHistorySettings.selectCardsPerPageAndSave(value);
+  },
+
   openInventoryInCentral() {
     TopMenuNavigation.navigateToApp(APPLICATION_NAMES.INVENTORY);
     InventoryInstances.waitContentLoading();
   },
 
-  switchToMemberInventory() {
+  switchToMember() {
     ConsortiumManager.switchActiveAffiliation(tenantNames.central, tenantNames.college);
     ConsortiumManager.checkCurrentTenantInTopMenu(tenantNames.college);
+  },
+
+  openInventoryInMember() {
     TopMenuNavigation.navigateToApp(APPLICATION_NAMES.INVENTORY);
     InventoryInstances.waitContentLoading();
     InventorySearchAndFilter.clearDefaultHeldbyFilter();
   },
 
+  switchToMemberInventory() {
+    this.switchToMember();
+    this.openInventoryInMember();
+  },
+
+  switchToCentralInventory() {
+    ConsortiumManager.switchActiveAffiliation(tenantNames.college, tenantNames.central);
+    ConsortiumManager.checkCurrentTenantInTopMenu(tenantNames.central);
+    this.openInventoryInCentral();
+  },
+
   // ---------- checks: Instance (active tenant: Central or Member) ----------
 
-  checkFolioInstanceVersionHistory(instanceId, cardsCount) {
+  // totalVersions - the number of the versions of the record (by default - 27)
+  checkFolioInstanceVersionHistory(instanceId, cardsCount, totalVersions) {
     openInstance(instanceId);
     InstanceRecordView.clickVersionHistoryButton();
-    verifyCardsDisplayed(cardsCount);
+    verifyCardsDisplayed(cardsCount, totalVersions);
     VersionHistorySection.clickCloseButton();
   },
 
-  checkMarcInstanceVersionHistory(instanceId, cardsCount) {
+  checkMarcInstanceVersionHistory(instanceId, cardsCount, totalVersions) {
     openInstance(instanceId);
     InventoryInstance.viewSource();
     InventoryViewSource.verifyVersionHistoryButtonShown();
     InventoryViewSource.clickVersionHistoryButton();
-    verifyCardsDisplayed(cardsCount);
+    verifyCardsDisplayed(cardsCount, totalVersions);
     VersionHistorySection.clickCloseButton();
     InventoryViewSource.close();
+    // the view source is left: the Instance record is shown again (it is restored with a delay)
+    cy.url().should('include', '/inventory/view/');
     InventoryInstance.waitLoading();
+    InventoryInstance.waitInstanceRecordViewOpened();
   },
 
   // ---------- checks: Holdings and Item opened from Central (Consortial holdings accordion) ----------
 
-  checkHoldingsVersionHistoryFromCentral(instanceId, holdingId) {
+  // cardsCount - the expected number of the cards (by default - the default value of the setting)
+  checkHoldingsVersionHistoryFromCentral(
+    instanceId,
+    holdingId,
+    cardsCount = DEFAULT_CARDS_PER_PAGE,
+    totalVersions,
+  ) {
     openInstance(instanceId);
-    expandMemberHoldingsInCentral(holdingId);
+    expandMemberHoldingsInCentral(instanceId, holdingId);
     InstanceRecordView.openHoldingView();
     ConsortiumManager.checkCurrentTenantInTopMenu(tenantNames.college);
     HoldingsRecordView.waitLoading();
     HoldingsRecordView.clickVersionHistoryButton();
-    verifyCardsDisplayed(DEFAULT_CARDS_PER_PAGE);
+    verifyCardsDisplayed(cardsCount, totalVersions);
     VersionHistorySection.clickCloseButton();
     HoldingsRecordView.close();
     ConsortiumManager.checkCurrentTenantInTopMenu(tenantNames.central);
   },
 
-  checkItemVersionHistoryFromCentral({ instanceId, holdingId, locationName, barcode }) {
+  checkItemVersionHistoryFromCentral({
+    instanceId,
+    holdingId,
+    locationName,
+    barcode,
+    cardsCount = DEFAULT_CARDS_PER_PAGE,
+    totalVersions,
+  }) {
     openInstance(instanceId);
-    expandMemberHoldingsInCentral(holdingId);
+    expandMemberHoldingsInCentral(instanceId, holdingId);
     InstanceRecordView.expandHoldings(locationName);
     InstanceRecordView.openItemByHyperlink(barcode);
     ConsortiumManager.checkCurrentTenantInTopMenu(tenantNames.college);
     ItemRecordView.clickVersionHistoryButton();
-    verifyCardsDisplayed(DEFAULT_CARDS_PER_PAGE);
+    verifyCardsDisplayed(cardsCount, totalVersions);
     VersionHistorySection.clickCloseButton();
+    // the Item pane is re-aligned after the Version history pane is closed
+    ItemRecordView.waitLoading();
+    ItemRecordView.verifyItemBarcode(barcode);
     ItemRecordView.closeDetailView();
     InventoryInstance.waitLoading();
+    InventoryInstance.waitInstanceRecordViewOpened();
     ConsortiumManager.checkCurrentTenantInTopMenu(tenantNames.central);
   },
 
   // ---------- checks: Holdings and Item opened from Member ----------
 
-  checkHoldingsVersionHistoryInMember(instanceId) {
+  checkHoldingsVersionHistoryInMember(
+    instanceId,
+    cardsCount = DEFAULT_CARDS_PER_PAGE,
+    totalVersions,
+  ) {
     openInstance(instanceId);
     InventoryInstance.openHoldingView();
     HoldingsRecordView.clickVersionHistoryButton();
-    verifyCardsDisplayed(DEFAULT_CARDS_PER_PAGE);
+    verifyCardsDisplayed(cardsCount, totalVersions);
     VersionHistorySection.clickCloseButton();
     HoldingsRecordView.close();
   },
 
-  checkItemVersionHistoryInMember({ instanceId, locationName, barcode }) {
+  checkItemVersionHistoryInMember({
+    instanceId,
+    locationName,
+    barcode,
+    cardsCount = DEFAULT_CARDS_PER_PAGE,
+    totalVersions,
+  }) {
     openInstance(instanceId);
     InventoryInstance.openHoldingsAccordion(locationName);
     InventoryInstance.openItemByBarcode(barcode);
     ItemRecordView.clickVersionHistoryButton();
-    verifyCardsDisplayed(DEFAULT_CARDS_PER_PAGE);
+    verifyCardsDisplayed(cardsCount, totalVersions);
     VersionHistorySection.clickCloseButton();
+    // the Item pane is re-aligned after the Version history pane is closed
+    ItemRecordView.waitLoading();
+    ItemRecordView.verifyItemBarcode(barcode);
     ItemRecordView.closeDetailView();
     InventoryInstance.waitLoading();
+    InventoryInstance.waitInstanceRecordViewOpened();
   },
 };

@@ -64,6 +64,39 @@ export default {
     cy.expect(titleTextField.absent());
   },
 
+  verifyFormHeader(headerTitle) {
+    cy.expect(PaneHeader({ title: headerTitle }).exists());
+  },
+
+  // Note type dropdown, Details editor and the Cancel / Save & close buttons
+  verifyFormFields() {
+    cy.expect([
+      selectNoteType.exists(),
+      titleTextField.exists(),
+      RichEditor({ id: 'note-details-field' }).exists(),
+      Button({ id: 'clickable-cancel' }).exists(),
+      saveButton.exists(),
+    ]);
+  },
+
+  verifyNoteTypeOptions(noteTypes) {
+    noteTypes.forEach((noteType) => this.verifyNoteTypeExists(noteType));
+  },
+
+  clickCancel() {
+    cy.do(Button({ id: 'clickable-cancel' }).click());
+    cy.expect(titleTextField.absent());
+  },
+
+  clickClose() {
+    cy.do(
+      PaneHeader({ id: 'paneHeadernotes-form' })
+        .find(Button({ icon: 'times' }))
+        .click(),
+    );
+    cy.expect(titleTextField.absent());
+  },
+
   close() {
     cy.do(closeButton.click());
   },

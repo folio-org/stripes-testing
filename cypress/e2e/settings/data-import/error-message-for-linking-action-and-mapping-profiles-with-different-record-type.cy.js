@@ -54,9 +54,9 @@ describe('Data Import', () => {
       () => {
         TopMenuNavigation.navigateToApp(APPLICATION_NAMES.SETTINGS, APPLICATION_NAMES.DATA_IMPORT);
         SettingsDataImport.selectSettingsTab(SETTINGS_TABS.ACTION_PROFILES);
-        SettingsActionProfiles.create(actionProfile, mappingProfile.name);
-        NewActionProfile.verifyPreviouslyPopulatedDataIsDisplayed(actionProfile);
+        SettingsActionProfiles.create(actionProfile, mappingProfile.name, { isSaved: false });
         ActionProfileView.checkCalloutMessage(calloutMessage);
+        NewActionProfile.verifyPreviouslyPopulatedDataIsDisplayed(actionProfile);
       },
     );
   });
