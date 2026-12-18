@@ -51,19 +51,27 @@ const formatJobSummary = (summary) =>
     )
     .join(', ');
 
+// statuses of one log record: { srs: 'UPDATED', instance: 'UPDATED', holdings: ... }
+const getJobLogEntryStatuses = (entry) => ({
+  srs: entry.sourceRecordActionStatus,
+  ...Object.fromEntries(
+    Object.entries(entry)
+      .filter(([key, value]) => key.startsWith('related') && value?.actionStatus)
+      .map(([key, value]) => [
+        key.replace(/^related|Info$/g, '').toLowerCase(),
+        value.actionStatus,
+      ]),
+  ),
+});
+
 // "record 0: SRS DISCARDED, authority DISCARDED" (first records only, to keep the log line short)
 const formatJobLogEntries = (entries) =>
   entries
     .slice(0, 3)
     .map((entry) => {
-      const related = Object.entries(entry)
-        .filter(([key, value]) => key.startsWith('related') && value?.actionStatus)
-        .map(
-          ([key, value]) =>
-            `${key.replace(/^related|Info$/g, '').toLowerCase()} ${value.actionStatus}`,
-        );
-      return [`record ${entry.sourceRecordOrder}: SRS ${entry.sourceRecordActionStatus || '-'}`]
-        .concat(related)
+      const { srs, ...related } = getJobLogEntryStatuses(entry);
+      return [`record ${entry.sourceRecordOrder}: SRS ${srs || '-'}`]
+        .concat(Object.entries(related).map(([name, status]) => `${name} ${status}`))
         .join(', ');
     })
     .join('; ');
@@ -89,6 +97,7 @@ const checkJobLogDetails = (job) => {
         .then(({ status: summaryStatus, body: summary }) => ({
           ready: entries.length > 0 && summaryStatus === 200,
           entries: entries.length,
+          entryStatuses: entries.map(getJobLogEntryStatuses),
           text:
             `${jobState}: jobLogEntries ${logStatus}, ${entries.length} entries` +
             (entries.length ? ` [${formatJobLogEntries(entries)}]` : '') +
@@ -473,8 +482,14 @@ export default {
    * @param {number} [options.timeout] - ms
    * @param {number} [options.minEntries] - records the log must have in total; pass the number of
    * records in the file when the test checks more than the first row (the log is written record by record)
+   * @param {object} [options.recordStatuses] - statuses every record must have, e.g.
+   * { srs: 'UPDATED', instance: 'UPDATED' }: after a match the log first shows the record as "No action"
+   * and turns it into "Updated" only when the update is written; the details page does not refresh
    */
-  waitJobLogDetailsReady: (fileName, { timeout = 30_000, minEntries = 1 } = {}) => {
+  waitJobLogDetailsReady: (
+    fileName,
+    { timeout = 30_000, minEntries = 1, recordStatuses = {} } = {},
+  ) => {
     const name = fileName.replace(/\.mrc$/i, '');
     return recurse(
       () =>
@@ -501,8 +516,18 @@ export default {
             jobs.forEach((job) => checkJobLogDetails(job).then((result) => results.push(result)));
             return cy.then(() => {
               const totalEntries = results.reduce((sum, result) => sum + result.entries, 0);
+              const hasRecordStatuses = results.every((result) =>
+                result.entryStatuses.every((statuses) =>
+                  Object.entries(recordStatuses).every(
+                    ([recordType, status]) => statuses[recordType] === status,
+                  ),
+                ),
+              );
               return {
-                ready: results.every((result) => result.ready) && totalEntries >= minEntries,
+                ready:
+                  results.every((result) => result.ready) &&
+                  totalEntries >= minEntries &&
+                  hasRecordStatuses,
                 text:
                   `${totalEntries}/${minEntries} entries || ` +
                   results.map((result) => result.text).join(' || '),

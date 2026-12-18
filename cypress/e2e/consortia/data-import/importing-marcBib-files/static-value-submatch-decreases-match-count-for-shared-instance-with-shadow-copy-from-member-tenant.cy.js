@@ -298,6 +298,11 @@ describe('Data Import', () => {
           // Step 2: job summary shows 1 Instance updated; no MatchingException/errors
           Logs.waitFileIsImported(incomingFileName);
           Logs.checkJobStatus(incomingFileName, JOB_STATUS_NAMES.COMPLETED);
+          // the log shows the record as "No action" after the match and as "Updated" only once
+          // the update is written; the details page does not refresh, so open it after that
+          Logs.waitJobLogDetailsReady(incomingFileName, {
+            recordStatuses: { srs: 'UPDATED', instance: 'UPDATED' },
+          });
           Logs.openFileDetails(incomingFileName);
           [
             FileDetails.columnNameInResultList.srsMarc,
