@@ -270,6 +270,75 @@ export default {
       deletedRelations: [],
     };
   },
+  // Order mapping profile (MARC Bibliographic -> Order) built on the default ORDER details. Every
+  // parameter except name is optional; values are plain (the quotes of the mapping syntax are added
+  // here), only `title` is a MARC reference as typed in the form (e.g. '245$a').
+  //  - vendorId: id of the vendor organization
+  //  - location: { name: 'Name (code)', quantityElectronic, quantityPhysical } - one location row
+  // The "Receiving workflow" stays the default one (Synchronized). The shapes of the fields were
+  // captured from the UI form (NewFieldMappingProfile.fillOrderMappingProfile).
+  getOrderMappingProfile({
+    name,
+    orderStatus,
+    approved,
+    vendorId,
+    title,
+    acquisitionMethod,
+    orderFormat,
+    currency,
+    electronicUnitPrice,
+    quantityElectronic,
+    location,
+  } = {}) {
+    const quoted = (value) => `"${value}"`;
+    const locationField = (fieldName, value) => ({
+      name: fieldName,
+      enabled: true,
+      path: `order.poLine.locations[].${fieldName}`,
+      value: value === undefined ? '' : quoted(value),
+    });
+    const mappingFieldsData = [
+      orderStatus && { name: 'workflowStatus', value: quoted(orderStatus) },
+      approved !== undefined && {
+        name: 'approved',
+        booleanFieldAction: approved ? 'ALL_TRUE' : 'ALL_FALSE',
+      },
+      vendorId && { name: 'vendor', value: quoted(vendorId) },
+      title && { name: 'title', value: title },
+      // the accepted values list is the UI's help only: it's not sent by the form
+      acquisitionMethod && {
+        name: 'acquisitionMethod',
+        value: quoted(acquisitionMethod),
+        acceptedValues: undefined,
+      },
+      orderFormat && { name: 'orderFormat', value: quoted(orderFormat) },
+      currency && { name: 'currency', value: quoted(currency) },
+      electronicUnitPrice && { name: 'electronicUnitPrice', value: quoted(electronicUnitPrice) },
+      quantityElectronic && { name: 'quantityElectronic', value: quoted(quantityElectronic) },
+      location && {
+        name: 'locations',
+        repeatableFieldAction: 'EXTEND_EXISTING',
+        subfields: [
+          {
+            order: 0,
+            path: 'order.poLine.locations[]',
+            fields: [
+              locationField('locationId', location.name),
+              locationField('quantityPhysical', location.quantityPhysical),
+              locationField('quantityElectronic', location.quantityElectronic),
+            ],
+          },
+        ],
+      },
+    ].filter(Boolean);
+
+    return this.getDefaultMappingProfile({
+      incomingRecordType: 'MARC_BIBLIOGRAPHIC',
+      existingRecordType: 'ORDER',
+      mappingFieldsData,
+      name,
+    });
+  },
   getMappingProfilesViaApi(searchParams) {
     return cy
       .okapiRequest({

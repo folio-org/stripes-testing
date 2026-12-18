@@ -14,7 +14,8 @@ import getRandomPostfix from '../../../support/utils/stringTools';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
 import { APPLICATION_NAMES } from '../../../support/constants';
 
-const selectedPackageHeaderTokens = ['Package Holdings Status', 'Package Note'];
+const selectedPackageHeaderTokens = ['Managed Subjects', 'Package Holdings Status', 'Package Note'];
+const notExportedHeader = 'Custom Subjects';
 
 describe('eHoldings', () => {
   describe('Package', () => {
@@ -22,6 +23,7 @@ describe('eHoldings', () => {
       packageName: 'E-Journal',
       selectedStatus: 'Selected',
       titlesNumber: 0,
+      managedSubjectsField: 'Managed subjects',
       firstFieldForExport: 'Holdings status',
       secondFieldForExport: 'Notes',
       fileName: `C356417autoTestFile${getRandomPostfix()}.csv`,
@@ -85,12 +87,14 @@ describe('eHoldings', () => {
         EHoldingsPackageView.openExportModal();
         ExportSettingsModal.verifyModalView();
 
-        // Step 7-8: switch Package section to "Export selected fields", select "Holdings
-        // status" and one more field
+        // Step 7-8: switch Package section to "Export selected fields", select "Managed
+        // subjects", "Holdings status" and one more field; "Custom subjects" is NOT selected
         EHoldingsPackageView.clickExportSelectedPackageFields();
+        EHoldingsPackageView.selectPackageFieldsToExport(testData.managedSubjectsField);
         EHoldingsPackageView.selectPackageFieldsToExport(testData.firstFieldForExport);
         EHoldingsPackageView.selectPackageFieldsToExport(testData.secondFieldForExport);
         EHoldingsPackageView.verifySelectedPackageFieldsToExport([
+          testData.managedSubjectsField,
           testData.firstFieldForExport,
           testData.secondFieldForExport,
         ]);
@@ -130,7 +134,8 @@ describe('eHoldings', () => {
             selectedPackageHeaderTokens,
           );
 
-          // Step 13: "Package" row (1st row) - known value, only the selected columns present
+          // Step 13: "Package" row - known value, only the selected columns present
+          // ("Managed Subjects" is present, "Custom Subjects" is not)
           FileManager.writeToSeparateFile({
             readFileName: testData.fileMask,
             writeFileName: testData.packageData,
@@ -141,6 +146,7 @@ describe('eHoldings', () => {
             expect(Object.keys(data[0]), 'Package CSV columns').to.have.members(
               selectedPackageHeaderTokens,
             );
+            expect(Object.keys(data[0]), 'Package CSV columns').to.not.include(notExportedHeader);
           });
         });
       },

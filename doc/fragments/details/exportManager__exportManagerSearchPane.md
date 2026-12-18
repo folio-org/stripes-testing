@@ -1,0 +1,91 @@
+# `cypress/support/fragments/exportManager/exportManagerSearchPane.js`
+
+Encapsulates the Export Manager search-and-filter pane with job list management, all filter accordions, and job detail view interactions.
+
+Exported functions:
+- `getSearchResult(row, col)`
+- `exportJob(jobId)`
+- `exportJobRecursively({ jobId, timeout })`
+- `waitLoading()`
+- `waitFiltersLoading()`
+- `waitForJobs()`
+- `checkDefaultView()`
+- `checkTabHighlighted({ tabName })`
+- `checkNoResultsMessage()`
+- `selectJob(content)`
+- `sortByJobID()`
+- `verifyResultAndClick(content)`
+- `openJobDetailView(jobId)`
+- `verifyJobRowHasNoLinkInList(jobId)`
+- `getElementByTextAndVerify(content, amount, index)`
+- `searchById(id)`
+- `selectSearchResultItem(indexRow)`
+- `selectJobByIntegrationInList(integrationName)`
+- `clickJobLinkByIntegrationInList(integrationName, { isEdiJobsList })`
+- `closeExportJobPane()`
+- `resetAll()`
+- `resetJobType()`
+- `searchByScheduled()`
+- `searchByInProgress()`
+- `searchBySuccessful()`
+- `searchByFailed()`
+- `searchByAuthorityControl()`
+- `searchByBursar()`
+- `searchByCirculationLog()`
+- `searchByEHoldings()`
+- `searchByBulkEdit()`
+- `verifyBulkEditCheckboxAbsent()`
+- `searchByEdifactOrders()`
+- `searchByCsvOrders()`
+- `filterByCheckboxes(filterLabel, checkboxLabels)`
+- `filterBySelection(filterLabel, checkboxLabels)`
+- `filterByIntegrationTypes(types)`
+- `filterByExportMethod(exportMethod)`
+- `checkFilterOption({ filterName, resetAll })`
+- `checkFilterOptions({ jobTypeFilterOption })`
+- `checkColumnInResultsTable({ status, jobType })`
+- `checkColumnValues({ columnIndex, value })`
+- `verifyResult(content)`
+- `verifyNoResultsFound()`
+- `verifyThirdPaneExportJobExist({...})`
+- `clickJobIdInThirdPane()`
+- `verifyJobIdInThirdPaneHasNoLink()`
+- `enterStartTime(fromDate, toDate)`
+- `resetStartTime()`
+- `enterEndTime(fromDate, toDate)`
+- `resetEndTime()`
+- `searchBySystemNo()`
+- `searchBySourceUserName(username)`
+- `downloadLastCreatedJob(jobId)`
+- `verifyUserSearchResult(username)`
+- `selectUserAsSourceInSearchResult(username)`
+- `selectOrganizationsSearch()`
+- `selectExportMethod(integrationName)`
+- `downloadJob()`
+- `rerunJob()`
+- `resendJob({ waitMs })`
+- `verifyResendFileUploadStarted()`
+- `verifyNoPermissionWarning()`
+- `verifyJobDataInResults(expectedValuesArray, useEdiJobsList)`
+- `verifyJobDataInDetailView(expectedValuesObject)`
+- `verifyJobStatusInDetailView(status)`
+- `verifyJobOrganizationInDetailView(organization)`
+- `verifyJobExportMethodInDetailView(integrationName)`
+- `verifyExportedFileName(actualName)`
+- `verifyContentOfExportFile(actual, ...expectedArray)`
+- `clickJobId(jobId)`
+- `verifyJobsCountInResults(expectedCount)`
+- `verifySearchButtonDisabled(isDisabled)`
+- `verifySearchField(value)`
+- `verifyResetAllButtonDisabled()`
+- `verifyStatusAccordion()`
+- `verifyJobTypeAccordion()`
+- `verifySystemAccordion()`
+- `verifySourceAccordion()`
+- `verifyStartTimeAccordion()`
+- `verifyEndTimeAccordion()`
+- `verifyIntegrationTypeAccordion()`
+- `verifyExportMethodAccordion({ verifyEmpty })`
+- `openExportMethodDropdown()`
+- `verifyExportMethodDropdownContainsIntegrations(integrationNames)`
+- `verifyOrganizationAccordion()`

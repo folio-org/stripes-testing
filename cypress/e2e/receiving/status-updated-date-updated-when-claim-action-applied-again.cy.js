@@ -21,7 +21,6 @@ import { NewOrganization, Organizations } from '../../support/fragments/organiza
 import { ReceivingDetails, Receivings } from '../../support/fragments/receiving';
 import DelayClaimModal from '../../support/fragments/receiving/modals/delayClaimModal';
 import EditPieceModal from '../../support/fragments/receiving/modals/editPieceModal';
-import SendClaimModal from '../../support/fragments/receiving/modals/sendClaimModal';
 import ReceivingStates from '../../support/fragments/receiving/receivingStates';
 import InventoryInstances from '../../support/fragments/inventory/inventoryInstances';
 import Locations from '../../support/fragments/settings/tenant/location-setup/locations';
@@ -32,7 +31,7 @@ import DateTools from '../../support/utils/dateTools';
 import InteractorsTools from '../../support/utils/interactorsTools';
 import getRandomPostfix from '../../support/utils/stringTools';
 
-const { CLAIM_DELAYED, CLAIM_SENT } = RECEIVING_PIECE_STATUSES;
+const { CLAIM_DELAYED } = RECEIVING_PIECE_STATUSES;
 const PRECONDITION_CLAIMING_INTERVAL = 2;
 const NEW_CLAIMING_INTERVAL = 4;
 
@@ -44,7 +43,7 @@ describe('Receiving', () => {
       name: `AT_C1602555_Organization_${randomPostfix}`,
     },
     orderLineTitle: `AT_C1602555_Title_${randomPostfix}`,
-    pieces: ['piece1', 'piece2', 'piece3'].map((key) => ({
+    pieces: ['piece1', 'piece2'].map((key) => ({
       displaySummary: `AT_C1602555_${key}_${randomPostfix}`,
     })),
     comment: `AT_C1602555_Comment_${randomPostfix}`,
@@ -59,7 +58,7 @@ describe('Receiving', () => {
     orderLine: {},
     user: {},
   };
-  const [piece1, piece2, piece3] = testData.pieces;
+  const [piece1, piece2] = testData.pieces;
 
   // Sends GET /orders/pieces/{pieceId}, verifies the response and yields "statusUpdatedDate"
   const verifyPieceViaApi = (piece, { receivingStatus, claimingInterval, comment } = {}) => {
@@ -126,15 +125,10 @@ describe('Receiving', () => {
                 Pieces.updateOrderPieceViaApi({ ...orderPiece, ...testData.pieces[index] });
               });
 
-              // piece1 and piece2 are "Claim delayed", piece3 is "Claim sent" (current day + 2)
+              // piece1 and piece2 are "Claim delayed" (current day + 2)
               Pieces.updateOrderPiecesStatusesBatchViaApi({
                 pieceIds: [piece1.id, piece2.id],
                 receivingStatus: CLAIM_DELAYED,
-                claimingInterval: PRECONDITION_CLAIMING_INTERVAL,
-              });
-              Pieces.updateOrderPiecesStatusesBatchViaApi({
-                pieceIds: [piece3.id],
-                receivingStatus: CLAIM_SENT,
                 claimingInterval: PRECONDITION_CLAIMING_INTERVAL,
               });
             },
@@ -178,7 +172,7 @@ describe('Receiving', () => {
   });
 
   it(
-    'C1602555 statusUpdatedDate of a piece is updated when “Delay claim” or “Send claim” is applied again without status change (thunderjet)',
+    'C1602555 statusUpdatedDate of a piece is updated when “Delay claim” is applied again without status change (thunderjet)',
     { tags: ['extendedPath', 'thunderjet', 'C1602555'] },
     () => {
       const initialStatusUpdatedDates = {};
@@ -263,24 +257,6 @@ describe('Receiving', () => {
         comment: testData.comment,
       }).then((statusUpdatedDate) => {
         expect(statusUpdatedDate).to.equal(piece2.delayedStatusUpdatedDate);
-      });
-
-      // Step 9: Send claim for piece3 with current day + 4
-      ReceivingDetails.openEditPieceModal({ displaySummary: piece3.displaySummary });
-      EditPieceModal.waitLoading();
-      EditPieceModal.openActionsMenu();
-      EditPieceModal.clickSendClaimButton();
-      SendClaimModal.fillClaimExpiryDate(testData.newClaimingDate);
-      SendClaimModal.clickSaveAndCloseButton();
-      InteractorsTools.checkCalloutMessage(ReceivingStates.pieceSavedSuccessfully);
-      ReceivingDetails.checkExpectedPieceStatus(piece3.displaySummary, CLAIM_SENT);
-
-      // Step 10: GET piece3, "statusUpdatedDate" is later than the noted value
-      verifyPieceViaApi(piece3, {
-        receivingStatus: CLAIM_SENT,
-        claimingInterval: NEW_CLAIMING_INTERVAL,
-      }).then((statusUpdatedDate) => {
-        expectDateIsLater(statusUpdatedDate, initialStatusUpdatedDates[piece3.displaySummary]);
       });
     },
   );

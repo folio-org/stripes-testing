@@ -1,0 +1,5 @@
+# `cypress/support/fragments/users/usersSearchResultsPane.js`
+
+Users search results pane: the "Actions" menu (new user, financial transaction report, overdue loans export), result-list/empty-state checks, and paging. (The previous version of this doc listed `verifyUserListIsEmpty()`, `verifyUserInList(name)`, `verifyUserNotInList(name)` — none of these exist under those names on the real export; only `waitLoading()` was correct. Corrected below.)
+
+Functions: `waitLoading()`, `verifyOptionsInActionsMenu(options)`, `verifyActionsButtonEnabled()`, `openFinancialTransactionDetailReportModal()`, `exportOverdueLoans()`, `openNewUser()`, `clickActionsButton()`, `verifySearchPaneIsEmpty(isResultsEmpty)`, `verifyResultsListHasUserWithName(userName)`, `checkSearchResultsCount(rowCount)`, `verifyUserIsNotPresentInTheList(...userFields)`, `verifyUserIsPresentInTheList(...userFields)`, `verifySearchResultsForPreferredName(expectedPreferredName, unexpectedPreferredName)`, `verifyRecordsFoundInPaneHeader(count)`, `verifyEnterSearchCriteriaInPaneHeader()`, `goToLastPage()`, `goToFirstPage()`, `verifyPagingText(pagingText)`.

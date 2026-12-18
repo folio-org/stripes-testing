@@ -87,13 +87,12 @@ describe('eHoldings', () => {
           testData.customAltNames.map((altName) => ({ altName })),
         );
 
-        // TO DO: uncomment when this is fixed: https://folio-org.atlassian.net/browse/UIEH-1553
-        // cy.addTagsToEHoldingsEntityApi({
-        //   entityId: testData.packageId,
-        //   entityName: testData.packageName,
-        //   tags: testData.packageTags,
-        //   isPackage: true,
-        // });
+        cy.addTagsToEHoldingsEntityApi({
+          entityId: testData.packageId,
+          entityName: testData.packageName,
+          tags: testData.packageTags,
+          isPackage: true,
+        });
 
         EHoldingsTitles.createEHoldingTitleVIaApi({
           packageId: testData.packageId,

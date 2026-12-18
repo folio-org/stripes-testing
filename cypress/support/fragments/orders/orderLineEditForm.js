@@ -99,6 +99,7 @@ const FORM_LABELS = {
   ADD_LOCATION: 'Add location',
   ADD_FUND_DISTRIBUTION: 'Add fund distribution',
   TITLE_LOOKUP: 'Title look-up',
+  LOOKUP_PACKAGE_POL: 'Lookup package POL',
   LOCATION_LOOKUP: 'Location look-up',
   FILTER_NAME_CODE: 'Name (code)',
   REQUIRED_FIELD_ERROR: 'Required!',
@@ -483,6 +484,9 @@ export default {
     if (orderLine.paymentStatus) {
       cy.do(orderLineFields.paymentStatus.choose(orderLine.paymentStatus));
     }
+  },
+  clickLookupPackagePolButton() {
+    cy.do(itemDetailsSection.find(Button(FORM_LABELS.LOOKUP_PACKAGE_POL)).click());
   },
   clickTitleLookUpButton() {
     cy.do(itemDetailsSection.find(Button(FORM_LABELS.TITLE_LOOKUP)).click());

@@ -52,11 +52,14 @@ const getNewFeeFineAccount = (values) => {
     // required field
     feeFineOwner: values.feeFineOwner,
   };
-  if ('itemId' in values) {
-    return { ...body, itemId: values.itemId, barcode: values.barcode, title: values.title };
-  } else {
-    return body;
-  }
+  const itemFields =
+    'itemId' in values
+      ? { itemId: values.itemId, barcode: values.barcode, title: values.title }
+      : {};
+  // The fee/fine is tied to a loan (for example to exclude it when the loan is claimed returned)
+  const loanFields = 'loanId' in values ? { loanId: values.loanId } : {};
+
+  return { ...body, ...itemFields, ...loanFields };
 };
 
 const createFeeFineAccountViaApi = (feeFineAccount) => cy

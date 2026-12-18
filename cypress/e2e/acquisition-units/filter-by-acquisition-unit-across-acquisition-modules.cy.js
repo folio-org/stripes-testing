@@ -9,7 +9,7 @@ import {
   POL_CREATE_INVENTORY_SETTINGS,
 } from '../../support/constants';
 import Permissions from '../../support/dictionary/permissions';
-import { Claiming } from '../../support/fragments/claiming';
+import Claiming from '../../support/fragments/claiming/claiming';
 import {
   FinanceHelper,
   FiscalYears,
@@ -95,7 +95,11 @@ describe('Acquisition units', () => {
             protectRead: false,
           }),
         )
-          .then((unit) => currentFlow.set(R.ACQUISITION_UNIT, unit, () => AcquisitionUnits.deleteAcquisitionUnitViaApi(unit.id, false)))
+          .then((unit) =>
+            currentFlow.set(R.ACQUISITION_UNIT, unit, () =>
+              AcquisitionUnits.deleteAcquisitionUnitViaApi(unit.id, false),
+            ),
+          )
           .then(() => {
             AcquisitionUnits.assignUserViaApi(
               currentFlow.get(R.ADMIN).id,
@@ -107,53 +111,77 @@ describe('Acquisition units', () => {
         const years = [];
         return cy
           .wrap([0, 1])
-          .each((index) => FiscalYears.createViaApi({
-            ...FiscalYears.getDefaultFiscalYear(),
-            id: uuid(),
-            name: `AT_C1385303_FY_${index}_${postfix}`,
-            code: DateTools.getRandomFiscalYearCode(2000, 2100),
-            acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
-          }).then((year) => years.push(year)))
-          .then(() => currentFlow.set(R.FISCAL_YEARS, years, () => years.forEach(({ id }) => FiscalYears.deleteFiscalYearViaApi(id, false))));
+          .each((index) =>
+            FiscalYears.createViaApi({
+              ...FiscalYears.getDefaultFiscalYear(),
+              id: uuid(),
+              name: `AT_C1385303_FY_${index}_${postfix}`,
+              code: DateTools.getRandomFiscalYearCode(2000, 2100),
+              acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
+            }).then((year) => years.push(year)),
+          )
+          .then(() =>
+            currentFlow.set(R.FISCAL_YEARS, years, () =>
+              years.forEach(({ id }) => FiscalYears.deleteFiscalYearViaApi(id, false)),
+            ),
+          );
       })
       .step((currentFlow) => {
         const ledgers = [];
         return cy
           .wrap([0, 1])
-          .each((index) => Ledgers.createViaApi({
-            ...Ledgers.getDefaultLedger(),
-            id: uuid(),
-            name: `AT_C1385303_Ledger_${index}_${postfix}`,
-            code: `L${index}${postfix}`.slice(0, 10),
-            fiscalYearOneId: currentFlow.get(R.FISCAL_YEARS)[index].id,
-            acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
-          }).then((ledger) => ledgers.push(ledger)))
-          .then(() => currentFlow.set(R.LEDGERS, ledgers, () => ledgers.forEach(({ id }) => Ledgers.deleteLedgerViaApi(id, false))));
+          .each((index) =>
+            Ledgers.createViaApi({
+              ...Ledgers.getDefaultLedger(),
+              id: uuid(),
+              name: `AT_C1385303_Ledger_${index}_${postfix}`,
+              code: `L${index}${postfix}`.slice(0, 10),
+              fiscalYearOneId: currentFlow.get(R.FISCAL_YEARS)[index].id,
+              acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
+            }).then((ledger) => ledgers.push(ledger)),
+          )
+          .then(() =>
+            currentFlow.set(R.LEDGERS, ledgers, () =>
+              ledgers.forEach(({ id }) => Ledgers.deleteLedgerViaApi(id, false)),
+            ),
+          );
       })
       .step((currentFlow) => {
         const groups = [];
         return cy
           .wrap([0, 1])
-          .each((index) => Groups.createViaApi({
-            ...Groups.getDefaultGroup(),
-            name: `AT_C1385303_Group_${index}_${postfix}`,
-            acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
-          }).then((group) => groups.push(group)))
-          .then(() => currentFlow.set(R.GROUPS, groups, () => groups.forEach(({ id }) => Groups.deleteGroupViaApi(id))));
+          .each((index) =>
+            Groups.createViaApi({
+              ...Groups.getDefaultGroup(),
+              name: `AT_C1385303_Group_${index}_${postfix}`,
+              acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
+            }).then((group) => groups.push(group)),
+          )
+          .then(() =>
+            currentFlow.set(R.GROUPS, groups, () =>
+              groups.forEach(({ id }) => Groups.deleteGroupViaApi(id)),
+            ),
+          );
       })
       .step((currentFlow) => {
         const funds = [];
         return cy
           .wrap([0, 1])
-          .each((index) => Funds.createViaApi({
-            ...Funds.getDefaultFund(),
-            id: uuid(),
-            name: `AT_C1385303_Fund_${index}_${postfix}`,
-            code: `F${index}${postfix}`.slice(0, 10),
-            ledgerId: currentFlow.get(R.LEDGERS)[index].id,
-            acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
-          }).then(({ fund }) => funds.push(fund)))
-          .then(() => currentFlow.set(R.FUNDS, funds, () => funds.forEach(({ id }) => Funds.deleteFundViaApi(id, false))));
+          .each((index) =>
+            Funds.createViaApi({
+              ...Funds.getDefaultFund(),
+              id: uuid(),
+              name: `AT_C1385303_Fund_${index}_${postfix}`,
+              code: `F${index}${postfix}`.slice(0, 10),
+              ledgerId: currentFlow.get(R.LEDGERS)[index].id,
+              acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
+            }).then(({ fund }) => funds.push(fund)),
+          )
+          .then(() =>
+            currentFlow.set(R.FUNDS, funds, () =>
+              funds.forEach(({ id }) => Funds.deleteFundViaApi(id, false)),
+            ),
+          );
       })
       .step((currentFlow) => {
         const organizations = [];
@@ -166,103 +194,135 @@ describe('Acquisition units', () => {
               code: `AT_C1385303_${index}_${postfix}`,
               acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
             };
-            return Organizations.createOrganizationViaApi(organization).then((id) => organizations.push({ ...organization, id }));
+            return Organizations.createOrganizationViaApi(organization).then((id) =>
+              organizations.push({ ...organization, id }),
+            );
           })
-          .then(() => currentFlow.set(R.ORGANIZATIONS, organizations, () => organizations.forEach(({ id }) => Organizations.deleteOrganizationViaApi(id))));
+          .then(() =>
+            currentFlow.set(R.ORGANIZATIONS, organizations, () =>
+              organizations.forEach(({ id }) => Organizations.deleteOrganizationViaApi(id)),
+            ),
+          );
       })
-      .step((currentFlow) => cy.getLocations({ limit: 1 }).then((location) => currentFlow.set(R.LOCATION, location)))
-      .step((currentFlow) => cy
-        .getDefaultMaterialType()
-        .then((materialType) => currentFlow.set(R.MATERIAL_TYPE, materialType)))
-      .step((currentFlow) => cy
-        .getAcquisitionMethodsApi()
-        .then(({ body }) => currentFlow.set(R.ACQUISITION_METHOD, body.acquisitionMethods[0])))
+      .step((currentFlow) =>
+        cy.getLocations({ limit: 1 }).then((location) => currentFlow.set(R.LOCATION, location)),
+      )
+      .step((currentFlow) =>
+        cy
+          .getDefaultMaterialType()
+          .then((materialType) => currentFlow.set(R.MATERIAL_TYPE, materialType)),
+      )
+      .step((currentFlow) =>
+        cy
+          .getAcquisitionMethodsApi()
+          .then(({ body }) => currentFlow.set(R.ACQUISITION_METHOD, body.acquisitionMethods[0])),
+      )
       .step((currentFlow) => {
         const orders = [];
         return cy
           .wrap([0, 1])
-          .each((index) => Orders.createOrderViaApi({
-            ...NewOrder.getDefaultOrder({ vendorId: currentFlow.get(R.ORGANIZATIONS)[index].id }),
-            id: uuid(),
-            acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
-          }).then((order) => orders.push(order)))
-          .then(() => currentFlow.set(R.ORDERS, orders, () => orders.forEach(({ id }) => Orders.deleteOrderViaApi(id, false))));
+          .each((index) =>
+            Orders.createOrderViaApi({
+              ...NewOrder.getDefaultOrder({ vendorId: currentFlow.get(R.ORGANIZATIONS)[index].id }),
+              id: uuid(),
+              acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
+            }).then((order) => orders.push(order)),
+          )
+          .then(() =>
+            currentFlow.set(R.ORDERS, orders, () =>
+              orders.forEach(({ id }) => Orders.deleteOrderViaApi(id, false)),
+            ),
+          );
       })
       .step((currentFlow) => {
         const lines = [];
         return cy
           .wrap(currentFlow.get(R.ORDERS))
-          .each((order, index) => OrderLines.createOrderLineViaApi({
-            ...BasicOrderLine.defaultOrderLine,
-            id: uuid(),
-            purchaseOrderId: order.id,
-            acquisitionMethod: currentFlow.get(R.ACQUISITION_METHOD).id,
-            titleOrPackage: `AT_C1385303_POL_${index}_${postfix}`,
-            claimingActive: true,
-            claimingInterval: 30,
-            locations: [
-              {
-                locationId: currentFlow.get(R.LOCATION).id,
-                quantity: 2,
-                quantityPhysical: 2,
+          .each((order, index) =>
+            OrderLines.createOrderLineViaApi({
+              ...BasicOrderLine.defaultOrderLine,
+              id: uuid(),
+              purchaseOrderId: order.id,
+              acquisitionMethod: currentFlow.get(R.ACQUISITION_METHOD).id,
+              titleOrPackage: `AT_C1385303_POL_${index}_${postfix}`,
+              claimingActive: true,
+              claimingInterval: 30,
+              locations: [
+                {
+                  locationId: currentFlow.get(R.LOCATION).id,
+                  quantity: 2,
+                  quantityPhysical: 2,
+                },
+              ],
+              physical: {
+                createInventory: POL_CREATE_INVENTORY_SETTINGS.INSTANCE_HOLDING_ITEM,
+                materialType: currentFlow.get(R.MATERIAL_TYPE).id,
+                materialSupplier: currentFlow.get(R.ORGANIZATIONS)[index].id,
+                volumes: [],
               },
-            ],
-            physical: {
-              createInventory: POL_CREATE_INVENTORY_SETTINGS.INSTANCE_HOLDING_ITEM,
-              materialType: currentFlow.get(R.MATERIAL_TYPE).id,
-              materialSupplier: currentFlow.get(R.ORGANIZATIONS)[index].id,
-              volumes: [],
-            },
-          }).then((line) => lines.push(line)))
+            }).then((line) => lines.push(line)),
+          )
           .then(() => currentFlow.set(R.LINES, lines));
       })
       .step((currentFlow) => {
         const invoices = [];
         return cy
           .wrap([0, 1])
-          .each((index) => Invoices.createInvoiceViaApi({
-            vendorId: currentFlow.get(R.ORGANIZATIONS)[index].id,
-            accountingCode: currentFlow.get(R.ORGANIZATIONS)[index].erpCode,
-            fiscalYearId: currentFlow.get(R.FISCAL_YEARS)[index].id,
-            acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
-          }).then((invoice) => Invoices.createInvoiceLineViaApi(
-            Invoices.getDefaultInvoiceLine({
-              invoiceId: invoice.id,
-              invoiceLineStatus: invoice.status,
+          .each((index) =>
+            Invoices.createInvoiceViaApi({
+              vendorId: currentFlow.get(R.ORGANIZATIONS)[index].id,
               accountingCode: currentFlow.get(R.ORGANIZATIONS)[index].erpCode,
-            }),
-          ).then(() => invoices.push(invoice))))
-          .then(() => currentFlow.set(R.INVOICES, invoices, () => invoices.forEach(({ id }) => Invoices.deleteInvoiceViaApi(id))));
+              fiscalYearId: currentFlow.get(R.FISCAL_YEARS)[index].id,
+              acqUnitIds: index === 0 ? [currentFlow.get(R.ACQUISITION_UNIT).id] : [],
+            }).then((invoice) =>
+              Invoices.createInvoiceLineViaApi(
+                Invoices.getDefaultInvoiceLine({
+                  invoiceId: invoice.id,
+                  invoiceLineStatus: invoice.status,
+                  accountingCode: currentFlow.get(R.ORGANIZATIONS)[index].erpCode,
+                }),
+              ).then(() => invoices.push(invoice)),
+            ),
+          )
+          .then(() =>
+            currentFlow.set(R.INVOICES, invoices, () =>
+              invoices.forEach(({ id }) => Invoices.deleteInvoiceViaApi(id)),
+            ),
+          );
       })
       .step((currentFlow) => {
         cy.wrap(currentFlow.get(R.ORDERS)).each((order) => {
           Orders.updateOrderViaApi({ ...order, workflowStatus: ORDER_STATUSES.OPEN });
         });
       })
-      .step((currentFlow) => cy
-        .createTempUser([
-          Permissions.uiClaimingView.gui,
-          Permissions.uiFinanceViewFiscalYear.gui,
-          Permissions.uiFinanceViewFundAndBudget.gui,
-          Permissions.uiFinanceViewGroups.gui,
-          Permissions.uiFinanceViewLedger.gui,
-          Permissions.viewEditCreateInvoiceInvoiceLine.gui,
-          Permissions.uiOrdersView.gui,
-          Permissions.uiOrganizationsView.gui,
-          Permissions.uiReceivingView.gui,
-        ])
-        .then((user) => {
-          currentFlow.set(R.USER, user, () => Users.deleteViaApi(user.userId));
+      .step((currentFlow) =>
+        cy
+          .createTempUser([
+            Permissions.uiClaimingView.gui,
+            Permissions.uiFinanceViewFiscalYear.gui,
+            Permissions.uiFinanceViewFundAndBudget.gui,
+            Permissions.uiFinanceViewGroups.gui,
+            Permissions.uiFinanceViewLedger.gui,
+            Permissions.viewEditCreateInvoiceInvoiceLine.gui,
+            Permissions.uiOrdersView.gui,
+            Permissions.uiOrganizationsView.gui,
+            Permissions.uiReceivingView.gui,
+          ])
+          .then((user) => {
+            currentFlow.set(R.USER, user, () => Users.deleteViaApi(user.userId));
 
-          return AcquisitionUnits.assignUserViaApi(
-            user.userId,
-            currentFlow.get(R.ACQUISITION_UNIT).id,
-          );
-        }))
-      .step((currentFlow) => cy.login(currentFlow.get(R.USER).username, currentFlow.get(R.USER).password, {
-        path: TopMenu.fiscalYearPath,
-        waiter: FiscalYears.waitLoading,
-      }));
+            return AcquisitionUnits.assignUserViaApi(
+              user.userId,
+              currentFlow.get(R.ACQUISITION_UNIT).id,
+            );
+          }),
+      )
+      .step((currentFlow) =>
+        cy.login(currentFlow.get(R.USER).username, currentFlow.get(R.USER).password, {
+          path: TopMenu.fiscalYearPath,
+          waiter: FiscalYears.waitLoading,
+        }),
+      );
   });
 
   after('Delete C1385303 data', () => {
@@ -279,17 +339,19 @@ describe('Acquisition units', () => {
     FiltersPane.clearAllFilters(filtersPane);
     PaneRequestWaiter.waitForPaneRequests({
       pane,
-      trigger: () => FiltersPane.filterBySelection(filtersPane, ACQUISITION_UNIT_FILTER_LABEL, value),
+      trigger: () =>
+        FiltersPane.filterBySelection(filtersPane, ACQUISITION_UNIT_FILTER_LABEL, value),
     });
     FiltersPane.assertResetAllButtonState(filtersPane, { disabled: false });
 
     /* Additionally filter by entity value to avoid pagination issues */
     PaneRequestWaiter.waitForPaneRequests({
       pane,
-      trigger: () => cy.do([
-        searchInput.fillIn(expected),
-        filtersPane.find(Button(COMMON_BUTTON_LABELS.SEARCH)).click(),
-      ]),
+      trigger: () =>
+        cy.do([
+          searchInput.fillIn(expected),
+          filtersPane.find(Button(COMMON_BUTTON_LABELS.SEARCH)).click(),
+        ]),
     });
 
     cy.contains('section[id$="results-pane"]', expected).should('be.visible');
@@ -297,11 +359,12 @@ describe('Acquisition units', () => {
     FiltersPane.clearAllFilters(filtersPane);
   };
 
-  const openPaneAndWaitForFilters = (pane, trigger) => PaneRequestWaiter.waitForPaneRequests({
-    pane,
-    phase: PANE_REQUEST_PHASES.FILTERS,
-    trigger,
-  });
+  const openPaneAndWaitForFilters = (pane, trigger) =>
+    PaneRequestWaiter.waitForPaneRequests({
+      pane,
+      phase: PANE_REQUEST_PHASES.FILTERS,
+      trigger,
+    });
 
   it(
     'C1385303 Filter by Acquisition unit across acquisition modules (thunderjet)',

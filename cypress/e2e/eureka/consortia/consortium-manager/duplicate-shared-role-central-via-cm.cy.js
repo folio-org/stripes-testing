@@ -93,7 +93,7 @@ describe('Eureka', () => {
 
     after('Delete user, data', () => {
       cy.resetTenant();
-      cy.getAdminToken();
+      cy.getAdminToken(false);
       Users.deleteViaApi(userData.userId);
       Users.deleteViaApi(assignUserCentral.userId);
       if (sharedRoleId) {
@@ -111,13 +111,10 @@ describe('Eureka', () => {
       { tags: ['extendedPathECS', 'thunderjet', 'eureka', 'C552454'] },
       () => {
         cy.resetTenant();
-        cy.waitForAuthRefresh(() => {
-          cy.login(userData.username, userData.password);
-          TopMenuNavigation.navigateToApp(APPLICATION_NAMES.CONSORTIUM_MANAGER);
-          ConsortiumManagerApp.waitLoading();
-          cy.reload();
-          ConsortiumManagerApp.waitLoading();
-        }, 20_000);
+        cy.login(userData.username, userData.password);
+        TopMenuNavigation.navigateToApp(APPLICATION_NAMES.CONSORTIUM_MANAGER);
+        ConsortiumManagerApp.waitLoading();
+
         ConsortiumManagerApp.openListInSettings(SETTINGS_SUBSECTION_AUTH_ROLES);
         AuthorizationRoles.waitContentLoading(true);
         SelectMembers.selectMember(tenantNames.central);

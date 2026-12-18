@@ -1,0 +1,41 @@
+# `cypress/support/fragments/orders/multiYearPaymentTerms.js`
+
+Encapsulates the "Payment terms" accordion (multi-year prepayment, per-fiscal-year fund distributions) in order-line forms.
+Functions:
+- `assertPaymentTermsSectionAbsent()` / `assertPaymentTermsSectionPresent()` accordion presence
+- `assertMultiYearPrepaymentUnchecked()` / `assertMultiYearPrepaymentChecked()` / `assertMultiYearPrepaymentAbsent()` / `assertMultiYearPrepaymentEnabled()` / `assertMultiYearPrepaymentCheckedAndEnabled()` / `assertMultiYearPrepaymentCheckedAndDisabled()` "Multi-year prepayment" checkbox state assertions
+- `toggleMultiYearPrepayment()` clicks the "Multi-year prepayment" checkbox
+- `assertPaymentTermsExpanded()` / `assertPaymentTermsCollapsed()` accordion open state
+- `assertPaymentTermsState(overrides)` asserts total price / prepayment term / starting fiscal year field values and disabled states
+- `assertStartingFiscalYearValue(fyCode)` asserts the selected starting fiscal year
+- `scrollToPaymentTermsSection()` scrolls the accordion toggle into view
+- `toggleStartingFiscalYearDropdown()` opens/closes the starting fiscal year selection dropdown
+- `assertFiscalYearOptionPresent(fyCode)` / `assertFiscalYearOptionAbsent(fyCode)` fiscal year option presence in the dropdown
+- `selectStartingFiscalYear(fyCode)` selects a starting fiscal year from the dropdown
+- `clearPrepaymentTotalPrice()` clears the total price field
+- `fillPrepaymentTotalPrice(value)` fills the total price field
+- `assertPrepaymentTermValue(value)` asserts the prepayment term field value
+- `clickAddFiscalYearButton()` adds a fiscal-year card
+- `assertAddFiscalYearButtonEnabled()` / `assertAddFiscalYearButtonDisabled()` "Add fiscal year" button state
+- `assertFiscalYearCards(fyCodes)` asserts a fiscal-year card exists per code
+- `assertOnlyFiscalYearCardRemovable(fyCodes, removableFyCode)` asserts only one fiscal-year card has a remove button
+- `assertFiscalYearCardFundDistributions({fyCode, distributions}, {required})` asserts fund/expense-class/value rows within a fiscal-year card
+- `assertExpenseClassFieldPresentInFYCard(fyCode)` asserts the expense class selector is present in a card
+- `removeFundDistributionInFYCard({fyCode, rowIndex})` removes a fund distribution row
+- `assertFundDistributionAbsentInFYCard(fyCode)` asserts a card has no fund distribution rows
+- `assertEmptyFundDistributionRow({fyCode, rowIndex, formattedAmount})` asserts a fresh fund distribution row's default state
+- `addFundDistributionInFYCard(fyCode)` adds a fund distribution row to a card
+- `openFundSelectorInPaymentTermsCard({fyCode, rowIndex})` opens the fund selector for a row
+- `closeSelectionList()` closes an open selection-list popover without selecting
+- `selectFundInPaymentTermsCard({fyCode, fundName, fundCode, rowIndex})` selects a fund for a distribution row
+- `selectExpenseClassInFYCard({fyCode, expenseClassName, rowIndex})` selects an expense class for a row
+- `selectDistributionTypePercentInFYCard({fyCode, rowIndex})` / `selectDistributionTypeAmountInFYCard({fyCode, rowIndex})` switches a row's distribution type ($/%)
+- `assertDistributionTypePercentInFYCard({fyCode, rowIndex})` asserts a row's distribution type is percent
+- `fillFundDistributionValueInFYCard({fyCode, value, rowIndex})` fills a fund distribution's value field
+- `assertPaymentTermsRemainingAmount(remainingAmount)` / `assertPrepaymentTermsRemainingAmount(value)` remaining-amount-to-distribute text assertions
+- `assertPaymentTermsMixTypesOfZeroPriceValidationError()` / `assertPaymentTermsPercentageValidationError()` / `assertMultipleDistributionsSameFundError()` / `assertAtLeastTwoFYsValidationError()` / `assertPrepaymentTermsDistributionError(value)` validation error assertions
+- `assertPaymentTermsTotalPriceValidationError(error)` / `assertPaymentTermsPrepaymentTermValidationError(error)` / `assertPaymentTermsStartingFiscalYearValidationError(error)` field-level validation error assertions
+- `removeLastFYCard()` removes the last fiscal-year card
+- `clickMultiYearPrepaymentInfoIcon()` / `verifyMultiYearPrepaymentInfoPopover()` info popover for the prepayment checkbox
+- `clickPaymentTermsInfoIcon()` / `verifyPaymentTermsInfoPopover()` info popover for the Payment terms accordion
+- `clickStartingFiscalYearInfoIcon()` / `verifyStartingFiscalYearInfoPopover()` info popover for the starting fiscal year field

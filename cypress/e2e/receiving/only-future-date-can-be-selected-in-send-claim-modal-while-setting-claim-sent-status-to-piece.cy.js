@@ -2,6 +2,7 @@ import {
   ACQUISITION_METHOD_NAMES_IN_PROFILE,
   ORDER_SEARCH_OPTIONS,
   ORDER_STATUSES,
+  RECEIVING_PIECE_STATUSES,
 } from '../../support/constants';
 import {
   BasicOrderLine,
@@ -9,6 +10,7 @@ import {
   OrderDetails,
   OrderLines,
   Orders,
+  Pieces,
 } from '../../support/fragments/orders';
 import DateTools from '../../support/utils/dateTools';
 import EditPieceModal from '../../support/fragments/receiving/modals/editPieceModal';
@@ -105,6 +107,16 @@ describe('Receiving', () => {
       });
   };
 
+  // "Send claim" is available only for a piece in "Late" status
+  const markPieceLate = () => {
+    return Receiving.getPiecesViaApi(testData.orderLine.id).then(([piece]) => {
+      return Pieces.updateOrderPiecesStatusesBatchViaApi({
+        pieceIds: [piece.id],
+        receivingStatus: RECEIVING_PIECE_STATUSES.LATE,
+      });
+    });
+  };
+
   const createUserAndLogin = () => {
     return cy
       .createTempUser([
@@ -130,6 +142,7 @@ describe('Receiving', () => {
       .then(fetchReferenceData)
       .then(createOrderWithOrderLine)
       .then(openOrder)
+      .then(markPieceLate)
       .then(createUserAndLogin);
   });
 
@@ -161,6 +174,7 @@ describe('Receiving', () => {
       Receiving.selectFromResultsList(testData.orderLine.titleOrPackage);
       ReceivingDetails.checkTitlePaneIsDisplayed(testData.orderLine.titleOrPackage);
       ReceivingDetails.verifyExpectedRecordsCount(1);
+      ReceivingDetails.checkExpectedTableContent([{ status: RECEIVING_PIECE_STATUSES.LATE }]);
 
       // Step 4: Open the piece in "Expected" accordion
       ReceivingDetails.openEditPieceModal();

@@ -6,7 +6,7 @@ import {
   RadioButton,
   Select,
   Selection,
-  TextField,
+  TextArea,
   Heading,
   Section,
   including,
@@ -55,7 +55,7 @@ const mainSearchOptions = {
 const mainSearchBy = (searchParameter, searchValue) => {
   cy.do(Select('Select a field to search').choose(searchParameter));
   cy.expect(Select({ value: searchParameter.toLowerCase() }).exists());
-  cy.do(TextField('Enter your search').fillIn(searchValue));
+  cy.do(TextArea({ id: 'eholdings-search' }).fillIn(searchValue));
   cy.do(Button('Search').click());
   EHoldingsTitles.waitLoading();
 };

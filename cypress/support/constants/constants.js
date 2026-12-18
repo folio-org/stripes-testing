@@ -222,6 +222,7 @@ export const ACCEPTED_DATA_TYPE_NAMES = {
 export const INSTANCE_SOURCE_NAMES = {
   MARC: 'MARC',
   FOLIO: 'FOLIO',
+  CONSORTIUM_FOLIO: 'CONSORTIUM-FOLIO',
   LDE: 'LINKED_DATA',
 };
 
@@ -1152,6 +1153,9 @@ export const EHOLDINGS_EXPORT_FIELDS = {
     'Custom label',
     'Description',
     'Edition',
+    'Exclude from MARC export',
+    'Hide in Full Text Finder',
+    'Hide in Publication Finder',
     'Holdings Status',
     'ISBN_Online',
     'ISBN_Print',
@@ -1164,7 +1168,6 @@ export const EHOLDINGS_EXPORT_FIELDS = {
     'Proxy',
     'Publication Type',
     'Publisher',
-    'Show to patron',
     'Subjects',
     'Tags',
     'Title ID',

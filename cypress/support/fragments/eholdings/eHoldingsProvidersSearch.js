@@ -1,6 +1,6 @@
 import {
   Button,
-  TextField,
+  TextArea,
   PaneContent,
   Accordion,
   MultiSelect,
@@ -11,7 +11,7 @@ const tagsAccordion = Accordion({ id: 'accordionTagFilter' });
 
 export default {
   byProvider(provider) {
-    cy.do(TextField({ id: 'eholdings-search' }).fillIn(provider));
+    cy.do(TextArea({ id: 'eholdings-search' }).fillIn(provider));
     cy.do(Button('Search').click());
     // waitLoading is not working fine
     // eHoldingsProviders.waitLoading();

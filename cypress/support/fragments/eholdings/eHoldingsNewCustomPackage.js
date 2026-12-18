@@ -70,9 +70,21 @@ export default {
     cy.expect(Popover({ content: including(packageDisplayNameInfoPopoverText) }).exists());
   },
 
+  // The info icon toggles the popover on click
+  closePackageDisplayNameInfoPopover: () => {
+    cy.do(packageDisplayNameField.find(infoIconButton).click());
+    cy.expect(Popover({ content: including(packageDisplayNameInfoPopoverText) }).absent());
+  },
+
+  // "Package access" of the edit form of a custom package
   verifyPackageAccessInfoPopover: () => {
     cy.do(packageAccessFieldSet.find(infoIconButton).click());
     cy.expect(Popover({ content: including(packageAccessInfoPopoverText) }).exists());
+  },
+
+  closePackageAccessInfoPopover: () => {
+    cy.do(packageAccessFieldSet.find(infoIconButton).click());
+    cy.expect(Popover({ content: including(packageAccessInfoPopoverText) }).absent());
   },
 
   verifyCustomDescriptionInfoPopover: () => {
