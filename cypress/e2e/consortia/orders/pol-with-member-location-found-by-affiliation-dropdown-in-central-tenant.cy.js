@@ -32,7 +32,7 @@ describe('Orders', () => {
       CapabilitySets.uiInventoryInstanceView,
     ];
     const memberCapabilitySets = [CapabilitySets.uiInventoryInstanceView];
-    const testData = { locations: {}, orders: {} };
+    const testData = { locations: {}, materialTypes: {}, orders: {} };
 
     const createOpenOrderWithOrderLine = ({ tenantId, title }) => {
       Orders.createOrderViaApi(
@@ -43,7 +43,7 @@ describe('Orders', () => {
             title,
             purchaseOrderId: order.id,
             specialLocationId: testData.locations[tenantId].location.id,
-            specialMaterialTypeId: testData.materialType.id,
+            specialMaterialTypeId: testData.materialTypes[tenantId].id,
             acquisitionMethod: testData.acquisitionMethod.id,
           }),
           locations: [
@@ -84,6 +84,9 @@ describe('Orders', () => {
       // Precondition 2: a unique location exists in each Member tenant
       memberTenants.forEach((tenantId) => {
         cy.setTenant(tenantId);
+        cy.getMaterialTypes({ limit: 1 }).then((materialType) => {
+          testData.materialTypes[tenantId] = materialType;
+        });
         ServicePoints.getViaApi({ limit: 1 }).then((servicePoints) => {
           const { location, campus, institution, library } = Locations.getDefaultLocation({
             servicePointId: servicePoints[0].id,
@@ -105,9 +108,6 @@ describe('Orders', () => {
 
       Organizations.createOrganizationViaApi(testData.organization).then((organizationId) => {
         testData.organization.id = organizationId;
-      });
-      cy.getMaterialTypes({ limit: 1 }).then((materialType) => {
-        testData.materialType = materialType;
       });
       cy.getAcquisitionMethodsApi({
         query: `value="${ACQUISITION_METHOD_NAMES_IN_PROFILE.PURCHASE_AT_VENDOR_SYSTEM}"`,

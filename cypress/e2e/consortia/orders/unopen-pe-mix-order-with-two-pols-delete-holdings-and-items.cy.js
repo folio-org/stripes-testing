@@ -87,9 +87,19 @@ describe('Orders', () => {
       }).then(({ body }) => {
         testData.acquisitionMethodId = body.acquisitionMethods[0].id;
       });
-      MaterialTypes.getMaterialTypesViaApi().then(({ mtypes }) => {
-        testData.materialTypeId = mtypes[0].id;
+      MaterialTypes.getMaterialTypesViaApi({ limit: 1000 }).then(({ mtypes }) => {
+        testData.materialTypeIds = mtypes.map(({ id }) => id);
       });
+      [Affiliations.College, Affiliations.University].forEach((tenantId) => {
+        cy.setTenant(tenantId);
+        MaterialTypes.getMaterialTypesViaApi({ limit: 1000 }).then(({ mtypes }) => {
+          const tenantMaterialTypeIds = mtypes.map(({ id }) => id);
+          const isInTenant = (id) => tenantMaterialTypeIds.includes(id);
+          testData.materialTypeIds = testData.materialTypeIds.filter(isInTenant);
+          testData.materialTypeId = testData.materialTypeIds[0];
+        });
+      });
+      cy.resetTenant();
 
       // Precondition 3: Open order with two P/E mix PO lines (Synchronized)
       Orders.createOrderViaApi(testData.order).then((order) => {

@@ -81,9 +81,11 @@ describe('Orders', () => {
       }).then(({ body }) => {
         testData.acquisitionMethodId = body.acquisitionMethods[0].id;
       });
+      cy.setTenant(Affiliations.College);
       MaterialTypes.getMaterialTypesViaApi().then(({ mtypes }) => {
         testData.materialTypeId = mtypes[0].id;
       });
+      cy.resetTenant();
       cy.then(() => {
         OrderLines.createOrderLineViaApi({
           ...BasicOrderLine.defaultOrderLine,
