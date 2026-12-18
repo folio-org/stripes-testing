@@ -1,7 +1,10 @@
-import { Button, Section } from '../../../../interactors';
+import { Button, Section, Select } from '../../../../interactors';
 
 const searchPane = Section({ id: 'search-pane' });
 const searchResultsSection = Section({ id: 'search-results' });
+const searchFieldSelect = Select({ dataTestID: 'field-to-search-select' });
+const searchModeSelect = Select({ dataTestID: 'search-mode-select' });
+const searchButton = searchPane.find(Button({ dataTestID: 'search-submit' }));
 
 const filterSections = {
   // Common filters
@@ -44,5 +47,11 @@ export default {
   switchToPackages(titleValue = 'Packages') {
     cy.do(Button({ id: 'packages-tab' }).click());
     cy.expect(searchResultsSection.has({ title: titleValue }));
+  },
+  verifySearchPaneFields() {
+    cy.expect(searchPane.exists());
+    cy.expect(searchFieldSelect.exists());
+    cy.expect(searchModeSelect.exists());
+    cy.expect(searchButton.has({ disabled: true }));
   },
 };
