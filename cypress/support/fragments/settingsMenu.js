@@ -52,6 +52,7 @@ export default {
   hridHandlingPath: 'settings/inventory/hridHandling',
   loantypesPath: 'settings/inventory/loantypes',
   alternativeTitleTypes: 'settings/inventory/alternativeTitleTypes',
+  customLinksPath: 'settings/inventory/customlinks',
   resourceIdentifierTypes: 'settings/inventory/identifierTypes',
   natureOfContent: 'settings/inventory/natureOfContentTerms',
   instanceNoteTypes: 'settings/inventory/instanceNoteTypes',

@@ -5,6 +5,7 @@ Encapsulates the eHoldings package read-only detail view including export, agree
 Exported functions:
 - `getCalloutMessageText()`
 - `close()`
+- `closePackageView(packageName)` close the package pane by its "Close <packageName>" button (unlike `close()`, unambiguous)
 - `waitLoading()`
 - `openExportModal({ exportDisabled })`
 - `openFilterTitlesModal()`
@@ -68,6 +69,7 @@ Exported functions:
 - `clickPreviousPaginationButton()`
 - `verifyFirstPageTitlesDisplayed()`
 - `verifyAccessStatusType(accessStatusTypeName)`
+- `verifyNoAccessStatusType()`
 - `clickActionsButtonInTitlesSection(dropdownMenuOpened)`
 - `openAccessStatusTypesDropdown()`
 - `selectAccessStatusType(accessStatusType)`
