@@ -69,7 +69,7 @@ describe('Eureka', () => {
         Users.deleteViaApi(testData.userD.userId);
       });
 
-      // Steps 9-11 will FAIL until https://folio-org.atlassian.net/browse/EUREKA-863 is fixed
+      // Steps 9-11 will FAIL until https://folio-org.atlassian.net/browse/FKP-42 is fixed
       it(
         'C1030032 ECS | Verify error message for unsuccessful login (consortium) (eureka) (thunderjet)',
         { tags: ['criticalPathECS', 'eureka', 'thunderjet', 'C1030032'] },
