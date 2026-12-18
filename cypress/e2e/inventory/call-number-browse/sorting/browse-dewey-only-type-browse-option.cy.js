@@ -140,6 +140,7 @@ describe('Inventory', () => {
       'C627505 Only Call number of selected in settings type could be found in the browse result list by "Dewey Decimal classification" browse option (promin)',
       { tags: ['criticalPathFlaky', 'promin', 'nonParallel', 'C627505'] },
       () => {
+        let callNumberId;
         cy.login(tempUser.username, tempUser.password);
         TopMenuNavigation.navigateToApp(APPLICATION_NAMES.INVENTORY);
         InventoryInstances.waitContentLoading();
@@ -150,7 +151,13 @@ describe('Inventory', () => {
         InventorySearchAndFilter.checkBrowseOptionSelected(
           BROWSE_CALL_NUMBER_OPTIONS.DEWEY_DECIMAL,
         );
-        BrowseCallNumber.waitForCallNumberToAppear(callNumberTestData[0].value, true, 'dewey');
+        BrowseCallNumber.waitForCallNumberToAppear(callNumberTestData[0].value, true, 'dewey').then(
+          (items) => {
+            callNumberId = items.find(
+              ({ fullCallNumber }) => fullCallNumber === callNumberTestData[0].value,
+            ).id;
+          },
+        );
 
         // Step 1: Dewey call number
         InventorySearchAndFilter.browseSearch(callNumberTestData[0].value);
@@ -159,10 +166,12 @@ describe('Inventory', () => {
 
         // Step 2: Click on the exact match result
         BrowseCallNumber.clickOnResult(callNumberTestData[0].value);
-        InventorySearchAndFilter.verifySearchOptionAndQuery(
-          querySearchOption,
-          `itemFullCallNumbers="${callNumberTestData[0].value}"`,
-        );
+        cy.then(() => {
+          InventorySearchAndFilter.verifySearchOptionAndQuery(
+            querySearchOption,
+            `callNumberId="${callNumberId}"`,
+          );
+        });
         InventorySearchAndFilter.verifySearchOptionAndQuery(
           querySearchOption,
           `item.effectiveCallNumberComponents.typeId=="${deweyTypeId}"`,

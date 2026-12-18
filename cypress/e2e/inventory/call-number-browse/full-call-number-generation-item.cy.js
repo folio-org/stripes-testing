@@ -120,13 +120,16 @@ describe('Inventory', () => {
           const found = response.body.items.find((item) => item.fullCallNumber === fullCallNumber);
           // eslint-disable-next-line no-unused-expressions
           expect(found).to.exist;
+          testData.callNumberId = found.id;
         });
         // Click on the call number in the result
         InventorySearchAndFilter.selectFoundItemFromBrowseResultList(fullCallNumber);
-        InventorySearchAndFilter.verifySearchOptionAndQuery(
-          querySearchOption,
-          `itemFullCallNumbers="${callNumberQueryValue}"`,
-        );
+        cy.then(() => {
+          InventorySearchAndFilter.verifySearchOptionAndQuery(
+            querySearchOption,
+            `callNumberId="${testData.callNumberId}"`,
+          );
+        });
         InventoryInstances.selectInstanceById(instanceData.id);
         // Open item detail view and verify effective call number
         InventoryInstance.openHoldings('');

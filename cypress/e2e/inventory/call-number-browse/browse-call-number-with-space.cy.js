@@ -22,8 +22,6 @@ describe('Inventory', () => {
       volume: 'v.1',
       enumeration: 'e.2',
       chronology: 'ch.3',
-      effectiveItemCallNumberWithSuffix: 'itemFullCallNumbers="PRT 718 suf"',
-      effectiveItemCallNumber: 'itemFullCallNumbers="RR 718"',
       querySearchOption: 'Query search',
     };
 
@@ -203,11 +201,18 @@ describe('Inventory', () => {
         InventorySearchAndFilter.switchToBrowseTab();
         InventorySearchAndFilter.verifyBrowseOptions();
         InventorySearchAndFilter.selectBrowseCallNumbers();
-        BrowseCallNumber.waitForCallNumberToAppear(item.itemCallNumber);
+        let callNumberId;
+        BrowseCallNumber.waitForCallNumberToAppear(item.itemCallNumber).then((items) => {
+          callNumberId = items.find(
+            ({ fullCallNumber }) => fullCallNumber === item.itemCallNumber,
+          ).id;
+        });
         InventorySearchAndFilter.browseSubjectsSearch(item.itemCallNumber);
         InventorySearchAndFilter.selectFoundItem(item.itemCallNumber);
         InventorySearchAndFilter.verifyDefaultSearchOptionSelected(item.querySearchOption);
-        InventorySearchAndFilter.checkSearchQueryText(item.effectiveItemCallNumber);
+        cy.then(() => {
+          InventorySearchAndFilter.checkSearchQueryText(`callNumberId="${callNumberId}"`);
+        });
         InventorySearchAndFilter.verifyInstanceDisplayed(item.instanceName);
 
         InventorySearchAndFilter.switchToBrowseTab();

@@ -32,7 +32,6 @@ describe('Inventory', () => {
     const callNumberValue = `AT_C396374_CN_${getRandomLetters(6)}`;
     const contributorSearchOption = searchInstancesOptions[1]; // Contributor
     const subjectSearchOption = searchInstancesOptions[12]; // Subject
-    const callNumberSearchQuery = `itemFullCallNumbers="${callNumberValue}"`;
     const testData = {};
 
     before('Create test data', () => {
@@ -184,7 +183,13 @@ describe('Inventory', () => {
         InventorySearchAndFilter.validateBrowseToggleIsSelected();
 
         // Step 10: search the Browse list by the shared Call number value
-        BrowseCallNumber.waitForCallNumberToAppear(callNumberValue, true, undefined, 3);
+        BrowseCallNumber.waitForCallNumberToAppear(callNumberValue, true, undefined, 3).then(
+          (items) => {
+            testData.callNumberId = items.find(
+              ({ fullCallNumber }) => fullCallNumber === callNumberValue,
+            ).id;
+          },
+        );
         InventorySearchAndFilter.browseSearch(callNumberValue);
         BrowseCallNumber.valueInResultTableIsHighlighted(callNumberValue);
         BrowseCallNumber.checkNumberOfTitlesForRow(callNumberValue, '3');
@@ -192,7 +197,12 @@ describe('Inventory', () => {
         // Step 11: click the Call number row - redirects to Search with that query, 3 records
         BrowseCallNumber.clickOnResult(callNumberValue);
         InventorySearchAndFilter.validateSearchTabIsDefault();
-        InventorySearchAndFilter.verifySearchOptionAndQuery('Query search', callNumberSearchQuery);
+        cy.then(() => {
+          InventorySearchAndFilter.verifySearchOptionAndQuery(
+            'Query search',
+            `callNumberId="${testData.callNumberId}"`,
+          );
+        });
         InventorySearchAndFilter.verifyNumberOfSearchResults(3);
         InventoryInstances.checkSearchResultCount(/3 records found/);
 

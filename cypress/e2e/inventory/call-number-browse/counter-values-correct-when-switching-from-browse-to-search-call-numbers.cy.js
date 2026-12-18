@@ -25,7 +25,6 @@ describe('Inventory', () => {
     // different browse row rather than being folded into the exact-match counter above
     const reorderedCallNumberValue = `cn_test C4662149 ${randomPostfix}`;
     const querySearchOption = 'Query search';
-    const searchQuery = `itemFullCallNumbers="${callNumberValue}"`;
     const staffSuppressAccordionName = 'Staff suppress';
     const resourceTypeAccordionName = 'Resource type';
     const testData = {};
@@ -120,30 +119,43 @@ describe('Inventory', () => {
         InventorySearchAndFilter.selectBrowseOptionFromCallNumbersGroup(
           BROWSE_CALL_NUMBER_OPTIONS.CALL_NUMBERS_ALL,
         );
-        BrowseCallNumber.waitForCallNumberToAppear(callNumberValue, true, undefined, 3);
+        BrowseCallNumber.waitForCallNumberToAppear(callNumberValue, true, undefined, 3).then(
+          (items) => {
+            testData.callNumberId = items.find(
+              ({ fullCallNumber }) => fullCallNumber === callNumberValue,
+            ).id;
+          },
+        );
         InventorySearchAndFilter.browseSearch(callNumberValue);
         BrowseCallNumber.valueInResultTableIsHighlighted(callNumberValue);
         BrowseCallNumber.checkNumberOfTitlesForRow(callNumberValue, '3');
 
         // Step 2-4: clicking the exact match redirects to Query search with the call number
         // query - "DevTools" is simulated by intercepting the instances search request and
-        // checking it carries the "=" operator with the call number (not a looser match)
+        // checking it carries the call number id from the browse response
         const searchAlias = InventorySearchAndFilter.interceptInstancesSearch();
         BrowseCallNumber.clickOnResult(callNumberValue);
         InventorySearchAndFilter.validateSearchTabIsDefault();
-        InventorySearchAndFilter.verifySearchOptionAndQuery(querySearchOption, searchQuery);
+        cy.then(() => {
+          InventorySearchAndFilter.verifySearchOptionAndQuery(
+            querySearchOption,
+            `callNumberId="${testData.callNumberId}"`,
+          );
+        });
         InventorySearchAndFilter.verifyNumberOfSearchResults(3);
         InventoryInstances.checkSearchResultCount(/3 records found/);
         InventorySearchAndFilter.verifyInstanceDisplayed(instance1Title);
         InventorySearchAndFilter.verifyInstanceDisplayed(instance2Title);
         InventorySearchAndFilter.verifyInstanceDisplayed(instance4Title);
         cy.wait(`@${searchAlias}`).then((interception) => {
-          expect(decodeURIComponent(interception.request.url)).to.include('itemFullCallNumbers="');
+          expect(decodeURIComponent(interception.request.url)).to.include(
+            `callNumberId="${testData.callNumberId}"`,
+          );
         });
 
         // Step 5-6: "Staff suppress" facet on the Search tab - neither option is preselected,
         // so both show with their real counters: 2 not suppressed, 1 suppressed - its own
-        // request also carries the "=" operator with the call number
+        // request also carries the call number id
         cy.intercept('GET', '/search/instances/facets?facet=staffSuppress*').as(
           'getStaffSuppressFacet',
         );
@@ -158,16 +170,20 @@ describe('Inventory', () => {
         InventorySearchAndFilter.verifyFilterOptionCount(staffSuppressAccordionName, 'No', 2);
         InventorySearchAndFilter.verifyFilterOptionCount(staffSuppressAccordionName, 'Yes', 1);
         cy.wait('@getStaffSuppressFacet').then((interception) => {
-          expect(decodeURIComponent(interception.request.url)).to.include('itemFullCallNumbers="');
+          expect(decodeURIComponent(interception.request.url)).to.include(
+            `callNumberId="${testData.callNumberId}"`,
+          );
         });
 
         // Step 7: representative check on another always-populated facet (Resource type) -
-        // not an exhaustive sweep of every accordion, but the same "=" operator verification
+        // not an exhaustive sweep of every accordion, but the same call number id verification
         cy.intercept('GET', '/search/instances/facets?*').as('getResourceTypeFacet');
         InventorySearchAndFilter.expandAccordion(resourceTypeAccordionName);
         InventorySearchAndFilter.verifyAccordionByNameExpanded(resourceTypeAccordionName, true);
         cy.wait('@getResourceTypeFacet').then((interception) => {
-          expect(decodeURIComponent(interception.request.url)).to.include('itemFullCallNumbers="');
+          expect(decodeURIComponent(interception.request.url)).to.include(
+            `callNumberId="${testData.callNumberId}"`,
+          );
         });
 
         // Step 8: Reset all clears search box/results and returns search option to Keyword
