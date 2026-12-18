@@ -11,3 +11,4 @@ export * from './organizations';
 export * from './query-builder';
 export * from './receiving';
 export * from './settings';
+export * from './tenant';

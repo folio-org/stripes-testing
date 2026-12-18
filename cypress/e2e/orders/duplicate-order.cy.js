@@ -64,6 +64,7 @@ describe('Orders', () => {
       Orders.createPOLineViaActions();
       OrderLines.selectRandomInstanceInTitleLookUP('*', 1);
       OrderLines.fillInPOLineInfoForExportWithLocation('Purchase', location.name);
+      cy.wait(3000);
       Orders.backToPO();
       Orders.openOrder();
     });

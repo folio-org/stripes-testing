@@ -1073,10 +1073,10 @@ export default {
   },
 
   openPolSearchPlugin: () => {
-    cy.do([
-      Accordion({ id: invoiceLinesAccordionId }).find(actionsButton).click(),
-      Button('Add line from POL').click(),
-    ]);
+    cy.do(Accordion({ id: invoiceLinesAccordionId }).find(actionsButton).click());
+    cy.wait(500);
+    cy.do(Button('Add line from POL').click());
+    cy.wait(500);
     cy.expect(Modal('Select order lines').exists());
   },
 

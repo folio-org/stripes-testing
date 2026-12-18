@@ -33,7 +33,7 @@ Cypress.Commands.add('getAdminUserDetails', (options = {}) => {
 
   if (force || !Cypress.env('adminUserDetails')) {
     return cy
-      .getUsers({ limit: 1, query: `"username"="${Cypress.env('diku_login')}"` })
+      .getUsers({ limit: 1, query: `"username"=="${Cypress.env('diku_login')}"` })
       .then((users) => {
         Cypress.env('adminUserDetails', users[0]);
         return users[0];

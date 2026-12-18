@@ -7,10 +7,17 @@ import {
   MultiColumnListCell,
   MultiColumnListRow,
   MultiSelect,
-  TextField,
+  PaneHeader,
   SearchField,
+  Selection,
+  TextField,
 } from '../../../../../interactors';
-import { COMMON_BUTTON_LABELS, DEFAULT_WAIT_TIME } from '../../../constants';
+import {
+  AFFILIATION_LABEL,
+  COMMON_BUTTON_LABELS,
+  DEFAULT_WAIT_TIME,
+  TENANT_LOCATION_ENTITY_LABELS,
+} from '../../../constants';
 
 const selectLocationModal = Modal(including('Select location'));
 const institutionMultiSelect = selectLocationModal.find(MultiSelect({ id: 'institutions-filter' }));
@@ -29,6 +36,22 @@ export default {
   },
   verifyModalView() {
     cy.expect(selectLocationModal.exists());
+  },
+
+  verifyAffiliationDropdownAbsent() {
+    cy.expect([
+      searchInput.exists(),
+      selectLocationModal.find(Selection(AFFILIATION_LABEL)).absent(),
+    ]);
+  },
+
+  verifyNoLocationsFound(locationSearchValue) {
+    cy.do([searchInput.fillIn(locationSearchValue), searchButton.click()]);
+    cy.expect(
+      selectLocationModal
+        .find(PaneHeader({ title: TENANT_LOCATION_ENTITY_LABELS.LOCATIONS }))
+        .has({ subtitle: including('0 records found') }),
+    );
   },
 
   checkLocationsList(locationNames = [], { exactMatch = false } = {}) {
