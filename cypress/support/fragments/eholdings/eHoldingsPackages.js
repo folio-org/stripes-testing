@@ -614,6 +614,16 @@ export default {
     });
   },
 
+  // Assigns an access status type to a package (null clears it); a package that already has
+  // the requested value is not updated
+  setPackageAccessStatusTypeViaApi(packageId, accessTypeId = null) {
+    return this.getPackageDataViaApi(packageId).then(({ body: { data } }) => {
+      if ((data.attributes.accessTypeId || null) === accessTypeId) return;
+      data.attributes.accessTypeId = accessTypeId;
+      this.updatePackageViaApi(data);
+    });
+  },
+
   // Returns the package (exact name match) from the search results
   getPackageByExactNameViaApi(packageName) {
     return this.getPackageViaApi(packageName).then(({ body }) => {

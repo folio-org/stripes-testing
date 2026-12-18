@@ -37,5 +37,6 @@ Exported functions:
 - `verifyAlternateTitlesSeparatedBySemicolon()`
 - `verifyCoverageInExportedCSV(fileName, { managedCoverage, customCoverage, verifyDateFormat, verifyEmbargoFormat })`
 - `verifyAccessStatusType(accessStatusTypeName)`
+- `verifyNoAccessStatusType()`
 - `addTag(newTag)`
 - `verifyExistingTags(...expectedTags)`

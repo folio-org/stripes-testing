@@ -8,7 +8,6 @@ import {
   Selection,
   TextArea,
   Heading,
-  Section,
   including,
   matching,
 } from '../../../../interactors';
@@ -16,7 +15,9 @@ import EHoldingsTitles from './eHoldingsTitles';
 
 const publicationTypeAccordion = Accordion({ id: 'filter-titles-type' });
 const publicationTypeSelect = publicationTypeAccordion.find(Select());
-const publicationTypeClearButton = publicationTypeAccordion.find(Button({ icon: 'times-circle-solid' }));
+const publicationTypeClearButton = publicationTypeAccordion.find(
+  Button({ icon: 'times-circle-solid' }),
+);
 const selectionStatusAccordion = Accordion({ id: 'filter-titles-selected' });
 const searchResults = PaneContent({ id: 'search-results-content' });
 const packagesAccordion = Accordion({ id: 'packagesFilter' });
@@ -138,7 +139,9 @@ export default {
 
   verifyFiltersOrder() {
     cy.expect(
-      titleFilterLabelsInOrder.map((label, index) => Accordion({ label: including(label), index }).exists()),
+      titleFilterLabelsInOrder.map((label, index) =>
+        Accordion({ label: including(label), index }).exists(),
+      ),
     );
   },
 
@@ -164,7 +167,7 @@ export default {
   verifySubjectSearch(subject) {
     cy.expect([
       Select('Select a field to search').has({ value: 'subject' }),
-      TextField('Enter your search').has({ value: subject }),
+      TextArea({ id: 'eholdings-search' }).has({ value: subject }),
     ]);
   },
 

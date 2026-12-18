@@ -35,6 +35,7 @@ Exported values/functions:
 - `getPackagesViaApi(searchParams)`
 - `getPackageDataViaApi(packageId, { searchParams })`
 - `updatePackageViaApi(updatedPackageData)`
+- `setPackageAccessStatusTypeViaApi(packageId, accessTypeId = null)` assign (or clear with null) a package's access status type
 - `setCustomAltNamesViaApi(packageId, customAltNames)`
 - `unassignPackageViaAPI(packageName)`
 - `createPackageViaAPI(packageBody)`

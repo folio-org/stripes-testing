@@ -9,8 +9,11 @@ import {
   MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
+  MultiSelect,
   PaneHeader,
   Section,
+  Spinner,
+  ValueChipRoot,
   matching,
   or,
 } from '../../../../interactors';
@@ -34,6 +37,8 @@ const holdingHrIdKeyValue = KeyValue('Holdings HRID');
 const closeButton = Button({ icon: 'times' });
 const electronicAccessAccordion = Accordion('Electronic access');
 const acquisitionAccordion = Accordion('Acquisition');
+const tagsAccordion = Accordion('Tags');
+const textFieldTagInput = MultiSelect({ label: 'Tag text area' });
 const numberOfItemsKeyValue = KeyValue('Number of items');
 const versionHistoryButton = Button({ icon: 'clock' });
 const receivingHistorySection = Section({ id: 'receiving-history-accordion' });
@@ -135,6 +140,21 @@ export default {
 
   openAccordion: (name) => {
     cy.do(Accordion(name).click());
+  },
+
+  toggleTagsAccordion: (isOpened = true) => {
+    cy.do(tagsAccordion.clickHeader());
+    cy.expect(tagsAccordion.is({ open: isOpened }));
+  },
+
+  // Selects an existing tag in the Tags accordion
+  addTag: (tagName) => {
+    cy.expect(tagsAccordion.find(Spinner()).absent());
+    cy.do(tagsAccordion.find(textFieldTagInput).choose(tagName));
+  },
+
+  checkTagSelectedInDropdown: (tag, isShown = true) => {
+    cy.expect(isShown ? ValueChipRoot(tag).exists() : ValueChipRoot(tag).absent());
   },
 
   // checks

@@ -23,6 +23,7 @@ export const INVENTORY_SETTINGS_TABS = {
   HOLDINGS_TYPES: 'Holdings types',
   HOLDINGS_NOTE_TYPES: 'Holdings note types',
   ALTERNATIVE_TITLE_TYPES: 'Alternative title types',
+  CUSTOM_LINKS: 'Custom links',
   RESOURCE_IDENTIFIER_TYPES: 'Resource identifier types',
   ITEM_NOTE_TYPES: 'Item note types',
   CALL_NUMBER_TYPES: 'Call number types',

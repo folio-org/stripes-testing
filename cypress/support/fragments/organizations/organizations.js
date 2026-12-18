@@ -722,6 +722,10 @@ export default {
     if (information.transmissionMethod) {
       cy.do([Select('Transmission method*').choose(information.transmissionMethod)]);
     }
+    // "FTP details" accordion is rendered only after "FTP" transmission method is selected
+    if (information.transmissionMethod === 'FTP') {
+      cy.expect(ftpSection.find(TextField('Server address*')).exists());
+    }
     if (information.fileFormat) {
       cy.do([Select('File format*').choose(information.fileFormat)]);
     }
@@ -862,10 +866,13 @@ export default {
     cy.expect(Checkbox(day).has({ disabled: true, checked: isChecked }));
   },
 
-  checkTransmissionAndFileFormatState: (isDisabled = true) => {
+  checkTransmissionAndFileFormatState: ({
+    transmissionMethodDisabled = false,
+    fileFormatDisabled = false,
+  } = {}) => {
     cy.expect([
-      Select('Transmission method*').has({ disabled: isDisabled }),
-      Select('File format*').has({ disabled: isDisabled }),
+      Select('Transmission method*').has({ disabled: transmissionMethodDisabled }),
+      Select('File format*').has({ disabled: fileFormatDisabled }),
     ]);
   },
 

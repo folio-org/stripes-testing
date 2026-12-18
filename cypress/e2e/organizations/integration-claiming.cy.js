@@ -103,11 +103,11 @@ describe('Organizations', () => {
       Organizations.fillIntegrationInformationWithoutSchedulingWithDifferentInformation(
         integrationInfo1,
       );
-      Organizations.checkTransmissionAndFileFormatState(true);
+      Organizations.checkTransmissionAndFileFormatState({ fileFormatDisabled: true });
       Organizations.fillIntegrationInformationWithoutSchedulingWithDifferentInformation(
         integrationInfo2,
       );
-      Organizations.checkTransmissionAndFileFormatState(false);
+      Organizations.checkTransmissionAndFileFormatState();
       Organizations.fillIntegrationInformationWithoutSchedulingWithDifferentInformation(
         integrationInfo3,
       );
