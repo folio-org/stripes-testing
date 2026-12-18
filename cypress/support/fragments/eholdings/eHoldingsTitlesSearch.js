@@ -19,7 +19,6 @@ const publicationTypeSelect = publicationTypeAccordion.find(Select());
 const publicationTypeClearButton = publicationTypeAccordion.find(Button({ icon: 'times-circle-solid' }));
 const selectionStatusAccordion = Accordion({ id: 'filter-titles-selected' });
 const searchResults = PaneContent({ id: 'search-results-content' });
-const titleInfoPane = Section({ id: 'titleShowTitleInformation' });
 const packagesAccordion = Accordion({ id: 'packagesFilter' });
 
 const publicationTypeOptions = [
