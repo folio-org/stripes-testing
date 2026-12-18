@@ -88,6 +88,7 @@ Functions:
 - verifyVolume(volume)
 - verifyRequestsCount(count)
 - addTag(tagName)
+- expandTagsAccordionIfCollapsed()
 - checkTagSelectedInDropdown(tag, isShown)
 - addMultipleTags(tagNames)
 - deleteMultipleTags(tagNames)

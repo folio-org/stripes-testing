@@ -11,31 +11,23 @@ import EHoldingsPackagesSearch from '../../support/fragments/eholdings/eHoldings
 
 describe('eHoldings', () => {
   const randomPostfix = getRandomPostfix();
-  const accessStatusTypeNamePrefix = `AT_C590793_AccessStatusType_${randomPostfix}`;
-  const accessStatusTypeDescriptionPrefix = `AT_C590793_Description_${randomPostfix}`;
-  const accessStatusTypesData = [
-    {
-      name: `${accessStatusTypeNamePrefix} One`,
-      description: `${accessStatusTypeDescriptionPrefix} One`,
-    },
-    {
-      name: `${accessStatusTypeNamePrefix} Two`,
-      description: `${accessStatusTypeDescriptionPrefix} Two`,
-    },
-  ];
+  const accessStatusType = {
+    name: `AT_C590793_AccessStatusType_${randomPostfix}`,
+    description: `AT_C590793_Description_${randomPostfix}`,
+  };
 
-  const createdAccessStatusTypeIds = [];
+  let accessStatusTypeId;
   let user;
 
   before('Creating data', () => {
     cy.getAdminToken();
+    AccessStatusTypes.createAccessStatusTypeForDefaultKbViaApi(
+      accessStatusType.name,
+      accessStatusType.description,
+    ).then((id) => {
+      accessStatusTypeId = id;
+    });
     cy.then(() => {
-      accessStatusTypesData.forEach(({ name, description }) => {
-        AccessStatusTypes.createAccessStatusTypeForDefaultKbViaApi(name, description).then((id) => {
-          createdAccessStatusTypeIds.push(id);
-        });
-      });
-    }).then(() => {
       cy.createTempUser([Permissions.uiSettingsEHoldingsAccessStatusTypesAll.gui]).then(
         (userProperties) => {
           user = userProperties;
@@ -51,51 +43,43 @@ describe('eHoldings', () => {
   after('Delete test data', () => {
     cy.getAdminToken();
     Users.deleteViaApi(user.userId);
-    createdAccessStatusTypeIds.forEach((id) => {
-      AccessStatusTypes.deleteAccessStatusTypeFromDefaultKbViaApi(id);
-    });
+    AccessStatusTypes.deleteAccessStatusTypeFromDefaultKbViaApi(accessStatusTypeId);
   });
 
   it(
     'C590793 Delete access status types (promin)',
     { tags: ['extendedPath', 'promin', 'C590793'] },
     () => {
+      // Step 1: Go to "Settings" >> "eHoldings" >> "Access status types"
       SettingsPane.selectSettingsTab(APPLICATION_NAMES.EHOLDINGS);
       AccessStatusTypes.openTab();
       AccessStatusTypes.checkTableHeaders();
-
-      accessStatusTypesData.forEach(({ name, description }) => {
-        AccessStatusTypes.verifyAccessStatusTypeShown({
-          name,
-          description,
-          actions: [AccessStatusTypes.ICON_ACTIONS.EDIT, AccessStatusTypes.ICON_ACTIONS.TRASH],
-        });
-      });
-
-      AccessStatusTypes.clickActionButtonForAccessStatusType(
-        AccessStatusTypes.ICON_ACTIONS.TRASH,
-        accessStatusTypesData[0].name,
-        accessStatusTypesData[0].description,
-      );
-      AccessStatusTypes.confirmDeleteAccessStatusType();
-      AccessStatusTypes.verifyAccessStatusTypeAbsent({
-        name: accessStatusTypesData[0].name,
-        description: accessStatusTypesData[0].description,
-      });
       AccessStatusTypes.verifyAccessStatusTypeShown({
-        name: accessStatusTypesData[1].name,
-        description: accessStatusTypesData[1].description,
+        name: accessStatusType.name,
+        description: accessStatusType.description,
         actions: [AccessStatusTypes.ICON_ACTIONS.EDIT, AccessStatusTypes.ICON_ACTIONS.TRASH],
       });
 
+      // Step 2: Click on the "Delete" icon in "Actions" column
+      AccessStatusTypes.clickActionButtonForAccessStatusType(
+        AccessStatusTypes.ICON_ACTIONS.TRASH,
+        accessStatusType.name,
+        accessStatusType.description,
+      );
+      AccessStatusTypes.verifyDeleteModal(accessStatusType.name);
+
+      // Step 3: Click on the "Delete" button in the modal
+      AccessStatusTypes.confirmDeleteAccessStatusType();
+      AccessStatusTypes.verifyAccessStatusTypeAbsent({
+        name: accessStatusType.name,
+        description: accessStatusType.description,
+      });
+
+      // Step 4: Go to "eHoldings" app >> "Packages" tab
       TopMenuNavigation.navigateToApp(APPLICATION_NAMES.EHOLDINGS);
       EHoldingSearch.switchToPackages();
       EHoldingsPackagesSearch.openAccessStatusTypesDropdown();
-      EHoldingsPackagesSearch.checkAccessStatusTypeOptionAvailable(accessStatusTypesData[1].name);
-      EHoldingsPackagesSearch.checkAccessStatusTypeOptionAvailable(
-        accessStatusTypesData[0].name,
-        false,
-      );
+      EHoldingsPackagesSearch.checkAccessStatusTypeOptionAvailable(accessStatusType.name, false);
     },
   );
 });
