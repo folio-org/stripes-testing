@@ -1891,3 +1891,23 @@ export const HOLDING_TABLE_CONTENT = {
   CHRONOLOGY: 'Chronology',
   EFFECTIVE_LOCATION: 'Effective location',
 };
+
+export const ARIA_LABELS = {
+  SELECT_ALL: 'Select all',
+};
+
+export const GENERIC_FIELDS_LABELS = {
+  ADDRESS: 'Address',
+  CODE: 'Code',
+  CURRENCY: 'Currency',
+  NAME: 'Name',
+  DESCRIPTION: 'Description',
+  NOTE: 'Note',
+  PREFIX: 'Prefix',
+  STATUS: 'Status',
+  SUFFIX: 'Suffix',
+  TAGS: 'Tags',
+  TITLE: 'Title',
+  TYPE: 'Type',
+  VALUE: 'Value',
+};

@@ -10,9 +10,9 @@ import {
   MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
+  MultiSelect,
   Pane,
   PaneContent,
-  SearchField,
   Section,
   Select,
   TextField,
@@ -22,6 +22,7 @@ import {
   COMMON_BUTTON_LABELS,
   DEFAULT_WAIT_TIME,
   ITEM_STATUS_NAMES,
+  ORDER_LINE_FILTER_LABELS,
   RECEIVING_PIECE_FORM_ACTIONS_LABELS,
   RECEIVING_RECEIVED_PIECE_FILTER_LABELS,
   RECEIVING_TITLE_FILTER_LABELS,
@@ -34,6 +35,7 @@ import InventoryInstanceSelectInstanceModal from '../inventory/modals/inventoryI
 import MultiColumnListHelper from '../multiColumnList';
 import FiltersPaneHelper from '../filtersPane';
 import SelectUser from '../invoices/modal/selectUser';
+import SelectLocationModal from '../orders/modals/selectLocationModal';
 import SelectOrganizationModal from '../orders/modals/selectOrganizationModal';
 import ExportSettingsModal from './modals/exportSettingsModal';
 import deleteHoldingsModalReceivingFullScreen from './modals/deleteHoldingsModaReceivinglFullScreen';
@@ -70,6 +72,7 @@ const titleLookUpButton = Button('Title look-up');
 const receivingResultsList = MultiColumnList({ id: 'receivings-list' });
 
 const POL_LOOKUP_TRIGGER = 'POL number look-up';
+const LOCATION_LOOKUP_TRIGGER = 'Location look-up';
 
 export default {
   waitLoading(ms = DEFAULT_WAIT_TIME) {
@@ -178,19 +181,30 @@ export default {
     InteractorsTools.checkCalloutMessage(receivingSuccessful);
   },
 
-  selectLocationInFilters: (locationName) => {
-    cy.wait(4000);
-    cy.do([
-      Button({ id: 'accordion-toggle-button-filter-poLine.locations' }).click(),
-      Button('Location look-up').click(),
-      selectLocationsModal.find(SearchField({ id: 'input-record-search' })).fillIn(locationName),
-      Button('Search').click(),
-    ]);
-    cy.wait(2000);
-    cy.do([
-      selectLocationsModal.find(Checkbox({ ariaLabel: 'Select all' })).click(),
-      selectLocationsModal.find(Button('Save')).click(),
-    ]);
+  openLocationLookUp() {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, ORDER_LINE_FILTER_LABELS.LOCATION);
+    cy.expect(
+      filtersPane
+        .find(Section({ label: ORDER_LINE_FILTER_LABELS.LOCATION }))
+        .find(MultiSelect())
+        .has({ disabled: true }),
+    );
+    cy.do(filtersPane.find(Button(LOCATION_LOOKUP_TRIGGER)).click());
+    SelectLocationModal.waitLoading();
+  },
+
+  selectLocationInFilters(locationName, options = {}) {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, ORDER_LINE_FILTER_LABELS.LOCATION);
+    cy.do(filtersPane.find(Button(LOCATION_LOOKUP_TRIGGER)).click());
+    SelectLocationModal.waitLoading();
+    SelectLocationModal.selectLocation(locationName, { multiselect: true, ...options });
+  },
+
+  selectMultipleLocationsInFilters(locationNames) {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, ORDER_LINE_FILTER_LABELS.LOCATION);
+    cy.do(filtersPane.find(Button(LOCATION_LOOKUP_TRIGGER)).click());
+    SelectLocationModal.waitLoading();
+    SelectLocationModal.selectMultipleLocations(locationNames);
   },
 
   checkExistingPOLInReceivingList: (POL) => {
