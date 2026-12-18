@@ -43,14 +43,15 @@ describe('Data Import', () => {
     const newPurchaseOrderLinesLimit = randomTwoDigitNumber();
 
     before('Create test data and login', () => {
-      // Make sure that defaulted value is "1" in "Purchase order lines limit setting"
+      // Make sure that defaulted value is "1" in "Purchase order lines limit setting" (via API:
+      // a UI save made before the pane loaded the saved setting is sent as a new one - 400)
+      cy.getAdminToken();
+      OrderLinesLimit.setPOLLimitViaApi(defaultPurchaseOrderLinesLimit);
       cy.loginAsAdmin({
         path: SettingsMenu.ordersPath,
         waiter: SettingsOrders.waitLoadingOrderSettings,
       });
       SettingsOrders.selectContentInGeneralOrders('Purchase order lines limit');
-      // First set to a random number, to make sure "Save" button is clickable
-      OrderLinesLimit.setPOLLimit(defaultPurchaseOrderLinesLimit);
       SettingsOrders.verifyPurchaseOrderLinesLimit();
       SettingsOrders.verifyPurchaseOrderLinesLimitValue(defaultPurchaseOrderLinesLimit);
 
@@ -106,6 +107,8 @@ describe('Data Import', () => {
         // #6 Navigate to "Settings" application -> Select "Orders" setting -> Select "Purchase order lines limit" -> Change value to any value different from defaulted -> Click "Save" button
         SettingsMenu.selectOrders();
         SettingsOrders.selectContentInGeneralOrders('Purchase order lines limit');
+        // the saved value is loaded before it is changed (see before())
+        SettingsOrders.verifyPurchaseOrderLinesLimitValue(defaultPurchaseOrderLinesLimit);
         OrderLinesLimit.setPOLLimit(newPurchaseOrderLinesLimit);
         SettingsOrders.verifyPurchaseOrderLinesLimitValue(newPurchaseOrderLinesLimit);
 

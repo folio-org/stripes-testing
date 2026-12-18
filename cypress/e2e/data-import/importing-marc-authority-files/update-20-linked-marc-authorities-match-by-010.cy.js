@@ -399,6 +399,15 @@ describe('Data Import', () => {
           FileDetails.columnNameInResultList.srsMarc,
         );
 
+        // the links of the bib are updated asynchronously after the authorities are updated
+        cy.recurse(
+          () => cy.getInstanceLinks(testData.createdRecordIDs[0]),
+          ({ body }) =>
+            body.links?.length ===
+              linkingTagAndValues.filter(({ remainsLinked }) => remainsLinked).length &&
+            body.links.every(({ status }) => status === 'ACTUAL'),
+          { limit: 30, delay: 2000, timeout: 60_000 },
+        );
         TopMenuNavigation.navigateToApp(APPLICATION_NAMES.MARC_AUTHORITY);
         MarcAuthorities.waitLoading();
         MarcAuthoritiesSearch.searchBy(testData.searchOption, testData.searchValueUpdated);

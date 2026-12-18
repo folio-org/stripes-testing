@@ -163,7 +163,13 @@ export default {
   },
   selectMappingProfileFromList: (profileName) => cy.do(MultiColumnListCell(profileName).click()),
   checkMappingProfilePresented: (mappingProfileName, { closeView = true } = {}) => {
-    search(mappingProfileName);
+    // a single-result search opens the profile; a later search typed before that view opened is
+    // reset by it
+    ResultsPane.runSearchAndWaitForResults(
+      'data-import-profiles/mappingProfiles',
+      mappingProfileName,
+      () => search(mappingProfileName),
+    );
     cy.expect(MultiColumnListCell(mappingProfileName).exists());
     if (closeView) FieldMappingProfileView.closeViewMode(mappingProfileName);
   },

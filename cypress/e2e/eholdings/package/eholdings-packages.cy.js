@@ -260,6 +260,8 @@ describe('eHoldings', () => {
               .createEHoldingTitleVIaApi({
                 packageId: id,
                 titleName,
+                // the title is checked in the package, not searched by name
+                waitUntilSearchable: false,
               })
               .then(() => {
                 cy.login(userProperties.username, userProperties.password, {

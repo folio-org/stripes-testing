@@ -115,9 +115,10 @@ describe('Data Import', () => {
         SettingsFieldMappingProfiles.checkListOfExistingProfilesIsDisplayed();
 
         // Both profiles are listed (searched at the end: a search while another profile is being
-        // filled in changes the page and the "unsaved changes" confirmation interrupts the form)
+        // filled in changes the page and the "unsaved changes" confirmation interrupts the form).
+        // The single-result search opens the profile full screen, so it is closed before the next
         [holdingsProfile, itemProfile].forEach(({ name }) => {
-          SettingsFieldMappingProfiles.checkMappingProfilePresented(name, { closeView: false });
+          SettingsFieldMappingProfiles.checkMappingProfilePresented(name);
         });
       },
     );

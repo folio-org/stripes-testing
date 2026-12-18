@@ -118,9 +118,10 @@ describe('Data Import', () => {
     after('Delete test data', () => {
       cy.getAdminToken().then(() => {
         Users.deleteViaApi(user.userId);
-        cy.getInvoiceIdApi({ query: `vendorInvoiceNo="${invoiceNumber}"` }).then((id) =>
-          cy.deleteInvoiceFromStorageViaApi(id),
-        );
+        // no invoice when the test stopped before the import
+        cy.getInvoiceIdApi({ query: `vendorInvoiceNo="${invoiceNumber}"` }).then((id) => {
+          if (id) cy.deleteInvoiceFromStorageViaApi(id);
+        });
         collectionOfProfiles.forEach((profile) => {
           SettingsJobProfiles.deleteJobProfileByNameViaApi(profile.jobProfile.profileName);
           SettingsActionProfiles.deleteActionProfileByNameViaApi(profile.actionProfile.name);
@@ -167,8 +168,6 @@ describe('Data Import', () => {
         NewJobProfile.saveAndClose();
         JobProfiles.checkJobProfilePresented(collectionOfProfiles[0].jobProfile.profileName);
 
-        JobProfiles.waitLoadingList();
-        cy.wait(2000);
         JobProfiles.createJobProfile(collectionOfProfiles[1].jobProfile);
         NewJobProfile.linkActionProfile(collectionOfProfiles[1].actionProfile);
         NewJobProfile.saveAndClose();

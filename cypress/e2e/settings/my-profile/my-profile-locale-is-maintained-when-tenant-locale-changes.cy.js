@@ -12,7 +12,6 @@ import Localization, {
 import TenantPane, { TENANTS } from '../../../support/fragments/settings/tenant/tenantPane';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
 import Users from '../../../support/fragments/users/users';
-import InteractorsTools from '../../../support/utils/interactorsTools';
 import getRandomPostfix from '../../../support/utils/stringTools';
 
 describe('Settings', () => {
@@ -49,10 +48,10 @@ describe('Settings', () => {
         Localization.waitLoading();
       };
 
-      const saveMyProfileLocale = (locale) => {
+      const saveMyProfileLocale = (userId, locale) => {
         LanguageAndLocalization.selectLocale(locale);
         LanguageAndLocalization.clickSave();
-        InteractorsTools.checkCalloutContainsMessage('successfully');
+        LanguageAndLocalization.verifyUserLocaleSavedViaApi(userId, locale);
         LanguageAndLocalization.verifyLocaleSelected(locale);
       };
 
@@ -110,7 +109,7 @@ describe('Settings', () => {
         () => {
           // Step 1: User A - My profile > Language & localization - select another locale, save
           openMyProfileLanguageAndLocalization();
-          saveMyProfileLocale(userLocale);
+          saveMyProfileLocale(users.a.userId, userLocale);
 
           // Step 2: several apps - the locale of user A (date format) is applied
           LocaleAcrossApps.verifyDateFormatInApps({
@@ -124,6 +123,7 @@ describe('Settings', () => {
           cy.login(users.b.username, users.b.password);
           openTenantLanguageAndLocalization();
           saveTenantLocale(changedTenantLocale);
+          Localization.verifyTenantLocaleSavedViaApi(changedTenantLocale);
 
           // Step 4: several apps - the locale of the tenant is applied to user B
           LocaleAcrossApps.verifyDateFormatInApps({
@@ -142,14 +142,18 @@ describe('Settings', () => {
           });
 
           // Step 6: user A - select the locale which matches the tenant one, save
+          // (the saved locale of the user has to be loaded by the pane before saving)
+          LanguageAndLocalization.interceptUserLocaleEntryRequest();
           openMyProfileLanguageAndLocalization();
-          saveMyProfileLocale(changedTenantLocale);
+          LanguageAndLocalization.waitUserLocaleEntryLoaded();
+          saveMyProfileLocale(users.a.userId, changedTenantLocale);
 
           // Step 7: log out from user A; user B - return the original tenant locale, save
           cy.logout();
           cy.login(users.b.username, users.b.password);
           openTenantLanguageAndLocalization();
           saveTenantLocale(originalTenantLocale);
+          Localization.verifyTenantLocaleSavedViaApi(originalTenantLocale);
 
           // Step 8: log out from user B; user A - the locale is NOT changed to the tenant one
           cy.logout();

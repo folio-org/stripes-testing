@@ -5,7 +5,7 @@ Cypress.Commands.add('getInvoiceIdApi', (searchParams) => {
       searchParams,
       isDefaultSearchParamsRequired: false,
     })
-    .then((response) => response.body.invoices.at(-1).id);
+    .then((response) => response.body.invoices.at(-1)?.id);
 });
 
 Cypress.Commands.add('deleteInvoiceFromStorageViaApi', (id) => {

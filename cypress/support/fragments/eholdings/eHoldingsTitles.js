@@ -118,7 +118,13 @@ export default {
     });
   },
 
-  createEHoldingTitleVIaApi({ packageId, titleName = `AT_Title_${getRandomPostfix()}` }) {
+  // waitUntilSearchable = false: a new custom title is found by name only after the external KB
+  // has indexed it (more than a minute at times), specs that don't search for it can skip that
+  createEHoldingTitleVIaApi({
+    packageId,
+    titleName = `AT_Title_${getRandomPostfix()}`,
+    waitUntilSearchable = true,
+  }) {
     const payload = {
       data: {
         type: 'titles',
@@ -152,6 +158,7 @@ export default {
         isDefaultSearchParamsRequired: false,
       })
       .then(({ body }) => {
+        if (!waitUntilSearchable) return body.data;
         return recurse(
           () => this.getEHoldingsTitlesByTitleNameViaApi({ titleName }),
           (getTitlesResponseBody) => getTitlesResponseBody.data.length > 0,

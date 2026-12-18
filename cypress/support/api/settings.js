@@ -62,3 +62,15 @@ Cypress.Commands.add('setPasswordResetLinkExpirationApi', (unitOfTime, time) => 
     time,
   });
 });
+
+// The locale chosen by the user in "My profile" > "Language & localization"
+Cypress.Commands.add('getUserLocaleSettingApi', (userId) => {
+  return cy.okapiRequest({
+    method: 'GET',
+    path: 'settings/entries',
+    searchParams: {
+      query: `(scope==stripes-core.prefs.manage and key==localeSettings and userId==${userId})`,
+    },
+    isDefaultSearchParamsRequired: false,
+  });
+});

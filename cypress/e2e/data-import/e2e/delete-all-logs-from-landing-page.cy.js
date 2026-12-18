@@ -18,20 +18,30 @@ describe('Data Import', () => {
     const filePathToUpload = 'oneMarcBib.mrc';
     const numberOfLogsToDelete = 2;
     const numberOfLogsPerPage = 25;
-    const getCalloutSuccessMessage = (logsCount) => `${logsCount} data import logs have been successfully deleted.`;
+    // a full page has to remain after the deletion
+    const minNumberOfLogs = numberOfLogsPerPage + numberOfLogsToDelete;
+    const importsPerToken = 10;
+    const getCalloutSuccessMessage = (logsCount) =>
+      `${logsCount} data import logs have been successfully deleted.`;
     const jobProfileToRun = DEFAULT_JOB_PROFILE_NAMES.CREATE_INSTANCE_AND_SRS;
 
     before('Create test data and login', () => {
       cy.getAdminToken();
-      for (let i = 0; i < 1; i++) {
-        const fileNameToUpload = `C358137 autotestFile${getRandomPostfix()}.mrc`;
-
-        DataImport.uploadFileViaApi(filePathToUpload, fileNameToUpload, jobProfileToRun).then(
-          (response) => {
+      // Precondition: enough imports on the environment - import only the missing ones (the
+      // user's own import below adds one more)
+      Logs.getLandingPageLogsTotalCountViaApi().then((logsCount) => {
+        for (let i = Math.min(logsCount, minNumberOfLogs - 1); i < minNumberOfLogs; i++) {
+          // refresh the admin token every 10 imports - the imports take long
+          if (i > logsCount && (i - logsCount) % importsPerToken === 0) cy.getAdminToken(false);
+          DataImport.uploadFileViaApi(
+            filePathToUpload,
+            `C358137 autotestFile${getRandomPostfix()}.mrc`,
+            jobProfileToRun,
+          ).then((response) => {
             instanceIds.push(response[0].instance.id);
-          },
-        );
-      }
+          });
+        }
+      });
       cy.createTempUser([
         Permissions.dataImportDeleteLogs.gui,
         Permissions.moduleDataImportEnabled.gui,

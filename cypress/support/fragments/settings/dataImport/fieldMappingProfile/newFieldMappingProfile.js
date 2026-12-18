@@ -398,9 +398,10 @@ const fillHoldingsType = (type) => {
 // events dispatched from the code (even "choose" of the interactors), so the option is selected
 // with the real key presses (cypress-real-events) of the focused select, like a user does it.
 // selectOrName: the name attribute of the select, or a Select interactor
-const chooseOptionWithRealKeys = (selectOrName, optionText) => {
-  const select = typeof selectOrName === 'string' ? Select({ name: selectOrName }) : selectOrName;
-
+// One key press per step: the select is focused again and its selected option is read again
+// before each press, because the form re-renders after a change and the next press of a quick
+// series can be lost (the option stopped one step short in CI)
+const pressKeysUntilOptionSelected = (select, optionText, pressesLeft) => {
   cy.do(select.focus());
   cy.focused()
     .should('match', 'select')
@@ -410,8 +411,16 @@ const chooseOptionWithRealKeys = (selectOrName, optionText) => {
         [...selectElement.options].findIndex((option) => option.label === optionText) -
         selectElement.selectedIndex;
 
-      Cypress._.times(Math.abs(steps), () => cy.realPress(steps > 0 ? 'ArrowDown' : 'ArrowUp'));
+      if (steps !== 0 && pressesLeft > 0) {
+        cy.realPress(steps > 0 ? 'ArrowDown' : 'ArrowUp');
+        pressKeysUntilOptionSelected(select, optionText, pressesLeft - 1);
+      }
     });
+};
+const chooseOptionWithRealKeys = (selectOrName, optionText) => {
+  const select = typeof selectOrName === 'string' ? Select({ name: selectOrName }) : selectOrName;
+
+  pressKeysUntilOptionSelected(select, optionText, 10);
   cy.expect(select.has({ checkedOptionText: optionText }));
 };
 const selectAdminNotesAction = (numberOfmappingField, action = actions.addTheseToExisting) => {

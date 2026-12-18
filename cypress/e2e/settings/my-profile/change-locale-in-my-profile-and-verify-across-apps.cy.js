@@ -14,7 +14,6 @@ import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
 import UsersCard from '../../../support/fragments/users/usersCard';
 import UsersSearchPane from '../../../support/fragments/users/usersSearchPane';
 import Users from '../../../support/fragments/users/users';
-import InteractorsTools from '../../../support/utils/interactorsTools';
 import getRandomPostfix from '../../../support/utils/stringTools';
 
 describe('Settings', () => {
@@ -109,7 +108,7 @@ describe('Settings', () => {
           LanguageAndLocalization.waitLoading();
           LanguageAndLocalization.selectLocale(userLocale);
           LanguageAndLocalization.clickSave();
-          InteractorsTools.checkCalloutContainsMessage('successfully');
+          LanguageAndLocalization.verifyUserLocaleSavedViaApi(users.a.userId, userLocale);
           LanguageAndLocalization.verifyLocaleSelected(userLocale);
 
           // Step 2: several apps - the selected locale (date format) is applied
