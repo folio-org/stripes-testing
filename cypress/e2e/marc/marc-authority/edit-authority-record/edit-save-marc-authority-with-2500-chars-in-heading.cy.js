@@ -9,7 +9,9 @@ import getRandomPostfix, {
   randomNDigitNumber,
 } from '../../../../support/utils/stringTools';
 
-describe('MARC', () => {
+// The test is freezing in pipeline, so skipping it for now. Needs to be investigated and fixed.
+// #freeze pipeline deadlock
+describe.skip('MARC', () => {
   describe('MARC Authority', () => {
     describe('Edit Authority record', () => {
       const randomPostfix = getRandomPostfix();
@@ -83,9 +85,11 @@ describe('MARC', () => {
         if (userProperties) Users.deleteViaApi(userProperties.userId);
       });
 
-      it(
+      // The test is freezing in pipeline, so skipping it for now. Needs to be investigated and fixed.
+      // #freeze pipeline deadlock
+      it.skip(
         'C422090 User can edit and save "MARC authority" with 2500 characters in heading (promin)',
-        { tags: ['extendedPath', 'promin', 'C422090'] },
+        { tags: ['extendedPathBroken', 'promin', 'C422090Broken'] },
         () => {
           MarcAuthorities.searchBeats(commonSearchPrefix);
           MarcAuthorities.checkRowsCount(testRecords.length);

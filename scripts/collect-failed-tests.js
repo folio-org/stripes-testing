@@ -18,7 +18,7 @@ const selectedStatus = [
   status.Blocked,
   status.Untested,
   status.Retest,
-  // status.Failed,
+  status.Failed,
   status.Unassigned,
   status.NotApplicable,
   status.Flaky,
@@ -48,7 +48,7 @@ const testRailClient = createTestRailClient(testUsername, testPassword);
 const getTests = getTestRunResults.bind(null, testRailClient, runId);
 
 const ids = [];
-const numberOfChunks = 2;
+const numberOfChunks = 1;
 const envVars = '';
 const printSpecs = false;
 const removeNonParallel = true;
