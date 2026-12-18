@@ -8,7 +8,6 @@ import {
   Selection,
   TextArea,
   Heading,
-  Section,
   including,
   matching,
 } from '../../../../interactors';
