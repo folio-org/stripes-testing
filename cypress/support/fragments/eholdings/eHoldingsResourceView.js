@@ -3,6 +3,7 @@ import {
   Pane,
   HTML,
   including,
+  matching,
   Button,
   KeyValue,
   Modal,
@@ -359,6 +360,14 @@ export default {
 
   verifyAccessStatusType(accessStatusTypeName) {
     cy.expect(accessStatusTypeKeyValue.has({ value: accessStatusTypeName }));
+  },
+
+  verifyNoAccessStatusType() {
+    cy.expect(
+      accessStatusTypeKeyValue.has({
+        value: matching(/-$/),
+      }),
+    );
   },
 
   addTag: (newTag = `tag${getRandomPostfix()}`) => {
