@@ -726,6 +726,14 @@ export default {
     cy.expect(tagsAccordion.is({ open: isOpened }));
   },
 
+  // The Tags accordion is open by default when the item already has tags, so toggling is not safe
+  expandTagsAccordionIfCollapsed() {
+    cy.get('#accordion-toggle-button-tag-accordion').then(($header) => {
+      if ($header.attr('aria-expanded') !== 'true') cy.do(tagsAccordion.clickHeader());
+    });
+    cy.expect(tagsAccordion.is({ open: true }));
+  },
+
   checkTagsCounter(count) {
     cy.expect(tagsAccordion.has({ counter: `${count}` }));
   },

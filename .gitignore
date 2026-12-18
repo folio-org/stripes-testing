@@ -47,3 +47,9 @@ cypress/e2e/_manual-run/
 CLAUDE.local.md
 .claude/settings.local.json
 doc/fragments/audit-results.json
+
+# Claude Code: personal working files (personal skills live in ~/.claude/skills)
+.claude/batch/
+.claude/automation_hints.md
+__pycache__/
+*.pyc
