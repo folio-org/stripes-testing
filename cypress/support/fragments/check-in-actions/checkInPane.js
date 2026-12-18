@@ -89,6 +89,17 @@ export default {
     );
   },
 
+  checkResultsInTheRowByIncludes(allContentToCheck, rowNumber = 0) {
+    allContentToCheck.forEach((contentToCheck) =>
+      cy.expect(
+        MultiColumnListCell({
+          row: rowNumber,
+          content: including(contentToCheck),
+        }).exists(),
+      ),
+    );
+  },
+
   checkItemIsNotCheckedIn(itemBarcode) {
     cy.expect([
       MultiColumnListRow(including(itemBarcode)).absent(),
