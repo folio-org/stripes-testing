@@ -25,7 +25,7 @@ describe('eHoldings', () => {
       AccessStatusTypes.getAccessStatusTypesForDefaultKbViaApi().then((types) => {
         if (!types.length) {
           AccessStatusTypes.createAccessStatusTypeForDefaultKbViaApi(
-            `AT_C1259792_AccessStatusType_${getRandomPostfix()}`,
+            `AT_C1632667_AccessStatusType_${getRandomPostfix()}`,
           ).then((id) => {
             accessStatusTypeId = id;
           });
@@ -54,8 +54,8 @@ describe('eHoldings', () => {
     });
 
     it(
-      'C1259792 Package Record: Verify the "Actions" menu options in the "Titles" accordion. (promin)',
-      { tags: ['extendedPath', 'promin', 'C1259792'] },
+      'C1632667 Package Record: Verify the "Actions" menu options in the "Titles" accordion. (promin)',
+      { tags: ['extendedPath', 'promin', 'C1632667'] },
       () => {
         EHoldingsPackagesSearch.byName(testData.packageName);
         EHoldingsPackages.openPackageWithExpectedName(testData.packageName);

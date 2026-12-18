@@ -113,14 +113,16 @@ describe('Inventory', () => {
         FilterItems.toggleItemStatusAccordion();
 
         cy.wrap(FilterItems.itemStatuses).each((status) => {
-          FilterItems.toggleStatus(status);
-          cy.wait(['@getInstances', '@getFacets']);
-          cy.expect(MultiColumnList().exists());
-
+          // the title is searched before the status is selected: when the status alone finds one
+          // instance, that instance opens by itself and resets the search being typed
           InventorySearchAndFilter.searchByParameter(
             'Keyword (title, contributor, identifier, HRID, UUID, barcode)',
             title,
           );
+          cy.wait(['@getInstances', '@getFacets']);
+          FilterItems.toggleStatus(status);
+          cy.wait(['@getInstances', '@getFacets']);
+          cy.expect(MultiColumnList().exists());
           FilterItems.selectInstance(title);
           FilterItems.waitItemsLoading();
 

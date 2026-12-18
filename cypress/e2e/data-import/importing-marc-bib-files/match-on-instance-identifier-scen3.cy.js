@@ -170,6 +170,8 @@ describe('Data Import', () => {
         Logs.checkJobStatus(fileNameForCreateInstance, JOB_STATUS_NAMES.COMPLETED);
         Logs.openFileDetails(fileNameForCreateInstance);
         Logs.clickOnHotLink(0, 3, RECORD_STATUSES.CREATED);
+        InventoryInstance.waitLoading();
+        InventoryInstance.waitInstanceRecordViewOpened();
         InventoryInstance.verifyResourceIdentifier(
           resourceIdentifiers[0].type,
           resourceIdentifiers[0].value,
@@ -182,6 +184,8 @@ describe('Data Import', () => {
         );
         cy.go('back');
         Logs.clickOnHotLink(1, 3, RECORD_STATUSES.CREATED);
+        InventoryInstance.waitLoading();
+        InventoryInstance.waitInstanceRecordViewOpened();
         InventoryInstance.verifyResourceIdentifier(
           resourceIdentifiers[2].type,
           resourceIdentifiers[2].value,
@@ -245,6 +249,13 @@ describe('Data Import', () => {
 
         // check updated instance in Inventory
         FileDetails.openInstanceInInventory(RECORD_STATUSES.UPDATED);
+        InventoryInstance.waitLoading();
+        InventoryInstance.waitInstanceRecordViewOpened();
+        // This instance was opened before the update, so the page can show the cached old copy
+        // first; its notes list kept the old rows after the fresh copy loaded. Reload to render it once
+        cy.reload();
+        InventoryInstance.waitLoading();
+        InventoryInstance.waitInstanceRecordViewOpened();
         InstanceRecordView.verifyCatalogedDate(mappingProfile.catalogedDateUI);
         InstanceRecordView.verifyInstanceStatusTerm(mappingProfile.instanceStatus);
         InstanceRecordView.verifyGeneralNoteContent(instanceGeneralNote);

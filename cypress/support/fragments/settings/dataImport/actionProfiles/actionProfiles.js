@@ -104,7 +104,11 @@ export default {
     NewActionProfile.linkMappingProfile(mappingProfileName, { isSaved });
   },
 
-  selectActionProfileFromList: (profileName) => cy.do(MultiColumnListCell(profileName).click()),
+  // the list only: a profile view opened by a single-result search lists linked profiles with the
+  // same name
+  selectActionProfileFromList: (profileName) => {
+    cy.do(actionProfilesList.find(MultiColumnListCell(profileName)).click());
+  },
 
   checkActionProfilePresented: (profileName) => {
     cy.wait(1500);

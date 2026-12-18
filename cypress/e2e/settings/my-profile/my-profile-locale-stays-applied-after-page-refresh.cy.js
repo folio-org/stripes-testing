@@ -66,7 +66,7 @@ describe('Settings', () => {
         () => {
           // Step 1: My profile > Language & localization - select another locale, save
           LocaleAcrossApps.openMyProfileLanguageAndLocalization();
-          LocaleAcrossApps.saveMyProfileLocale(userLocale);
+          LocaleAcrossApps.saveMyProfileLocale(testData.user.userId, userLocale);
 
           // Step 2: refresh the page ("F5") - the selected locale stays applied
           cy.reload();

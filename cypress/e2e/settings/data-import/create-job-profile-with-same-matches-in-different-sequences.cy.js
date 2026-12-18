@@ -131,8 +131,9 @@ describe('Data Import', () => {
         );
         NewJobProfile.linkActionProfileForMatches('Default - Create instance');
         NewJobProfile.saveAndClose();
-        JobProfiles.checkJobProfilePresented(jobProfile.profileName);
+        // the callout is shown right after saving; the search below takes longer than it lives
         JobProfiles.checkCalloutMessage(calloutMessage);
+        JobProfiles.checkJobProfilePresented(jobProfile.profileName);
       },
     );
   });

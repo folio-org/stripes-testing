@@ -21,10 +21,11 @@ describe('eHoldings', () => {
       () => {
         cy.getAdminToken();
 
-        // Step 6: GET /eholdings/titles?filter[name]=wiley - unscoped by package.
+        // Step 6: GET /eholdings/titles?q=wiley&q[field]=name - unscoped by package
+        // (filter[name] was removed in mod-kb-ebsco-java v8, MODKBEKBJ-872).
         // okapiRequest fails the test on a non-2xx response, so reaching .then() here
         // already proves the 200 status from TestRail's expected result.
-        EHoldingsTitles.getEHoldingsTitlesViaApi({ 'filter[name]': 'wiley' }).then(
+        EHoldingsTitles.getEHoldingsTitlesViaApi({ q: 'wiley', 'q[field]': 'name' }).then(
           (unfilteredBody) => {
             const unfilteredValidation = validate(unfilteredBody, eHoldingsTitlesSchema);
             expect(unfilteredValidation.valid, unfilteredValidation.errors.toString()).to.be.equal(
@@ -32,14 +33,15 @@ describe('eHoldings', () => {
             );
             const unfilteredTotal = unfilteredBody.meta.totalResults;
 
-            // Step 7: GET /eholdings/titles?filter[name]=wiley&filter[packageIds]=<id> -
+            // Step 7: GET /eholdings/titles?q=wiley&q[field]=name&filter[packageIds]=<id> -
             // same name query, scoped to the "Wiley Online Library" package. Replaces
             // TestRail's UI "Records found" counter comparison (step 5) with a direct
             // API-to-API comparison: the package-scoped totalResults must be a non-empty
             // subset of the unscoped totalResults, proving the packageIds filter narrows
             // the result set.
             EHoldingsTitles.getEHoldingsTitlesViaApi({
-              'filter[name]': 'wiley',
+              q: 'wiley',
+              'q[field]': 'name',
               'filter[packageIds]': packageId,
             }).then((filteredBody) => {
               const filteredValidation = validate(filteredBody, eHoldingsTitlesSchema);

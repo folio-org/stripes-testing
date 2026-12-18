@@ -354,7 +354,7 @@ export default {
 
   /**
    * Waits until the title with the given name in the specified package
-   * has its visibilityData.isHidden property matching the isHidden parameter.
+   * is hidden (any visibility category hidden) or not, as the isHidden parameter says.
    *
    * @param {Object} params
    * @param {string} params.packageId - The package ID (e.g., '123355-1000196955')
@@ -383,8 +383,8 @@ export default {
           return (
             item.attributes &&
             item.attributes.name === titleName &&
-            item.attributes.visibilityData &&
-            item.attributes.visibilityData.isHidden === isHidden
+            // visibilityData.isHidden was replaced by per-category visibility (MODKBEKBJ-872)
+            (item.attributes.visibility || []).some((category) => category.hidden) === isHidden
           );
         });
         return Boolean(found);

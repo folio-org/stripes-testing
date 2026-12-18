@@ -89,8 +89,9 @@ describe('Inventory', () => {
         });
         InventoryInstance.verifyInstancePhysicalcyDescription(oclcRecordData.physicalDescription);
         InventoryInstance.openAccordion('Identifiers');
-        InventoryInstance.verifyResourceIdentifier('ISBN', oclcRecordData.isbn1, 12);
-        InventoryInstance.verifyResourceIdentifier('ISBN', oclcRecordData.isbn2, 13);
+        // the row numbers change with the WorldCat record, so the rows are found by their values
+        InstanceRecordView.verifyResourceIdentifierInList('ISBN', oclcRecordData.isbn1);
+        InstanceRecordView.verifyResourceIdentifierInList('ISBN', oclcRecordData.isbn2);
         InventoryInstance.openAccordion('Subject');
         InstanceRecordView.verifyInstanceSubject({
           indexRow: 0,

@@ -3,7 +3,9 @@ import InventoryInstance from '../../../support/fragments/inventory/inventoryIns
 import InventoryInstances from '../../../support/fragments/inventory/inventoryInstances';
 import LanguageAndLocalization from '../../../support/fragments/settings/my-profile/language-and-localization';
 import LocaleAcrossApps from '../../../support/fragments/settings/my-profile/locale-across-apps';
-import { LANGUAGES } from '../../../support/fragments/settings/tenant/general/localization';
+import Localization, {
+  LANGUAGES,
+} from '../../../support/fragments/settings/tenant/general/localization';
 import Users from '../../../support/fragments/users/users';
 import getRandomPostfix from '../../../support/utils/stringTools';
 
@@ -71,7 +73,7 @@ describe('Settings', () => {
         () => {
           // Step 1: User A - My profile > Language & localization - select another locale, save
           LocaleAcrossApps.openMyProfileLanguageAndLocalization();
-          LocaleAcrossApps.saveMyProfileLocale(userLocale);
+          LocaleAcrossApps.saveMyProfileLocale(users.a.userId, userLocale);
 
           // Step 2: several apps - the locale of user A (date format) is applied
           LocaleAcrossApps.verifyDateFormatInApps({
@@ -81,9 +83,12 @@ describe('Settings', () => {
           });
 
           // Step 3: My profile > Language & localization - "Reset to default" - the tenant locale
+          LanguageAndLocalization.interceptUserLocaleEntryRequest();
           LocaleAcrossApps.openMyProfileLanguageAndLocalization();
+          LanguageAndLocalization.waitUserLocaleEntryLoaded();
           LanguageAndLocalization.clickResetToDefault();
           LanguageAndLocalization.verifyLocaleSelected(tenantLocale);
+          LanguageAndLocalization.verifyUserLocaleResetViaApi(users.a.userId);
 
           // Step 4: several apps - the locale of the tenant is applied
           LocaleAcrossApps.verifyDateFormatInApps({
@@ -97,6 +102,7 @@ describe('Settings', () => {
           cy.login(users.b.username, users.b.password);
           LocaleAcrossApps.openTenantLanguageAndLocalization();
           LocaleAcrossApps.saveTenantLocale(changedTenantLocale);
+          Localization.verifyTenantLocaleSavedViaApi(changedTenantLocale);
 
           // Step 6: several apps - the locale of the tenant is applied to user B
           LocaleAcrossApps.verifyDateFormatInApps({

@@ -173,6 +173,7 @@ describe('Data Import', () => {
         FileDetails.verifyLogDetailsPageIsOpened(fileNameForCreateInstance);
         FileDetails.openInstanceInInventory(RECORD_STATUSES.CREATED);
         InventoryInstance.waitLoading();
+        InventoryInstance.waitInstanceRecordViewOpened();
         InventoryInstance.verifyInstanceTitle(firstInstanceTitle);
         InventoryInstance.verifyResourceIdentifier(
           resourceIdentifiers[0].type,
@@ -191,6 +192,7 @@ describe('Data Import', () => {
         FileDetails.verifyLogDetailsPageIsOpened(fileNameForCreateInstance);
         FileDetails.openInstanceInInventory(RECORD_STATUSES.CREATED, 1);
         InventoryInstance.waitLoading();
+        InventoryInstance.waitInstanceRecordViewOpened();
         InventoryInstance.verifyInstanceTitle(secondInstaneTitle);
         InventoryInstance.verifyResourceIdentifier(
           resourceIdentifiers[2].type,
@@ -257,6 +259,8 @@ describe('Data Import', () => {
         FileDetails.openInstanceInInventory(RECORD_STATUSES.UPDATED, 1);
         InventoryInstance.waitLoading();
         InventoryInstance.waitInstanceRecordViewOpened();
+        // This instance was opened before the update, so the page can show the cached old copy
+        // first; its notes list kept the old rows after the fresh copy loaded. Reload to render it once
         cy.reload();
         InventoryInstance.waitLoading();
         InventoryInstance.waitInstanceRecordViewOpened();

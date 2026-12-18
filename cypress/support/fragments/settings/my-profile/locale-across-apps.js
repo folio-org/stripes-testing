@@ -5,7 +5,6 @@ import InventoryInstances from '../../inventory/inventoryInstances';
 import TopMenuNavigation from '../../topMenuNavigation';
 import UsersCard from '../../users/usersCard';
 import UsersSearchPane from '../../users/usersSearchPane';
-import InteractorsTools from '../../../utils/interactorsTools';
 import SettingsPane from '../settingsPane';
 import Localization from '../tenant/general/localization';
 import TenantPane, { TENANTS } from '../tenant/tenantPane';
@@ -42,10 +41,10 @@ export default {
     Localization.waitLoading();
   },
 
-  saveMyProfileLocale(locale) {
+  saveMyProfileLocale(userId, locale) {
     LanguageAndLocalization.selectLocale(locale);
     LanguageAndLocalization.clickSave();
-    InteractorsTools.checkCalloutContainsMessage('successfully');
+    LanguageAndLocalization.verifyUserLocaleSavedViaApi(userId, locale);
     LanguageAndLocalization.verifyLocaleSelected(locale);
   },
 

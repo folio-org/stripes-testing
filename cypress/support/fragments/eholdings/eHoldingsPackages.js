@@ -16,7 +16,6 @@ import {
   Link,
   PaneHeader,
   Tooltip,
-  MultiColumnListCell,
   MultiColumnListRow,
 } from '../../../../interactors';
 import { FILTER_STATUSES } from './eholdingsConstants';
@@ -453,17 +452,9 @@ export default {
       innerText: including(`\n${titleName}\n`),
       isContainer: false,
     });
-    if (isShown) {
-      cy.expect([
-        targetTitlRow.find(hiddenIcon).exists(),
-        targetTitlRow.find(MultiColumnListCell(including('Hidden'))).exists(),
-      ]);
-    } else {
-      cy.expect([
-        targetTitlRow.find(hiddenIcon).absent(),
-        targetTitlRow.find(MultiColumnListCell(including('Hidden'))).absent(),
-      ]);
-    }
+    // The list shows only the icon: the "Hidden" text label was removed in UIEH-1592
+    if (isShown) cy.expect(targetTitlRow.find(hiddenIcon).exists());
+    else cy.expect(targetTitlRow.find(hiddenIcon).absent());
   },
 
   verifyPackageWithPackageDisplayNameExistsInResults(packageName, packageDisplayName) {
