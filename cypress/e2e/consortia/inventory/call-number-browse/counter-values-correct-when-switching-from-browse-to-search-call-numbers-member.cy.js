@@ -36,8 +36,6 @@ describe('Inventory', () => {
       const callNumberValue = `AT_C466216 cn test ${randomLetters}`;
       const reorderedCallNumberValue = `test cn AT_C466216 ${randomLetters}`;
       const querySearchOption = 'Query search';
-      const searchQuery = `itemFullCallNumbers="${callNumberValue}"`;
-      const operatorText = 'itemFullCallNumbers="';
       const searchFilters = INVENTORY_SEARCH_INSTANCE_FILTERS_MEMBER;
       const staffSuppressAccordionName = searchFilters.STAFF_SUPPRESS;
       // Facets with counters: the date accordions have no counters
@@ -221,7 +219,11 @@ describe('Inventory', () => {
             true,
             undefined,
             foundRecordsCount,
-          );
+          ).then((items) => {
+            testData.callNumberId = items.find(
+              ({ fullCallNumber }) => fullCallNumber === callNumberValue,
+            ).id;
+          });
 
           // Step 1: browse "Call numbers (all)" for the call number - exact match, 3 titles
           InventorySearchAndFilter.switchToBrowseTab();
@@ -247,7 +249,12 @@ describe('Inventory', () => {
           const searchAlias = InventorySearchAndFilter.interceptInstancesSearch();
           BrowseCallNumber.clickOnResult(callNumberValue);
           InventorySearchAndFilter.validateSearchTabIsDefault();
-          InventorySearchAndFilter.verifySearchOptionAndQuery(querySearchOption, searchQuery);
+          cy.then(() => {
+            InventorySearchAndFilter.verifySearchOptionAndQuery(
+              querySearchOption,
+              `callNumberId="${testData.callNumberId}"`,
+            );
+          });
           InventorySearchAndFilter.verifyNumberOfSearchResults(foundRecordsCount);
           InventoryInstances.checkSearchResultCount(
             new RegExp(`${foundRecordsCount} records found`),
@@ -256,12 +263,11 @@ describe('Inventory', () => {
           InventorySearchAndFilter.verifyInstanceDisplayed(instanceTitles.shared2);
           InventorySearchAndFilter.verifyInstanceDisplayed(instanceTitles.local);
 
-          // Step 4: the instances request uses the "=" operator with the call number
+          // Step 4: the instances request carries the call number id
           cy.wait(`@${searchAlias}`).then((interception) => {
             const decodedUrl = decodeURIComponent(interception.request.url).replace(/\+/g, ' ');
 
-            expect(decodedUrl).to.include(operatorText);
-            expect(decodedUrl).to.include(callNumberValue);
+            expect(decodedUrl).to.include(`callNumberId="${testData.callNumberId}"`);
           });
 
           // Step 5: "Staff suppress" facet - none of the records is suppressed, so the only
@@ -285,8 +291,8 @@ describe('Inventory', () => {
               InventorySearchAndFilter.expandAccordion(accordionName);
             });
 
-          // Step 6-7: each facets request (incl. "Staff suppress") uses the "=" operator with
-          // the call number, and the sum of the counters of each facet is equal to the number
+          // Step 6-7: each facets request (incl. "Staff suppress") carries the call number
+          // id, and the sum of the counters of each facet is equal to the number
           // of the found records
           cy.wrap(facetResponses).should((responses) => {
             expect(responses.length, 'facets requests').to.be.greaterThan(0);
@@ -298,8 +304,7 @@ describe('Inventory', () => {
               0,
             );
             responses.forEach(({ url, facets }) => {
-              expect(url).to.include(operatorText);
-              expect(url).to.include(callNumberValue);
+              expect(url).to.include(`callNumberId="${testData.callNumberId}"`);
               Object.entries(facets).forEach(([facetName, facet]) => {
                 const countersSum = (facet.values || []).reduce(
                   (sum, option) => sum + option.totalRecords,

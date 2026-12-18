@@ -184,7 +184,9 @@ describe('Inventory', () => {
           );
 
           // Test each browse option
-          Object.entries(browseExpectations).forEach(([browseOption, expectedIndices]) => {
+          Object.entries(browseExpectations).forEach(([browseOption, expectedIndices], index) => {
+            let expectedCallNumberId;
+
             const expectedCount = expectedIndices.length;
             const setting = callNumberSettings.find((s) => s.name === browseOption);
             const typeIds = setting.callNumberTypes
@@ -194,9 +196,15 @@ describe('Inventory', () => {
             // Step: select browse option, search for call number
             InventorySearchAndFilter.selectBrowseOptionFromCallNumbersGroup(browseOption);
             InventorySearchAndFilter.checkBrowseOptionSelected(browseOption);
-            cy.intercept('GET', /browse\/call-numbers\//).as('browseResults');
+            const browseAlias = `browseResults${index}`;
+            cy.intercept('GET', /browse\/call-numbers\//).as(browseAlias);
             InventorySearchAndFilter.browseSearch(sameCallNumber);
-            cy.wait('@browseResults');
+            cy.wait(`@${browseAlias}`).then(({ response }) => {
+              const clickedRow = response.body.items.find(
+                (item) => item.fullCallNumber === sameCallNumber && item.totalRecords > 0,
+              );
+              expectedCallNumberId = clickedRow.id;
+            });
 
             // Verify N rows are highlighted, each with "1" in Number of titles
             BrowseCallNumber.checkCallNumbersShown();
@@ -211,20 +219,31 @@ describe('Inventory', () => {
             // Verify redirected to Search with 'Query search' and correct query
             InventorySearchAndFilter.validateSearchTabIsDefault();
             InventorySearchAndFilter.verifyDefaultSearchOptionSelected(searchOption);
-            // Verify search query contains the call number and all expected type IDs
-            InventorySearchAndFilter.checkSearchQueryText(
-              including(`itemFullCallNumbers="${sameCallNumber}"`),
-            );
+            // Verify search query contains the call number id and all expected type IDs
+            cy.then(() => {
+              InventorySearchAndFilter.checkSearchQueryText(
+                including(`callNumberId="${expectedCallNumberId}"`),
+              );
+            });
             typeIds.forEach((id) => {
               InventorySearchAndFilter.checkSearchQueryText(
                 including(`item.effectiveCallNumberComponents.typeId=="${id}"`),
               );
             });
-            // Verify correct number of search results
-            InventorySearchAndFilter.verifyNumberOfSearchResults(expectedCount);
-            // Verify expected instance titles are displayed
-            expectedIndices.forEach((idx) => {
-              InventorySearchAndFilter.verifyInstanceDisplayed(`${instanceTitlePrefix}_${idx + 1}`);
+            // Search by call number id returns only the clicked row's instance
+            InventorySearchAndFilter.verifyNumberOfSearchResults(1);
+            cy.then(() => {
+              cy.okapiRequest({
+                path: 'search/instances',
+                searchParams: { query: `callNumberId=="${expectedCallNumberId}"`, limit: 1 },
+                isDefaultSearchParamsRequired: false,
+              }).then(({ body }) => {
+                const expectedTitles = expectedIndices.map(
+                  (idx) => `${instanceTitlePrefix}_${idx + 1}`,
+                );
+                expect(expectedTitles).to.include(body.instances[0].title);
+                InventorySearchAndFilter.verifyInstanceDisplayed(body.instances[0].title);
+              });
             });
 
             // Step: return to Browse tab

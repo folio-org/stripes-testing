@@ -20,7 +20,6 @@ describe('MARC', () => {
       editedHoldingsFileName: 'C877082EditedHoldingsFile.mrc',
       holdingsHRIDPlaceholder: 'in00000001039',
       holdingsCallnumber: 'C877082BR\\140 .J\\\\86',
-      holdingsCallnumberEscaped: 'C877082BR\\\\140 .J\\\\\\\\86',
       holdingsStatement: '\\v.54-68\\ (2003\\2017)',
       holdingsStatementForIndexes: 'v. \\150\\\\ (1950\\\\1999)',
       itemBarcode: uuid(),
@@ -123,17 +122,23 @@ describe('MARC', () => {
 
         // Step 6. Go to "Inventory" > "Browse" and browse for Call number from imported record
         InventorySearchAndFilter.switchToBrowseTab();
-        browseCallNumber.waitForCallNumberToAppear(testData.holdingsCallnumber);
+        browseCallNumber.waitForCallNumberToAppear(testData.holdingsCallnumber).then((items) => {
+          testData.callNumberId = items.find(
+            ({ fullCallNumber }) => fullCallNumber === testData.holdingsCallnumber,
+          ).id;
+        });
         InventorySearchAndFilter.selectBrowseOption('Call numbers (all)');
         InventorySearchAndFilter.browseSearch(testData.holdingsCallnumber);
         InventorySearchAndFilter.verifySearchResultIncludingValue(testData.holdingsCallnumber);
         browseCallNumber.selectFoundCallNumber(testData.holdingsCallnumber);
 
         // Step 7. Click on the found result
-        InventorySearchAndFilter.verifySearchOptionAndQuery(
-          'Query search',
-          `itemFullCallNumbers="${testData.holdingsCallnumberEscaped}"`,
-        );
+        cy.then(() => {
+          InventorySearchAndFilter.verifySearchOptionAndQuery(
+            'Query search',
+            `callNumberId="${testData.callNumberId}"`,
+          );
+        });
         InventorySearchAndFilter.verifyInstanceDisplayed(testData.instanceTitle);
       },
     );

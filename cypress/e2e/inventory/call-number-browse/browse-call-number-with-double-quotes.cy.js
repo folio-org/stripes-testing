@@ -21,7 +21,6 @@ describe('Inventory', () => {
       callNumberWithSpace: `E K245${randomPostfix}`,
       instanceTitle: `C347915_FolioInstance_${randomPostfix}`,
     };
-    const escapedCallNumber = callNumberData.callNumber.replace(/"/g, '\\"');
     const querySearchOption = 'Query search';
 
     before('Create test data', () => {
@@ -95,8 +94,12 @@ describe('Inventory', () => {
       'C347915 Browse for call number with double quotes and check input field when deleting characters (promin)',
       { tags: ['extendedPath', 'promin', 'C347915'] },
       () => {
-        // Wait for call number to appear in browse
-        BrowseCallNumber.waitForCallNumberToAppear(callNumberData.callNumber);
+        // Wait for call number to appear in browse and remember its id for the redirect query
+        BrowseCallNumber.waitForCallNumberToAppear(callNumberData.callNumber).then((items) => {
+          testData.callNumberId = items.find(
+            (item) => item.fullCallNumber === callNumberData.callNumber,
+          ).id;
+        });
 
         InventorySearchAndFilter.switchToBrowseTab();
         InventorySearchAndFilter.selectBrowseOption(BROWSE_CALL_NUMBER_OPTIONS.CALL_NUMBERS_ALL);
@@ -125,10 +128,12 @@ describe('Inventory', () => {
 
         // Step 6: Click on found value, which has double quotes
         BrowseCallNumber.selectFoundCallNumber(callNumberData.callNumber);
-        InventorySearchAndFilter.verifySearchOptionAndQuery(
-          querySearchOption,
-          `itemFullCallNumbers="${escapedCallNumber}"`,
-        );
+        cy.then(() => {
+          InventorySearchAndFilter.verifySearchOptionAndQuery(
+            querySearchOption,
+            `callNumberId="${testData.callNumberId}"`,
+          );
+        });
         InventorySearchAndFilter.verifyInstanceDisplayed(callNumberData.instanceTitle);
       },
     );
