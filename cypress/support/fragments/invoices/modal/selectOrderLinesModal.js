@@ -6,6 +6,7 @@ import {
   MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
+  MultiSelect,
   SearchField,
   Section,
   TextField,
@@ -180,6 +181,19 @@ export default {
     FiltersPane.clearFilter(filtersPane, filterLabel);
   },
 
+  removeMultiSelectChips(filterLabel, values = []) {
+    FiltersPane.removeMultiSelectChips(filtersPane, filterLabel, values);
+  },
+
+  assertSelectedLocationsInFilter(locationNames = []) {
+    FiltersPane.assertMultiSelectFilterValues(
+      filtersPane,
+      ORDER_LINE_FILTER_LABELS.LOCATION,
+      locationNames.map((locationName) => including(locationName)),
+      { expandAccordion: false },
+    );
+  },
+
   filterBySelection(filterLabel, value, options) {
     FiltersPane.filterBySelection(filtersPane, filterLabel, value, options);
   },
@@ -201,6 +215,12 @@ export default {
 
   openLocationLookUp() {
     FiltersPane.expandFilterAccordion(filtersPane, ORDER_LINE_FILTER_LABELS.LOCATION);
+    cy.expect(
+      filtersPane
+        .find(Section({ label: ORDER_LINE_FILTER_LABELS.LOCATION }))
+        .find(MultiSelect())
+        .has({ disabled: true }),
+    );
     cy.do(filtersPane.find(Button(LOCATIONS_LOOKUP_TRIGGER_LABEL)).click());
     SelectLocationModal.waitLoading();
   },
