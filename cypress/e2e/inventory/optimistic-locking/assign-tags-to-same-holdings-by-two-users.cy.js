@@ -56,7 +56,7 @@ describe('Inventory', () => {
     after('Delete test data', () => {
       cy.getAdminToken(false);
       Users.deleteViaApi(user.userId);
-      InventoryInstances.deleteInstanceAndHoldingRecordAndAllItemsViaApi(testData.instanceId);
+      InventoryInstances.deleteInstanceAndItsHoldingsAndItemsViaApi(testData.instanceId);
       testData.tagIds.forEach((tagId) => cy.deleteTagApi(tagId, true));
     });
 
