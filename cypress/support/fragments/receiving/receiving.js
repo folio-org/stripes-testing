@@ -10,6 +10,7 @@ import {
   MultiColumnList,
   MultiColumnListCell,
   MultiColumnListRow,
+  MultiSelect,
   Pane,
   PaneContent,
   Section,
@@ -181,6 +182,18 @@ export default {
       receiveButton.click(),
     ]);
     InteractorsTools.checkCalloutMessage(receivingSuccessful);
+  },
+
+  openLocationLookUp() {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, ORDER_LINE_FILTER_LABELS.LOCATION);
+    cy.expect(
+      filtersPane
+        .find(Section({ label: ORDER_LINE_FILTER_LABELS.LOCATION }))
+        .find(MultiSelect())
+        .has({ disabled: true }),
+    );
+    cy.do(filtersPane.find(Button(LOCATION_LOOKUP_TRIGGER)).click());
+    SelectLocationModal.waitLoading();
   },
 
   selectLocationInFilters(locationName, options = {}) {
