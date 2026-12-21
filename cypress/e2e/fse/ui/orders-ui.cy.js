@@ -1,23 +1,21 @@
 import { Accordion, Checkbox, including, Link, MultiColumnListRow } from '../../../../interactors';
-import TopMenu from '../../../support/fragments/topMenu';
+import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
+import { APPLICATION_NAMES } from '../../../support/constants';
 import Orders from '../../../support/fragments/orders/orders';
 import OrderDetails from '../../../support/fragments/orders/orderDetails';
+import { loginAsAdminWithEnglishLocale } from '../../../support/fse/loginHelpers';
 
 describe('fse-orders - UI (no data manipulation)', () => {
   beforeEach(() => {
-    // hide sensitive data from the report
-    cy.allure().logCommandSteps(false);
-    cy.loginAsAdmin({
-      path: TopMenu.ordersPath,
-      waiter: Orders.waitLoading,
-    });
-    cy.allure().logCommandSteps();
+    loginAsAdminWithEnglishLocale();
   });
 
   it(
     `TC195334 - verify that orders page is displayed for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
     { tags: ['sanity', 'fse', 'ui', 'orders', 'TC195334'] },
     () => {
+      TopMenuNavigation.openApp(APPLICATION_NAMES.ORDERS);
+      Orders.waitLoading();
       // the "Status" accordion's expanded/collapsed state can be left over from a previous
       // session, so only expand it if the "Open" checkbox isn't already visible
       cy.get('body').then(($body) => {
