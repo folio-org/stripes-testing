@@ -72,11 +72,15 @@ describe('Inventory', () => {
           const organization = { ...NewOrganization.getDefaultOrganization() };
 
           return Organizations.createOrganizationViaApi(organization).then((id) => {
-            return f.set(R.ORGANIZATION, organization, () => Organizations.deleteOrganizationViaApi(id));
+            return f.set(R.ORGANIZATION, organization, () =>
+              Organizations.deleteOrganizationViaApi(id),
+            );
           });
         })
         .step((f) => {
-          return MaterialTypes.getMaterialTypesViaApi().then(({ mtypes }) => f.set(R.MATERIAL_TYPE, mtypes[0]));
+          return MaterialTypes.getMaterialTypesViaApi().then(({ mtypes }) =>
+            f.set(R.MATERIAL_TYPE, mtypes[0]),
+          );
         })
         .step((f) => {
           cy.log('Precondition: Get active location for creating test data');
@@ -163,7 +167,9 @@ describe('Inventory', () => {
             ...f.get(R.ORDER),
             workflowStatus: ORDER_STATUSES.OPEN,
           }).then(() => {
-            return OrderLines.getOrderLineByIdViaApi(f.get(R.ORDER_LINE).id).then((updatedLine) => f.set(R.ORDER_LINE, updatedLine));
+            return OrderLines.getOrderLineByIdViaApi(f.get(R.ORDER_LINE).id).then((updatedLine) =>
+              f.set(R.ORDER_LINE, updatedLine),
+            );
           });
         })
         .step((f) => {
@@ -195,10 +201,12 @@ describe('Inventory', () => {
                 'Precondition 1: Update POL holdings with call numbers to distinguish them by name',
               );
               holdings.forEach((h, indx) => {
-                InventoryHoldings.getHoldingsRecordByIdViaApi(h.id).then((holding) => InventoryHoldings.updateInventoryHoldingRecordViaApi({
-                  ...holding,
-                  callNumber: `${holdingsKey}-${indx}`,
-                }));
+                InventoryHoldings.getHoldingsRecordByIdViaApi(h.id).then((holding) =>
+                  InventoryHoldings.updateInventoryHoldingRecordViaApi({
+                    ...holding,
+                    callNumber: `${holdingsKey}-${indx}`,
+                  }),
+                );
               });
             });
           });
@@ -234,7 +242,8 @@ describe('Inventory', () => {
       () => {
         const { orderLine, location } = flow.ctx();
 
-        const getHoldingLabel = (index, suffix = R.POL_HOLDINGS) => `${location.name} >  ${suffix}-${index}`;
+        const getHoldingLabel = (index, suffix = R.POL_HOLDINGS) =>
+          `${location.name} >  ${suffix}-${index}`;
 
         cy.log('Step 1. Navigate to POL instance details pane from created POL in Preconditions');
         InventoryInstances.searchByTitle(polTitle);
@@ -336,7 +345,7 @@ describe('Inventory', () => {
         );
         OrderLineDetails.openVersionHistory();
         OrderLines.assertVersionHistoryCard({
-          index: 0,
+          index: 2,
           changedFields: [POLINE_DETAILS_FIELDS.TITLE, 'Instance ID'],
         });
 

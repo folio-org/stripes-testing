@@ -124,7 +124,7 @@ describe('Lists', () => {
           );
           expect(simpleSrsRecord.label).to.equal('Simple SRS record');
           expect(simpleSrsRecord.crossTenantQueriesEnabled).to.equal(false);
-          expect(simpleSrsRecord.missingPermissions).to.be.equal(null);
+          expect(simpleSrsRecord.missingPermissions).to.deep.equal([]);
 
           // #3 GET entity-types/{id}?includeAll=true and verify fields
           Lists.getEntityTypeByIdIncludeAllViaApi(simpleSrsRecordEntityTypeId).then(

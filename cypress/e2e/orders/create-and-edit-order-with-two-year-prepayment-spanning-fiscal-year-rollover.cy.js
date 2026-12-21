@@ -111,16 +111,18 @@ describe('Orders', () => {
     fiscalYearSeries: getRandomStringCode(5),
   };
 
-  const waitForFilters = (pane, trigger) => PaneRequestWaiter.waitForPaneRequests({
-    pane,
-    phase: PANE_REQUEST_PHASES.FILTERS,
-    trigger,
-  });
+  const waitForFilters = (pane, trigger) =>
+    PaneRequestWaiter.waitForPaneRequests({
+      pane,
+      phase: PANE_REQUEST_PHASES.FILTERS,
+      trigger,
+    });
 
-  const waitForResults = (pane, trigger) => PaneRequestWaiter.waitForPaneRequests({
-    pane,
-    trigger,
-  });
+  const waitForResults = (pane, trigger) =>
+    PaneRequestWaiter.waitForPaneRequests({
+      pane,
+      trigger,
+    });
 
   const buildFiscalYear = (offset) => ({
     ...FiscalYears.getDefaultFiscalYear(),
@@ -141,11 +143,15 @@ describe('Orders', () => {
         cy.log(
           'Precondition 2: Previous fiscal year exists in the shared series; no future fiscal year exists yet.',
         );
-        return FiscalYears.createViaApi(buildFiscalYear(-1)).then((fy) => f.set(R.FY_PREVIOUS, fy, () => FiscalYears.deleteFiscalYearViaApi(fy.id, false)));
+        return FiscalYears.createViaApi(buildFiscalYear(-1)).then((fy) =>
+          f.set(R.FY_PREVIOUS, fy, () => FiscalYears.deleteFiscalYearViaApi(fy.id, false)),
+        );
       })
       .step((f) => {
         cy.log('Precondition 2: Current fiscal year exists in the same series.');
-        return FiscalYears.createViaApi(buildFiscalYear(0)).then((fy) => f.set(R.FY_CURRENT, fy, () => FiscalYears.deleteFiscalYearViaApi(fy.id, false)));
+        return FiscalYears.createViaApi(buildFiscalYear(0)).then((fy) =>
+          f.set(R.FY_CURRENT, fy, () => FiscalYears.deleteFiscalYearViaApi(fy.id, false)),
+        );
       })
       .step((f) => {
         cy.log('Precondition 3: Active ledger is linked to the current fiscal year.');
@@ -153,17 +159,21 @@ describe('Orders', () => {
           ...Ledgers.getDefaultLedger(),
           fiscalYearOneId: f.get(R.FY_CURRENT).id,
           ledgerStatus: LEDGER_STATUSES.ACTIVE,
-        }).then((ledger) => f.set(R.LEDGER, ledger, () => Ledgers.deleteLedgerViaApi(ledger.id, false)));
+        }).then((ledger) =>
+          f.set(R.LEDGER, ledger, () => Ledgers.deleteLedgerViaApi(ledger.id, false)),
+        );
       })
       .step((f) => {
         cy.log('Precondition 4: Active Fund A and Fund B are linked to the ledger.');
-        return cy.wrap([R.FUND_A, R.FUND_B]).each((key) => Funds.createViaApi({
-          ...Funds.getDefaultFund(),
-          ledgerId: f.get(R.LEDGER).id,
-          name: `AT_${key}_${postfix}`,
-          code: `${key}_${postfix}`,
-          fundStatus: FUND_STATUSES.ACTIVE,
-        }).then(({ fund }) => f.set(key, fund, () => Funds.deleteFundViaApi(fund.id, false))));
+        return cy.wrap([R.FUND_A, R.FUND_B]).each((key) =>
+          Funds.createViaApi({
+            ...Funds.getDefaultFund(),
+            ledgerId: f.get(R.LEDGER).id,
+            name: `AT_${key}_${postfix}`,
+            code: `${key}_${postfix}`,
+            fundStatus: FUND_STATUSES.ACTIVE,
+          }).then(({ fund }) => f.set(key, fund, () => Funds.deleteFundViaApi(fund.id, false))),
+        );
       })
       .step((f) => {
         cy.log('Precondition 4: Current budgets for both funds have $1000 allocated.');
@@ -172,25 +182,36 @@ describe('Orders', () => {
             [R.FUND_A, R.BUDGET_A],
             [R.FUND_B, R.BUDGET_B],
           ])
-          .each(([fundKey, budgetKey]) => Budgets.createViaApi({
-            ...Budgets.getDefaultBudget(),
-            fiscalYearId: f.get(R.FY_CURRENT).id,
-            fundId: f.get(fundKey).id,
-            allocated: 1000,
-            budgetStatus: BUDGET_STATUSES.ACTIVE,
-          }).then((budget) => f.set(budgetKey, budget, () => Budgets.deleteViaApi(budget.id, false))));
+          .each(([fundKey, budgetKey]) =>
+            Budgets.createViaApi({
+              ...Budgets.getDefaultBudget(),
+              fiscalYearId: f.get(R.FY_CURRENT).id,
+              fundId: f.get(fundKey).id,
+              allocated: 1000,
+              budgetStatus: BUDGET_STATUSES.ACTIVE,
+            }).then((budget) =>
+              f.set(budgetKey, budget, () => Budgets.deleteViaApi(budget.id, false)),
+            ),
+          );
       })
       .step((f) => {
         cy.log('Precondition 5: At least one expense class exists.');
         return ExpenseClasses.createExpenseClassViaApi({
           ...ExpenseClasses.getDefaultExpenseClass(),
           name: `AT_C1385639_ExpenseClass_${postfix}`,
-        }).then((expenseClass) => f.set(R.EXPENSE_CLASS, expenseClass, () => ExpenseClasses.deleteExpenseClassViaApi(expenseClass.id)));
+        }).then((expenseClass) =>
+          f.set(R.EXPENSE_CLASS, expenseClass, () =>
+            ExpenseClasses.deleteExpenseClassViaApi(expenseClass.id),
+          ),
+        );
       })
       .step((f) => {
         cy.log('Supporting data: Vendor required by the ongoing order.');
         return NewOrganization.createViaApi(NewOrganization.getDefaultOrganization()).then(
-          (organization) => f.set(R.ORG, organization, () => Organizations.deleteOrganizationViaApi(organization.id)),
+          (organization) =>
+            f.set(R.ORG, organization, () =>
+              Organizations.deleteOrganizationViaApi(organization.id),
+            ),
         );
       })
       .step((f) => {
@@ -214,7 +235,10 @@ describe('Orders', () => {
         return OrderLinesLimit.getPOLLimit().then((settings) => {
           const originalLimit = settings[0];
 
-          f.set(R.POL_LIMIT, originalLimit, () => OrderLinesLimit.setPOLLimitViaApi(originalLimit?.value || 1));
+          f.set(R.POL_LIMIT, originalLimit, () =>
+            OrderLinesLimit.setPOLLimitViaApi(originalLimit?.value || 1),
+          );
+          OrderLinesLimit.setPOLLimitViaApi(2);
         });
       })
       .step((f) => {
@@ -268,7 +292,7 @@ describe('Orders', () => {
 
   it(
     'C1385639 Create and edit an order with two-year prepayment spanning fiscal year rollover',
-    { tags: ['criticalPath', 'thunderjet', 'C1385639'] },
+    { tags: ['criticalPath', 'thunderjet', 'C1385639', 'nonParallel'] },
     () => {
       const { fyPrevious, fyCurrent, fundA, fundB, expenseClass, order, locale, location } =
         flow.ctx();
@@ -279,7 +303,9 @@ describe('Orders', () => {
         OrderLines.selectOrders();
         Orders.waitLoading();
       });
-      waitForResults(PANE_REQUEST_PROFILE_NAMES.ORDERS, () => Orders.searchByParameter(ORDER_SEARCH_OPTIONS.PO_NUMBER, flow.get(R.ORDER).poNumber));
+      waitForResults(PANE_REQUEST_PROFILE_NAMES.ORDERS, () =>
+        Orders.searchByParameter(ORDER_SEARCH_OPTIONS.PO_NUMBER, flow.get(R.ORDER).poNumber),
+      );
       Orders.selectFromResultsList(flow.get(R.ORDER).poNumber);
       OrderDetails.waitLoading();
 
@@ -515,7 +541,9 @@ describe('Orders', () => {
       OrderDetails.checkOrderStatus(ORDER_STATUSES.OPEN);
 
       cy.log('Step 22. Perform the configured ledger rollover');
-      waitForFilters(PANE_REQUEST_PROFILE_NAMES.LEDGERS, () => TopMenuNavigation.navigateToApp(APPLICATION_NAMES.FINANCE));
+      waitForFilters(PANE_REQUEST_PROFILE_NAMES.LEDGERS, () =>
+        TopMenuNavigation.navigateToApp(APPLICATION_NAMES.FINANCE),
+      );
       FinanceHelper.selectLedgersNavigation();
       Ledgers.searchByName(flow.get(R.LEDGER).name);
       Ledgers.selectLedger(flow.get(R.LEDGER).name);
@@ -525,6 +553,7 @@ describe('Orders', () => {
         LEDGER_ROLLOVER_BUDGET_VALUE_LABELS.NONE,
         ROLLOVER_BUDGET_VALUE_AS.ALLOCATION,
       );
+      cy.wait(5000);
 
       cy.log('Step 23. Adjust fiscal-year dates so the future fiscal year includes today');
       FinanceHelper.selectFiscalYearsNavigation();
@@ -604,6 +633,7 @@ describe('Orders', () => {
       OrderDetails.openPolDetails(testData.poLineTitle);
       OrderLineDetails.openOrderLineEditForm();
       OrderLineEditForm.assertMultiYearPrepaymentCheckedAndEnabled();
+      cy.wait(5000);
       OrderLineEditForm.toggleStartingFiscalYearDropdown();
       OrderLineEditForm.assertFiscalYearOptionPresent(fyCurrent.code);
       OrderLineEditForm.closeSelectionList();
@@ -673,6 +703,7 @@ describe('Orders', () => {
 
       cy.log('Step 37. Select the current fiscal year and verify one-year warning state');
       OrderLineDetails.openOrderLineEditForm();
+      cy.wait(5000);
       OrderLineEditForm.selectStartingFiscalYear(futureFiscalYear.code);
       OrderLineEditForm.assertPrepaymentTermValue(1);
       OrderLineEditForm.assertAtLeastTwoFYsValidationError();
@@ -689,6 +720,7 @@ describe('Orders', () => {
       OrderLineEditForm.toggleMultiYearPrepayment();
 
       cy.log('Step 40. Verify the new PO line fiscal-year options');
+      cy.wait(5000);
       OrderLineEditForm.toggleStartingFiscalYearDropdown();
       OrderLineEditForm.assertFiscalYearOptionPresent(futureFiscalYear.code);
       OrderLineEditForm.assertFiscalYearOptionAbsent(fyCurrent.code);

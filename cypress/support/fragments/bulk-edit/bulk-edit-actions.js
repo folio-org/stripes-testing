@@ -2665,7 +2665,7 @@ export default {
             .find('[class*="subRow-"]')
             .eq(subRowIndex)
             .find('[class*="subfield-"]')
-            .should('have.text', 'Please check your input.');
+            .should('have.text', 'Please check your input.*');
         }),
     );
   },

@@ -81,17 +81,25 @@ export default {
 
   clickButtonWithText: (name) => {
     // We have to manually reload the page on, since cypress waits for it, but we have a single-page application
-    cy.window()
-      .document()
-      .then((doc) => {
-        doc.addEventListener('click', () => {
+    cy.window().then((win) => {
+      win.beforeDownloadReload = true;
+      // once: later clicks must not schedule more reloads
+      win.document.addEventListener(
+        'click',
+        () => {
           setTimeout(() => {
-            doc.location.reload();
+            win.location.reload();
           }, 3000);
-        });
-        cy.get('[class^=downloadFile---]').contains(name).click();
-      });
-    cy.wait(1000);
+        },
+        { once: true },
+      );
+    });
+    cy.get('[class^=downloadFile---]').contains(name).click();
+    // the marker disappears once the page is reloaded, so the next step doesn't run on the old page
+    // assert on a boolean: Allure stringifies assertion values and hangs on the whole window object
+    cy.window().should((win) => {
+      expect(win.beforeDownloadReload === undefined, 'page is reloaded').to.equal(true);
+    });
   },
 
   clickFileNameFromTheList(fileName) {

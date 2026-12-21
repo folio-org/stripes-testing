@@ -5,6 +5,8 @@ import {
   MultiColumnListRow,
   PaneHeader,
   including,
+  Spinner,
+  Pane,
 } from '../../../../../interactors';
 
 export const reasonsActions = {
@@ -12,7 +14,14 @@ export const reasonsActions = {
   trash: 'trash',
 };
 export default {
-  waitLoading: () => cy.expect(PaneHeader('Departments').exists()),
+  waitLoading() {
+    cy.expect(PaneHeader('Departments').exists());
+    this.verifySpinnerAbsent();
+  },
+
+  verifySpinnerAbsent() {
+    cy.expect(Pane('Departments').find(Spinner()).absent());
+  },
 
   getViaApi: (searchParams) => {
     return cy

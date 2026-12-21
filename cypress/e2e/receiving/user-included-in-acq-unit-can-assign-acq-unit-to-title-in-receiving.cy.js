@@ -124,26 +124,24 @@ describe('Receiving', () => {
                     OrderLines.createOrderLineViaApi(orderLineData).then((orderLineResponse) => {
                       orderLine = orderLineResponse;
 
-                      Promise.all([
-                        OrderLines.addPackageTitleViaApi({
-                          title: firstInstanceTitle,
-                          poLineId: orderLineResponse.id,
-                          instanceId: firstInstance.instanceId,
-                        }),
-                        OrderLines.addPackageTitleViaApi({
-                          title: secondInstanceTitle,
-                          poLineId: orderLineResponse.id,
-                          instanceId: secondInstance.instanceId,
-                        }),
-                      ]).then(() => {
-                        Orders.updateOrderViaApi({
-                          ...orderResponse,
-                          workflowStatus: ORDER_STATUSES.OPEN,
-                        }).then(() => {
-                          cy.login(user.username, user.password, {
-                            path: TopMenu.ordersPath,
-                            waiter: Orders.waitLoading,
-                          });
+                      OrderLines.addPackageTitleViaApi({
+                        title: firstInstanceTitle,
+                        poLineId: orderLineResponse.id,
+                        instanceId: firstInstance.instanceId,
+                      });
+                      OrderLines.addPackageTitleViaApi({
+                        title: secondInstanceTitle,
+                        poLineId: orderLineResponse.id,
+                        instanceId: secondInstance.instanceId,
+                      });
+
+                      Orders.updateOrderViaApi({
+                        ...orderResponse,
+                        workflowStatus: ORDER_STATUSES.OPEN,
+                      }).then(() => {
+                        cy.login(user.username, user.password, {
+                          path: TopMenu.ordersPath,
+                          waiter: Orders.waitLoading,
                         });
                       });
                     });

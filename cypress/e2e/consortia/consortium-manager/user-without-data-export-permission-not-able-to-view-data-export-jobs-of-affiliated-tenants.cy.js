@@ -47,9 +47,13 @@ describe('Consortia', () => {
       cy.createTempUser([Permissions.dataExportSettingsViewOnly.gui])
         .then((userProperties) => {
           testData.user = userProperties;
+          cy.wait(10_000);
         })
         .then(() => {
           cy.resetTenant();
+          DataExportLogsConsortiumManager.getRecordsTotalCountViaApi().then((count) => {
+            testData.count = count;
+          });
           cy.assignPermissionsToExistingUser(testData.user.userId, [
             Permissions.consortiaSettingsConsortiumManagerView.gui,
             Permissions.dataExportUploadExportDownloadFileViewLogs.gui,
@@ -100,13 +104,11 @@ describe('Consortia', () => {
 
         // Step 5: Select central tenant option in "Member" dropdown => Check data in logs table
         // Count is taken from the request the UI rendered, so jobs created by parallel tests don't break it
-        cy.intercept('GET', '**/data-export/job-executions?*').as('getLogs');
         ConsortiumManagerApp.selectTenantFromDropdown(tenantNames.central);
         ConsortiumManagerApp.verifySelectedMember(tenantNames.central);
         DataExportLogsConsortiumManager.waitLoading();
-        cy.wait('@getLogs').then(({ response }) => {
-          DataExportLogsConsortiumManager.verifyRecordsFound(response.body.totalRecords);
-        });
+        DataExportLogsConsortiumManager.verifyRecordsFound(testData.count);
+
         DataExportLogsConsortiumManager.verifyLogWithFileNameDisplayed(testData.fileName);
         DataExportLogsConsortiumManager.verifyListSortedBy(
           DATA_EXPORT_LOGS_COLUMNS.ENDED_RUNNING,

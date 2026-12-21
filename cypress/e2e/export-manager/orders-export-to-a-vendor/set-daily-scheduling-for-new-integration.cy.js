@@ -94,7 +94,7 @@ describe('Export Manager', () => {
 
         // Populate fields in "Scheduling" accordion
         now.set('minutes', now.minutes() + 1);
-        IntegrationEditForm.setScheduleOptions({ time: now.utc().format('hh:mm A') });
+        IntegrationEditForm.setScheduleOptions({ time: now.utc().format('h:mm A') });
 
         // Click "Save & close" button
         IntegrationEditForm.clickSaveButton({ timeOut: 60000 });

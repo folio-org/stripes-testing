@@ -95,7 +95,7 @@ describe('Data Export', () => {
     });
 
     after('delete test data', () => {
-      cy.getAdminToken();
+      cy.getAdminToken(false);
       MarcAuthorities.deleteViaAPI(marcAuthority.id);
       Users.deleteViaApi(user.userId);
       FileManager.deleteFile(`cypress/fixtures/${marcAuthorityUUIDFileName}`);
