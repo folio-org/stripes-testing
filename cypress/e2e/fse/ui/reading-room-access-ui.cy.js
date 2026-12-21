@@ -2,6 +2,7 @@ import TopMenu from '../../../support/fragments/topMenu';
 import ReadingRoom from '../../../support/fragments/reading-room/readingRoom';
 import ServicePoints from '../../../support/fragments/settings/tenant/servicePoints/servicePoints';
 import UserEdit from '../../../support/fragments/users/userEdit';
+import Modals from '../../../support/fragments/modals';
 
 describe('fse-reading-room-access - UI (no data manipulation)', () => {
   before(() => {
@@ -37,6 +38,8 @@ describe('fse-reading-room-access - UI (no data manipulation)', () => {
       waiter: ReadingRoom.waitLoading,
     });
     cy.allure().logCommandSteps();
+    // close service point modal if it appears after login
+    Modals.closeModalWithEscapeIfAny();
   });
 
   it(
