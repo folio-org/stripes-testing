@@ -65,6 +65,12 @@ module.exports = defineConfig({
     downloadTimeout: 2000,
     allure: true,
     allureReuseAfterSpec: true,
+    allureAvoidLoggingCommands: [
+      'login',
+      'getToken',
+      'inputCredentialsAndLogin',
+      'setUserPassword',
+    ],
     grepFilterSpecs: true,
     grepOmitFiltered: true,
     rtrAuth: true,

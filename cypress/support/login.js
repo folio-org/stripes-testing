@@ -222,6 +222,7 @@ Cypress.Commands.add('verifyDefaultEurekaLoginPage', () => {
 });
 
 Cypress.Commands.add('inputCredentialsAndLogin', (username, password) => {
+  cy.allure().logCommandSteps(false);
   if (Cypress.env('eureka')) {
     cy.do([
       TextInput({ id: 'username' }).fillIn(username),
@@ -235,4 +236,5 @@ Cypress.Commands.add('inputCredentialsAndLogin', (username, password) => {
       Button('Log in').click(),
     ]);
   }
+  cy.allure().logCommandSteps(true);
 });
