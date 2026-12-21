@@ -35,7 +35,7 @@ describe('Inventory', () => {
             user.userId,
             [],
             [
-              CapabilitySets.uiInventoryInstanceView,
+              CapabilitySets.uiInventoryInstanceCreate,
               CapabilitySets.consortiaInventoryLocalSharingInstances,
             ],
           );

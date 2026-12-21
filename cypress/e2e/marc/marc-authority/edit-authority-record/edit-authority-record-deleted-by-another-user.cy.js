@@ -74,7 +74,7 @@ describe('MARC', () => {
         MarcAuthority.deleteViaAPI(authorityId, true);
       });
 
-      // Will FAIL until this is fixed: https://folio-org.atlassian.net/browse/UIMARCAUTH-545
+      // Will FAIL until this is fixed: https://folio-org.atlassian.net/browse/UIQM-825
       it(
         'C353637 Editing the "MARC Authority" record deleted by another user (promin)',
         { tags: ['extendedPath', 'promin', 'C353637'] },

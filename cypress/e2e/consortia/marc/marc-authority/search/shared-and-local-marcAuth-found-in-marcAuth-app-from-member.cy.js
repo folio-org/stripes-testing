@@ -6,7 +6,6 @@ import ConsortiumManager from '../../../../../support/fragments/settings/consort
 import { DEFAULT_JOB_PROFILE_NAMES } from '../../../../../support/constants';
 import getRandomPostfix from '../../../../../support/utils/stringTools';
 import DataImport from '../../../../../support/fragments/data_import/dataImport';
-import MarcAuthority from '../../../../../support/fragments/marcAuthority/marcAuthority';
 import MarcAuthorities from '../../../../../support/fragments/marcAuthority/marcAuthorities';
 
 describe('MARC', () => {
@@ -56,10 +55,20 @@ describe('MARC', () => {
         },
       ];
 
-      const createdRecordIDs = [];
+      // Shared records live in Central, local ones in their member tenant
+      const deleteTestRecordsInAllTenants = () => {
+        cy.resetTenant();
+        MarcAuthorities.deleteMarcAuthorityByTitleViaAPI(testData.testId);
+        cy.setTenant(Affiliations.University);
+        MarcAuthorities.deleteMarcAuthorityByTitleViaAPI(testData.testId);
+        cy.setTenant(Affiliations.College);
+        MarcAuthorities.deleteMarcAuthorityByTitleViaAPI(testData.testId);
+        cy.resetTenant();
+      };
 
       before('Create users, data', () => {
         cy.getAdminToken();
+        deleteTestRecordsInAllTenants();
 
         cy.createTempUser([
           Permissions.inventoryAll.gui,
@@ -92,11 +101,7 @@ describe('MARC', () => {
                 marcFile.marc,
                 marcFile.fileNameImported,
                 marcFile.jobProfileToRun,
-              ).then((response) => {
-                response.forEach((record) => {
-                  createdRecordIDs.push(record.authority.id);
-                });
-              });
+              );
             });
 
             cy.resetTenant();
@@ -118,11 +123,8 @@ describe('MARC', () => {
         cy.resetTenant();
         cy.getAdminToken();
         Users.deleteViaApi(users.userProperties.userId);
-        MarcAuthority.deleteViaAPI(createdRecordIDs[0]);
-        cy.setTenant(Affiliations.University);
-        MarcAuthority.deleteViaAPI(createdRecordIDs[1]);
-        cy.setTenant(Affiliations.College);
-        MarcAuthority.deleteViaAPI(createdRecordIDs[2]);
+        // By heading: an import response can miss the created record id
+        deleteTestRecordsInAllTenants();
       });
 
       it(

@@ -140,16 +140,20 @@ describe('Data Import', () => {
               addedRelations: [],
               deletedRelations: [],
             })
-              .then(({ body }) => NewActionProfile.createActionProfileViaApi(actionProfile, body.id))
+              .then(({ body }) =>
+                NewActionProfile.createActionProfileViaApi(actionProfile, body.id),
+              )
               .then((apResponse) => {
                 const apId = apResponse.body.id;
                 return NewMatchProfile.createMatchProfileWithIncomingAndExistingRecordsViaApi(
                   matchProfile,
-                ).then((mpResponse) => NewJobProfile.createJobProfileWithLinkedMatchAndActionProfilesViaApi(
-                  jobProfile.profileName,
-                  mpResponse.body.id,
-                  apId,
-                ));
+                ).then((mpResponse) =>
+                  NewJobProfile.createJobProfileWithLinkedMatchAndActionProfilesViaApi(
+                    jobProfile.profileName,
+                    mpResponse.body.id,
+                    apId,
+                  ),
+                );
               });
           })
           .then(() => {
@@ -189,7 +193,7 @@ describe('Data Import', () => {
 
       it(
         'C788747 Update MARC holdings which belongs to Local Instance from Member tenant (promin)',
-        { tags: ['backend', 'promin', 'C788747'] },
+        { tags: ['backendECS', 'promin', 'C788747'] },
         () => {
           // Step 13 (verified in UI): login lands directly on Data Import at Member 1 (College) -
           // the API-triggered import job already shows "Completed"

@@ -103,13 +103,11 @@ describe('MARC', () => {
           MarcAuthorities.setActionsCheckboxState(testData.columnToHideInSearch, false);
           MarcAuthorities.checkColumnAbsent(testData.columnToHideInSearch);
 
-          // Step 5: Scroll down and select checkboxes for some rows
-          MarcAuthorities.clickNextPagination();
-          MarcAuthorities.verifySearchResultTabletIsAbsent(false);
-
-          // Select checkboxes for some rows
-          MarcAuthorities.selectCheckboxByRowIndex(2);
-          MarcAuthorities.selectCheckboxByRowIndex(5);
+          // Step 5: Scroll down by 50 or more records and select checkboxes for some rows.
+          // The fixture gives 129 rows (headings and references), so page 1 has 100 rows. Search rows
+          // are numbered across the whole result (page 2 starts at 100), so stay on page 1
+          MarcAuthorities.selectCheckboxByRowIndex(50);
+          MarcAuthorities.selectCheckboxByRowIndex(55);
 
           // Step 6: Select "Browse" toggle at "Search & filter" pane
           MarcAuthorities.switchToBrowse();

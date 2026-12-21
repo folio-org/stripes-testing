@@ -110,7 +110,8 @@ const filterApplyButton = Button('Apply');
 const invalidDateErrorText = 'Please enter a valid year';
 const dateOrderErrorText = 'Start date is greater than end date';
 const clearIcon = Button({ icon: 'times-circle-solid' });
-const getSearchErrorText = (query) => `Search could not be processed for ${query}. Please check your query and try again.`;
+const getSearchErrorText = (query) =>
+  `Search could not be processed for ${query}. Please check your query and try again.`;
 const anyBrowseResultList = MultiColumnList({ id: including('browse-results-list-') });
 const URI_CHAR_LIMIT = 8192;
 const uriCharLimitErrorText = `Search URI request character limit has been exceeded. The character limit is ${URI_CHAR_LIMIT}. Please revise your search and/or facet selections.`;
@@ -193,7 +194,8 @@ export default {
   getInstanceHRID,
   checkInstanceDetails,
   getAllSearchResults: () => MultiColumnList(),
-  getSearchResult: (row = 0, col = 0) => paneResultsSection.find(MultiColumnListCell({ row, columnIndex: col })),
+  getSearchResult: (row = 0, col = 0) =>
+    paneResultsSection.find(MultiColumnListCell({ row, columnIndex: col })),
   waitLoading: () => cy.expect([Form().find(inventorySearchAndFilter).exists()]),
   browseCallNumberIsAbsent: () => cy.expect(HTML('Browse call numbers').absent()),
   browseSubjectIsAbsent: () => cy.expect(HTML('Browse subjects').absent()),
@@ -258,7 +260,11 @@ export default {
     cy.wait(2000);
     cy.do([
       effectiveLocationInput.find(Button({ ariaLabel: 'open menu' })).click(),
-      MultiSelectOption(matching(new RegExp(`^${escapedLocation} \\(`))).clickSegment(),
+      // option text: "Name(count)", "Name (count)" or, in ECS, with a tenant name before the
+      // count: "Name (Tenant)(count)", "Name (Tenant) (count)"
+      MultiSelectOption(
+        matching(new RegExp(`^${escapedLocation}(\\s*\\([^)]*\\))?\\s*\\(\\d+\\)$`)),
+      ).clickSegment(),
     ]);
     cy.expect(ValueChipRoot(matching(new RegExp(`^${escapedLocation}`))).exists());
   },
@@ -594,7 +600,8 @@ export default {
     cy.expect(MultiColumnListCell({ content: including(value) }).exists());
   },
 
-  verifyContentNotExistInSearchResult: (cellContent) => cy.expect(MultiColumnListCell({ content: cellContent }).absent()),
+  verifyContentNotExistInSearchResult: (cellContent) =>
+    cy.expect(MultiColumnListCell({ content: cellContent }).absent()),
 
   getInstancesByIdentifierViaApi(identifier, limit = 100) {
     return cy
@@ -1021,10 +1028,14 @@ export default {
   },
 
   verifySearchToggleButtonSelected: () => cy.expect(searchToggleButton.has({ default: false })),
-  verifySearchButtonDisabled: (isDisabled = true) => cy.expect(searchButton.has({ disabled: isDisabled })),
-  verifyResetAllButtonDisabled: (isDisabled = true) => cy.expect(resetAllBtn.has({ disabled: isDisabled })),
-  verifyPreviouseButtonDisabled: (isDisabled = true) => cy.expect(previousButton.has({ disabled: isDisabled })),
-  verifyNextButtonDisabled: (isDisabled = true) => cy.expect(nextButton.has({ disabled: isDisabled })),
+  verifySearchButtonDisabled: (isDisabled = true) =>
+    cy.expect(searchButton.has({ disabled: isDisabled })),
+  verifyResetAllButtonDisabled: (isDisabled = true) =>
+    cy.expect(resetAllBtn.has({ disabled: isDisabled })),
+  verifyPreviouseButtonDisabled: (isDisabled = true) =>
+    cy.expect(previousButton.has({ disabled: isDisabled })),
+  verifyNextButtonDisabled: (isDisabled = true) =>
+    cy.expect(nextButton.has({ disabled: isDisabled })),
 
   verifyBrowseInventorySearchResults({ records = [] } = {}) {
     cy.expect(inventorySearchResultsPane.exists());
@@ -1271,16 +1282,19 @@ export default {
     const multiSelect = paneFilterSection.find(Accordion(accordionName)).find(MultiSelect());
     const escapedValue = optionName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
     cy.do(multiSelect.open());
-    cy.then(() => multiSelect
-      .find(MultiSelectOption(matching(new RegExp(`^${escapedValue}\\(\\d+\\)$`))))
-      .totalRecords()).then((actualCount) => {
+    cy.then(() =>
+      multiSelect
+        .find(MultiSelectOption(matching(new RegExp(`^${escapedValue}\\(\\d+\\)$`))))
+        .totalRecords(),
+    ).then((actualCount) => {
       expect(actualCount).to.be.at.least(minCount);
     });
   },
 
   verifyCheckboxInAccordion(accordionName, checkboxValue, isChecked = null) {
     cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).exists());
-    if (isChecked !== null) cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).has({ checked: isChecked }));
+    if (isChecked !== null)
+      cy.expect(Accordion(accordionName).find(Checkbox(checkboxValue)).has({ checked: isChecked }));
   },
 
   verifyTextFieldInAccordion(accordionName, textFieldValue) {
@@ -1574,7 +1588,8 @@ export default {
   },
 
   verifyErrorMessageInTextField(textFieldInteractor, isError = true, errorText) {
-    if (isError) cy.expect(textFieldInteractor.has({ error: errorText, errorBorder: true, errorIcon: true }));
+    if (isError)
+      cy.expect(textFieldInteractor.has({ error: errorText, errorBorder: true, errorIcon: true }));
     else {
       cy.expect(
         textFieldInteractor.has({ error: undefined, errorBorder: false, errorIcon: false }),

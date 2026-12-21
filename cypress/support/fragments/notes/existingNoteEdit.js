@@ -11,7 +11,8 @@ import {
 
 export default class ExistingNoteEdit {
   static #rootCss = 'section[id=noteForm]';
-  static #detailsCss = `${this.#rootCss} div[class*=contenteditable]>p`;
+  // Quill (Trillium) and TipTap (master) both render the text as <p> in a contenteditable element
+  static #detailsCss = `${this.#rootCss} [contenteditable=true]>p`;
 
   static #noteTypeSelect = Select('Note type');
   static #titleTextField = TextField('Note title*');

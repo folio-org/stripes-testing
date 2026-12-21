@@ -70,7 +70,7 @@ describe('Consortia', () => {
 
         after('Delete users data', () => {
           cy.resetTenant();
-          cy.getAdminToken();
+          cy.getAdminToken(false);
           cy.getConsortiaId().then((consortiaId) => {
             Users.deleteViaApi(userA.userId);
             Users.deleteViaApi(userB.userId);

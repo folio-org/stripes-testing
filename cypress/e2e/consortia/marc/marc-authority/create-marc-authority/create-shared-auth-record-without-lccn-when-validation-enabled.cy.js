@@ -57,7 +57,7 @@ describe('MARC', () => {
 
         after('Cleanup', () => {
           cy.resetTenant();
-          cy.getAdminToken();
+          cy.getAdminToken(false);
           ManageAuthorityFiles.unsetAuthorityFileAsActiveViaApi(localAuthFile.name);
           Users.deleteViaApi(user.userId);
           MarcAuthorities.deleteMarcAuthorityByTitleViaAPI('AT_C523561');

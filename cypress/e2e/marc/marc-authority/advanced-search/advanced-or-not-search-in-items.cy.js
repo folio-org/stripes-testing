@@ -140,7 +140,7 @@ describe('MARC', () => {
       });
 
       after('Delete test data', () => {
-        cy.getAdminToken().then(() => {
+        cy.getAdminToken(false).then(() => {
           InventoryInstances.deleteInstanceAndHoldingRecordAndAllItemsViaApi(
             testData.instances[0].itemBarcode,
           );
