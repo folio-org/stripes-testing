@@ -1,9 +1,10 @@
-import { Section, MultiColumnListCell, Button } from '../../../../interactors';
+import { Section, MultiColumnListCell, Button, Pane } from '../../../../interactors';
 import NewLicense from './newLicense';
 import SearchAndFilterLicenses from './searchAndFilterLicenses';
 
 const licensesFilterSection = Section({ id: 'pane-license-filters' });
 const licensesSection = Section({ id: 'pane-license-list' });
+const licenseViewPane = Pane({ id: 'pane-view-license' });
 const newButton = Button('New');
 const actionsButton = Button('Actions');
 
@@ -27,5 +28,18 @@ export default {
 
   selectRecord(licenseName) {
     cy.do(MultiColumnListCell({ content: licenseName }).click());
+  },
+
+  waitLicenseViewLoading() {
+    cy.expect(licenseViewPane.exists());
+  },
+
+  deleteViaApi(licenseId) {
+    return cy.okapiRequest({
+      method: 'DELETE',
+      path: `licenses/licenses/${licenseId}`,
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode: false,
+    });
   },
 };

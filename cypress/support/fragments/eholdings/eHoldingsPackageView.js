@@ -86,6 +86,7 @@ const visibilityFtfCheckbox = Checkbox('In Full Text Finder');
 const visibilityMarcCheckbox = Checkbox('In MARC export');
 
 const closeIconButton = Button({ icon: 'times' });
+const closeViewButton = Button({ dataTestID: 'close-details-view-button' });
 const filterTitlesSearchButton = Button({ icon: 'search' });
 const newButton = Button('New');
 const editButton = Button('Edit');
@@ -211,6 +212,10 @@ export default {
   close() {
     cy.do(closeIconButton.click());
     EHoldingsPackages.waitLoading();
+  },
+
+  closeHoldingsPackageView() {
+    cy.do(closeViewButton.click());
   },
 
   closePackageView(packageName) {
