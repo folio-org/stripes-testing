@@ -57,9 +57,8 @@ describe('Inventory', () => {
     const verifyContributorsOrder = (instances) => {
       cy.get('#list-inventory [data-row-index]').should(($rows) => {
         const cells = [...$rows].map(
-          (row) =>
-            row.querySelector(`[class*="mclCell-"]:nth-child(${contributorsColumnIndex + 1})`)
-              ?.textContent || '',
+          (row) => row.querySelector(`[class*="mclCell-"]:nth-child(${contributorsColumnIndex + 1})`)
+            ?.textContent || '',
         );
         const misplaced = instances
           .map(({ contributor }, index) => (cells[index]?.includes(contributor) ? null : index))

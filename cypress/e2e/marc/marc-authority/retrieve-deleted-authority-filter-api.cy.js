@@ -174,8 +174,7 @@ describe('MARC', () => {
           ).then((body) => {
             const records = body.split('\n');
             createdRecordIDs.forEach((id, idx) => {
-              if (idx === index)
-                expect(records.filter((record) => record === id).length).to.equal(1);
+              if (idx === index) expect(records.filter((record) => record === id).length).to.equal(1);
               else expect(records.filter((record) => record === id).length).to.equal(0);
             });
           });
@@ -188,8 +187,7 @@ describe('MARC', () => {
           'cql.allRecords=1 NOT authoritySourceFile.name="" sortBy createdDate/sort.descending',
         ).then((body) => {
           createdRecordIDs.forEach((id, index) => {
-            if (index === createdRecordIDs.length - 2)
-              expect(body.authorities.filter((record) => record.id === id).length).to.equal(1);
+            if (index === createdRecordIDs.length - 2) expect(body.authorities.filter((record) => record.id === id).length).to.equal(1);
             else expect(body.authorities.filter((record) => record.id === id).length).to.equal(0);
           });
         });
@@ -202,8 +200,7 @@ describe('MARC', () => {
         ).then((body) => {
           const records = body.split('\n');
           createdRecordIDs.forEach((id, index) => {
-            if (index === createdRecordIDs.length - 1)
-              expect(records.filter((record) => record === id).length).to.equal(1);
+            if (index === createdRecordIDs.length - 1) expect(records.filter((record) => record === id).length).to.equal(1);
             else expect(records.filter((record) => record === id).length).to.equal(0);
           });
         });
@@ -216,8 +213,7 @@ describe('MARC', () => {
         ).then((body) => {
           const records = body.split('\n');
           createdRecordIDs.forEach((id, index) => {
-            if (index === 0 || index === 1 || index === 3)
-              expect(records.filter((record) => record === id).length).to.equal(1);
+            if (index === 0 || index === 1 || index === 3) expect(records.filter((record) => record === id).length).to.equal(1);
             else expect(records.filter((record) => record === id).length).to.equal(0);
           });
         });

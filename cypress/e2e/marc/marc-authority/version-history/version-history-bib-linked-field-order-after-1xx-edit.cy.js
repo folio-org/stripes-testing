@@ -138,8 +138,7 @@ describe('MARC', () => {
           // the authority change reaches linked bibs asynchronously: wait for it before opening
           cy.recurse(
             () => cy.getMarcRecordDataViaAPI(bibId),
-            (marcData) =>
-              marcData.fields.find((field) => field.tag === '240')?.content.includes('$m test'),
+            (marcData) => marcData.fields.find((field) => field.tag === '240')?.content.includes('$m test'),
             { limit: 30, timeout: 60_000, delay: 2_000 },
           );
           InventoryInstance.editMarcBibliographicRecord();

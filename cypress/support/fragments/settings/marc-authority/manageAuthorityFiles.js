@@ -66,12 +66,9 @@ const deleteModalMessage2 =
   'Are you sure you want to delete this authority file? After deletion, new records will no longer be able to be assigned to this authority file';
 const deleteModal = Modal('Delete authority file');
 const cancelDeletionButton = Button('No, do not delete');
-const deleteAssignedSourceFileErrorText = (sourceFileName) =>
-  `${sourceFileName} cannot be deleted. Existing authority records are already assigned to this authority file.`;
-const updateAssignedSourceFileErrorText = (sourceFileName) =>
-  `Changes to ${sourceFileName} cannot be saved. Existing authority records are already assigned to this authority file.`;
-const optimisticLockingErrorText = (sourceFileName) =>
-  `Changes to ${sourceFileName} cannot be saved because it is not the most recent version.`;
+const deleteAssignedSourceFileErrorText = (sourceFileName) => `${sourceFileName} cannot be deleted. Existing authority records are already assigned to this authority file.`;
+const updateAssignedSourceFileErrorText = (sourceFileName) => `Changes to ${sourceFileName} cannot be saved. Existing authority records are already assigned to this authority file.`;
+const optimisticLockingErrorText = (sourceFileName) => `Changes to ${sourceFileName} cannot be saved because it is not the most recent version.`;
 
 const waitLoading = () => {
   cy.expect(newButton.has({ disabled: false }));
@@ -605,9 +602,7 @@ export default {
   getFreeAuthoritySourceFileCodeViaApi(length = 2) {
     return cy.getAuthoritySourceFilesViaAPI({ limit: 1000 }).then(({ body }) => {
       const usedCodes = new Set(
-        body.authoritySourceFiles.flatMap(({ codes = [] }) =>
-          codes.map((code) => code.toLowerCase()),
-        ),
+        body.authoritySourceFiles.flatMap(({ codes = [] }) => codes.map((code) => code.toLowerCase())),
       );
       for (let attempt = 0; attempt < 1000; attempt++) {
         const code = getRandomLetters(length);

@@ -147,20 +147,16 @@ describe('Data Import', () => {
               addedRelations: [],
               deletedRelations: [],
             })
-              .then(({ body }) =>
-                NewActionProfile.createActionProfileViaApi(actionProfile, body.id),
-              )
+              .then(({ body }) => NewActionProfile.createActionProfileViaApi(actionProfile, body.id))
               .then((apResponse) => {
                 const apId = apResponse.body.id;
                 return NewMatchProfile.createMatchProfileWithIncomingAndExistingRecordsViaApi(
                   matchProfile,
-                ).then((mpResponse) =>
-                  NewJobProfile.createJobProfileWithLinkedMatchAndActionProfilesViaApi(
-                    jobProfile.profileName,
-                    mpResponse.body.id,
-                    apId,
-                  ),
-                );
+                ).then((mpResponse) => NewJobProfile.createJobProfileWithLinkedMatchAndActionProfilesViaApi(
+                  jobProfile.profileName,
+                  mpResponse.body.id,
+                  apId,
+                ));
               });
           })
           .then(() => {

@@ -65,7 +65,7 @@ describe(
         },
       );
 
-      it.only(
+      it(
         'C700 Title: Add or Edit custom coverage (promin)',
         { tags: ['smoke', 'promin', 'shiftLeft', 'C700'], retries: 1 },
         () => {
