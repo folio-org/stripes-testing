@@ -63,7 +63,7 @@ describe('Eureka', () => {
       });
 
       afterEach(() => {
-        cy.getAdminToken();
+        cy.getAdminToken(false);
         Users.deleteViaApi(testData.userA.userId);
         Users.deleteViaApi(testData.userB.userId);
         cy.deleteAuthorizationPolicyApi(testData.policyId);

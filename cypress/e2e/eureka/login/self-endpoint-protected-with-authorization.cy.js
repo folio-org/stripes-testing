@@ -10,6 +10,7 @@ describe('Eureka', () => {
     const capabSetsToAssign = [CapabilitySets.uiCheckout];
 
     let user;
+    let otherUser;
 
     before('Create user with a capability set assigned directly', () => {
       cy.getAdminToken();
@@ -17,11 +18,16 @@ describe('Eureka', () => {
         user = userProperties;
         cy.assignCapabilitiesToExistingUser(user.userId, [], capabSetsToAssign);
       });
+      // Another existing user: its id is sent in the header with the token of the first one
+      cy.createTempUser([]).then((userProperties) => {
+        otherUser = userProperties;
+      });
     });
 
-    after('Delete user', () => {
-      cy.getAdminToken();
+    after('Delete users', () => {
+      cy.getAdminToken(false);
       Users.deleteViaApi(user.userId);
+      Users.deleteViaApi(otherUser.userId);
     });
 
     it(
@@ -48,7 +54,9 @@ describe('Eureka', () => {
         // Step 3: log in via API and pull the JWT out of the Set-Cookie header - Eureka's
         // authn/login response body never includes the raw token, only expiry metadata
         cy.getToken(user.username, user.password).then((loginResponse) => {
-          const accessTokenCookie = loginResponse.headers['set-cookie'].find((entry) => entry.includes('folioAccessToken'));
+          const accessTokenCookie = loginResponse.headers['set-cookie'].find((entry) =>
+            entry.includes('folioAccessToken'),
+          );
           const token = accessTokenCookie.match(/folioAccessToken=([^;]+)/)[1];
 
           // removing token from cookies so that it could be sent specifically via header
@@ -63,15 +71,24 @@ describe('Eureka', () => {
             expect(response.body.permissions).to.not.equal(undefined);
           });
 
-          // Step 5: valid token, non-existent user id - 404 naming that id
+          // Step 5: valid token, non-existent user id - 200 with the info of the token's user
+          // (MODUSERSKC-183: "_self" resolves the user from the token only and ignores the
+          // "x-okapi-user-id" header; the case was updated accordingly)
           cy.getUsersKeycloakSelf({
             'x-okapi-user-id': nonExistentUserId,
             'x-okapi-token': token,
           }).then((response) => {
-            expect(response.status).to.eq(404);
-            expect(response.body.errors[0].message).to.include(
-              `User was Not Found with: id = ${nonExistentUserId}`,
-            );
+            expect(response.status).to.eq(200);
+            expect(response.body.user.username).to.eq(user.username);
+          });
+
+          // Step 5 (cont.): the id of another existing user in the header - still the token's user
+          cy.getUsersKeycloakSelf({
+            'x-okapi-user-id': otherUser.userId,
+            'x-okapi-token': token,
+          }).then((response) => {
+            expect(response.status).to.eq(200);
+            expect(response.body.user.username).to.eq(user.username);
           });
         });
       },
