@@ -4,6 +4,7 @@ import { Accordion, including, MultiColumnList } from '../../../../interactors';
 import {
   BROWSE_CLASSIFICATION_OPTIONS,
   BROWSE_CALL_NUMBER_OPTIONS,
+  APPLICATION_NAMES,
 } from '../../../support/constants';
 import BrowseClassifications from '../../../support/fragments/inventory/search/browseClassifications';
 import BrowseCallNumber from '../../../support/fragments/inventory/search/browseCallNumber';
@@ -12,6 +13,8 @@ import BrowseSubjects from '../../../support/fragments/inventory/search/browseSu
 import Modals from '../../../support/fragments/modals';
 import InventoryInstances from '../../../support/fragments/inventory/inventoryInstances';
 import InstanceRecordView from '../../../support/fragments/inventory/instanceRecordView';
+import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
+import { loginAsAdminWithEnglishLocale } from '../../../support/fse/loginHelpers';
 
 describe('fse-inventory - UI (no data manipulation)', () => {
   beforeEach(() => {
@@ -67,11 +70,18 @@ describe('fse-inventory - UI (no data manipulation)', () => {
       BrowseSubjects.checkSearchResultsTable();
     },
   );
+});
+
+describe('fse-inventory instance record view - UI (no data manipulation)', () => {
+  beforeEach(() => {
+    loginAsAdminWithEnglishLocale();
+  });
 
   it(
     `FDOPS-7737 - Verify an instance record view renders title, Holdings and Administrative data for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
     { tags: ['sanity', 'fse', 'ui', 'inventory', 'FDOPS-7737'] },
     () => {
+      TopMenuNavigation.openApp(APPLICATION_NAMES.INVENTORY);
       InventorySearchAndFilter.byKeywords();
       InventoryInstances.selectInstance();
       InstanceRecordView.waitLoading();
