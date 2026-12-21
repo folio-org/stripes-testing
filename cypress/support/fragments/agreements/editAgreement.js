@@ -29,6 +29,19 @@ export default {
     cy.do(organizationSection.find(trashButton).click());
   },
 
+  // The name is validated on the server, and the form is not saved while that check is pending
+  fillName(name) {
+    cy.intercept('POST', '**/erm/validate/subscriptionAgreement/name').as('validateAgreementName');
+    cy.do(TextField({ id: 'edit-agreement-name' }).fillIn(name));
+    cy.expect(TextField({ id: 'edit-agreement-name' }).has({ value: name }));
+    cy.wait('@validateAgreementName');
+  },
+
+  selectStatus(status) {
+    cy.do(Select({ id: 'edit-agreement-status' }).choose(status));
+    cy.expect(Select({ id: 'edit-agreement-status' }).has({ checkedOptionText: status }));
+  },
+
   saveAndClose() {
     cy.do(saveButton.click());
   },
