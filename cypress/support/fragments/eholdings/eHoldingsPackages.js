@@ -521,6 +521,15 @@ export default {
     });
   },
 
+  deletePackageByIdViaAPI(packageId, { failOnStatusCode = false } = {}) {
+    return cy.okapiRequest({
+      method: 'DELETE',
+      path: `eholdings/packages/${packageId}`,
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode,
+    });
+  },
+
   deleteAllPackagesByNameViaAPI(packageName) {
     this.getPackageViaApi(packageName).then(({ body }) => {
       const foundPackages = body?.data || [];
@@ -712,7 +721,8 @@ export default {
     );
   },
 
-  createPackageViaAPI(packageBody = defaultPackage) {
+  // Set waitForSearchIndex to false where the KB indexes new custom packages too slowly to search them
+  createPackageViaAPI(packageBody = defaultPackage, { waitForSearchIndex = true } = {}) {
     packageBody.data.type = 'packages';
     return cy
       .okapiRequest({
@@ -723,6 +733,10 @@ export default {
         isDefaultSearchParamsRequired: false,
       })
       .then((response) => {
+        if (!waitForSearchIndex) {
+          return response.body;
+        }
+
         return recurse(
           () => this.getPackageViaApi(packageBody.data.attributes.name),
           (getPackageResponse) => getPackageResponse.body.data.length > 0,

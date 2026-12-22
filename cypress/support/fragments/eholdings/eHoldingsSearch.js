@@ -27,6 +27,10 @@ export default {
   waitLoading() {
     cy.expect(searchPane.exists());
   },
+  verifySearchPageIsOpened() {
+    cy.location('pathname').should('eq', '/eholdings');
+    this.waitLoading();
+  },
   checkSearchPaneContent({ filters = [] } = {}) {
     filters.forEach(({ label, visible }) => {
       if (visible) {
