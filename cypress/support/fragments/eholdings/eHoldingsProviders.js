@@ -21,6 +21,9 @@ import {
   SelectionList,
   SelectionOption,
   RadioButton,
+  Badge,
+  KeyValue,
+  matching,
 } from '../../../../interactors';
 import eHoldingsProviderView from './eHoldingsProviderView';
 import { FILTER_STATUSES } from './eholdingsConstants';
@@ -362,5 +365,118 @@ export default {
     unchecked.forEach((column) => {
       cy.expect(DropdownMenu().find(Checkbox(column)).has({ checked: false }));
     });
+  },
+
+  // filters: { selected: true|false, contentType: 'E-Book' } - the same values the accordion filters send
+  getProviderPackagesTotalViaApi(providerId, { selected, contentType } = {}) {
+    const searchParams = { count: 1 };
+    if (selected !== undefined) searchParams['filter[selected]'] = String(selected);
+    if (contentType) {
+      searchParams['filter[type]'] = contentType.toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    return cy
+      .okapiRequest({
+        path: `eholdings/providers/${providerId}/packages`,
+        searchParams,
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ body }) => body.meta.totalResults);
+  },
+
+  // "Records found" of the Packages accordion; the API returns 10001 when there are over 10,000 packages
+  verifyPackagesRecordsFound(totalResults) {
+    const recordsFound = packagesSection.find(KeyValue('Records found'));
+
+    if (totalResults === 10001) {
+      cy.expect(recordsFound.has({ value: matching(/^Over\s10,000$/) }));
+    } else {
+      cy.expect(recordsFound.has({ value: totalResults.toLocaleString('en-US') }));
+    }
+    cy.expect(packagesSection.find(Spinner()).absent());
+  },
+
+  // The Actions dropdown must be open
+  selectSelectionStatusInPackages(option) {
+    cy.do(DropdownMenu().find(Selection()).choose(option));
+    cy.expect(DropdownMenu().find(Selection()).has({ singleValue: option }));
+  },
+
+  // The Actions dropdown must be open
+  selectContentTypeInPackages(contentType) {
+    // choose() only dispatches change events; focus the select first, as a user click would
+    cy.do(DropdownMenu().find(Select()).focus());
+    cy.do(DropdownMenu().find(Select()).choose(contentType));
+    this.verifyContentTypeFilterSelected(contentType);
+  },
+
+  // The Actions dropdown must be open. filterLabel: "Selection status", "Content type", ...
+  // The clear icon has no usable accessible name, so it is found next to the filter label
+  clearPackagesFilter(filterLabel) {
+    cy.contains(
+      '[data-testid="packages-search-filters"] label[id^="filter-packages-"]',
+      filterLabel,
+    )
+      .parent()
+      .find('button')
+      .click();
+  },
+
+  // The Actions dropdown must be open. Focus stays on the control of the filter with this label
+  verifyPackagesFilterFocused(filterLabel) {
+    cy.contains(
+      '[data-testid="packages-search-filters"] label[id^="filter-packages-"]',
+      filterLabel,
+    )
+      .invoke('attr', 'id')
+      .then((labelId) => {
+        cy.focused().closest(`[aria-labelledby="${labelId}"]`).should('exist');
+      });
+  },
+
+  // Applied-filter badge next to the "Actions" button of the Packages accordion; pass null when absent
+  verifyPackagesFilterBadge(count) {
+    if (count === null) cy.expect(packagesSection.find(Badge()).absent());
+    else cy.expect(packagesSection.find(Badge()).has({ value: String(count) }));
+  },
+
+  closeActionsMenuInPackagesSection() {
+    cy.do(packagesActionsButton.click());
+    cy.expect(DropdownMenu().absent());
+  },
+
+  // Every package shown in the list has this status: "Selected" or "Not selected"
+  verifyAllPackagesHaveStatus(status) {
+    const otherStatus = status === 'Selected' ? including('Not selected') : matching(/^Selected/);
+
+    cy.expect([
+      packagesList.find(MultiColumnListRow({ index: 0 })).exists(),
+      packagesList.find(MultiColumnListCell({ column: 'Status', content: otherStatus })).absent(),
+    ]);
+  },
+
+  // Every package shown in the list has this content type
+  verifyAllPackagesHaveContentType(contentType) {
+    const escaped = contentType.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    cy.expect([
+      packagesList.find(MultiColumnListRow({ index: 0 })).exists(),
+      packagesList
+        .find(
+          MultiColumnListCell({
+            column: 'Content type',
+            content: matching(new RegExp(`^(?!${escaped}$)`)),
+          }),
+        )
+        .absent(),
+    ]);
+  },
+
+  verifyPackageShownInList(packageName, isShown = true) {
+    const targetRow = packagesList.find(
+      MultiColumnListRow({ content: including(packageName), isContainer: false }),
+    );
+
+    cy.expect(isShown ? targetRow.exists() : targetRow.absent());
   },
 };

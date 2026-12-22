@@ -32,3 +32,14 @@ Exported functions:
 - `verifySelectionStatusFilter(groupedOptions, selectedOption)` — Actions dropdown open: Selection status dropdown value, "Filter options list" box and grouped options
 - `verifyContentTypeFilterSelected(option)` — Actions dropdown open: Content type select value
 - `verifyShowColumnsOptions({ checked, unchecked })` — Actions dropdown open: "Show columns" checkbox states
+- `getProviderPackagesTotalViaApi(providerId, { selected, contentType })` — `meta.totalResults` of the provider packages list for the given Selection status / Content type filters
+- `verifyPackagesRecordsFound(totalResults)` — "Records found" of the Packages accordion (10001 → "Over 10,000")
+- `selectSelectionStatusInPackages(option)` — Actions dropdown open: choose a Selection status option
+- `selectContentTypeInPackages(contentType)` — Actions dropdown open: choose a Content type option
+- `clearPackagesFilter(filterLabel)` — Actions dropdown open: click the clear ("x") icon next to the filter label
+- `verifyPackagesFilterFocused(filterLabel)` — Actions dropdown open: focus is on the control of that filter
+- `verifyPackagesFilterBadge(count)` — applied-filter badge next to "Actions" (`null` = absent)
+- `closeActionsMenuInPackagesSection()`
+- `verifyAllPackagesHaveStatus(status)` — no row with the other Selection status in the Status column
+- `verifyAllPackagesHaveContentType(contentType)` — no row with another value in the Content type column
+- `verifyPackageShownInList(packageName, isShown)`
