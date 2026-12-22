@@ -3,6 +3,7 @@ import { adminUsernames } from '../dictionary/affiliations';
 import Tenant from '../tenant';
 
 Cypress.Commands.add('getToken', (username, password, getServicePoint = false) => {
+  cy.allure().logCommandSteps(false);
   let pathToSet = 'bl-users/login-with-expiry';
   if (!Cypress.env('rtrAuth')) {
     pathToSet = 'bl-users/login';
@@ -35,6 +36,7 @@ Cypress.Commands.add('getToken', (username, password, getServicePoint = false) =
       }
     });
   }
+  cy.allure().logCommandSteps(true);
 });
 
 Cypress.Commands.add('setUserPassword', (userCredentials, ignoreErrors = false) => {

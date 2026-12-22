@@ -8,22 +8,18 @@ import EditAgreement from '../../../support/fragments/agreements/editAgreement';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
 import AgreementViewDetails from '../../../support/fragments/agreements/agreementViewDetails';
 import OrganizationDetails from '../../../support/fragments/organizations/organizationDetails';
+import { loginAsAdminWithEnglishLocale } from '../../../support/fse/loginHelpers';
 
 describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
-    // hide sensitive data from the report
-    cy.allure().logCommandSteps(false);
-    cy.loginAsAdmin({
-      path: TopMenu.organizationsPath,
-      waiter: Organizations.waitLoading,
-    });
-    cy.allure().logCommandSteps();
+    loginAsAdminWithEnglishLocale();
   });
 
   it(
     `TC195376 - verify that organizations page is displayed for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
     { tags: ['sanity', 'fse', 'ui', 'organizations', 'TC195376'] },
     () => {
+      TopMenuNavigation.openApp(APPLICATION_NAMES.ORGANIZATIONS);
       Organizations.waitLoading();
       cy.intercept('GET', '**/organizations/organizations**').as('orgSearch');
       Organizations.searchByParameters('Name', 'a');
