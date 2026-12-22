@@ -260,11 +260,13 @@ const loginViaKeycloakOnLocalhost = (username, password) => {
 };
 
 Cypress.Commands.add('inputCredentialsAndLogin', (username, password) => {
+  cy.allure().logCommandSteps(false);
   if (Cypress.env('eureka')) {
     const isLocalhostBaseUrl = new URL(Cypress.config('baseUrl')).hostname === 'localhost';
 
     if (isLocalhostBaseUrl) {
       loginViaKeycloakOnLocalhost(username, password);
+      cy.allure().logCommandSteps(true);
       return;
     }
 
@@ -280,6 +282,7 @@ Cypress.Commands.add('inputCredentialsAndLogin', (username, password) => {
       Button('Log in').click(),
     ]);
   }
+  cy.allure().logCommandSteps(true);
 });
 
 Cypress.Commands.add('verifyUserNameInProfile', (lastName, firstName) => {
