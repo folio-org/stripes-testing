@@ -15,6 +15,8 @@ import {
   Section,
   Select,
   HTML,
+  PaneHeader,
+  matching,
   or,
 } from '../../../../interactors';
 import eHoldingsPackages from './eHoldingsPackages';
@@ -167,6 +169,22 @@ export default {
   },
   verifySearchField(option) {
     cy.expect(searchFieldSelect.has({ checkedOptionText: option }));
+  },
+  selectSearchMode(mode) {
+    cy.do(searchModeSelect.choose(mode));
+    cy.expect(searchModeSelect.has({ checkedOptionText: mode }));
+  },
+  // waits for the search request, so absence checks run against the new results, not the old ones
+  searchByQueryAndWait(query) {
+    cy.intercept({ method: 'GET', pathname: '/eholdings/packages' }).as('searchPackages');
+    this.searchByQuery(query);
+    cy.wait('@searchPackages').its('response.statusCode').should('eq', 200);
+  },
+  // number from the results header ("N search results")
+  getResultsCount() {
+    return cy
+      .then(() => PaneHeader({ subtitle: matching(/\d+ search results?/) }).subtitle())
+      .then((text) => Number(text.match(/([\d,]+) search result/)[1].replace(/,/g, '')));
   },
   verifySearchMode(mode) {
     cy.expect(searchModeSelect.has({ checkedOptionText: mode }));

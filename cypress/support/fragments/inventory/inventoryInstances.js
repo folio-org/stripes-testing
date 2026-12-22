@@ -796,6 +796,16 @@ export default {
         return body.holdingsTypes;
       });
   },
+  getInstanceStatuses(searchParams = { limit: 1 }) {
+    return cy
+      .okapiRequest({
+        path: 'instance-statuses',
+        searchParams,
+      })
+      .then(({ body }) => {
+        return body.instanceStatuses;
+      });
+  },
   getInstanceTypes(searchParams = { limit: 1 }) {
     return cy
       .okapiRequest({

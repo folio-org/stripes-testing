@@ -414,6 +414,22 @@ export default {
     );
   },
 
+  verifyPackagesExistInResults(packageNames) {
+    packageNames.forEach((packageName) => this.verifyPackageExistsInResults(packageName));
+  },
+
+  verifyPackageAbsentInResults(packageName) {
+    cy.expect(
+      resultSection
+        .find(ListItem({ className: including('list-item-'), h3Value: packageName }))
+        .absent(),
+    );
+  },
+
+  verifyPackagesAbsentInResults(packageNames) {
+    packageNames.forEach((packageName) => this.verifyPackageAbsentInResults(packageName));
+  },
+
   verifyHiddenIndicatorShown(packageName, isShown = true) {
     const icon = resultSection
       .find(ListItem({ className: including('list-item-'), h3Value: packageName }))
@@ -502,6 +518,15 @@ export default {
         isDefaultSearchParamsRequired: false,
         failOnStatusCode: throwOnFailure,
       });
+    });
+  },
+
+  deletePackageByIdViaAPI(packageId, { failOnStatusCode = false } = {}) {
+    return cy.okapiRequest({
+      method: 'DELETE',
+      path: `eholdings/packages/${packageId}`,
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode,
     });
   },
 
@@ -696,7 +721,8 @@ export default {
     );
   },
 
-  createPackageViaAPI(packageBody = defaultPackage) {
+  // Set waitForSearchIndex to false where the KB indexes new custom packages too slowly to search them
+  createPackageViaAPI(packageBody = defaultPackage, { waitForSearchIndex = true } = {}) {
     packageBody.data.type = 'packages';
     return cy
       .okapiRequest({
@@ -707,6 +733,10 @@ export default {
         isDefaultSearchParamsRequired: false,
       })
       .then((response) => {
+        if (!waitForSearchIndex) {
+          return response.body;
+        }
+
         return recurse(
           () => this.getPackageViaApi(packageBody.data.attributes.name),
           (getPackageResponse) => getPackageResponse.body.data.length > 0,

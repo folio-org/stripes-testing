@@ -140,6 +140,11 @@ export default {
   closeHoldingsTitleView() {
     cy.do(closeViewButton.click());
   },
+  // Opens the title directly because the KB indexes new custom records too slowly to search them
+  openViaUrl(titleId, titleName) {
+    cy.visit(`/eholdings/titles/${titleId}`);
+    this.waitLoading(titleName);
+  },
   verifyPublisherIncludesValue(publisher) {
     cy.expect(publisherKeyValue.has({ value: including(publisher) }));
   },
