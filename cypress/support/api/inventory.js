@@ -318,6 +318,26 @@ Cypress.Commands.add('updateInstance', (requestData) => {
   });
 });
 
+// Removes parent/child instance relationships. Retries GET + PUT: right after a linked MARC bib
+// changes, the instance is re-mapped asynchronously and a PUT of the older copy gets 422
+// ("fields are blocked")
+Cypress.Commands.add(
+  'removeInstanceRelationshipsViaApi',
+  (instanceId, { timeout = 30_000 } = {}) => {
+    return cy.recurse(
+      () => cy.getInstanceById(instanceId).then((instanceData) => cy.okapiRequest({
+        method: 'PUT',
+        path: `inventory/instances/${instanceId}`,
+        body: { ...instanceData, parentInstances: [], childInstances: [] },
+        isDefaultSearchParamsRequired: false,
+        failOnStatusCode: false,
+      })),
+      (response) => response.status === 204,
+      { timeout, delay: 2_000, log: false },
+    );
+  },
+);
+
 // Depricated, use createFolioInstanceViaApi instead
 // TODO: move preparing of IDs from createFolioInstanceViaApi into createHolding
 Cypress.Commands.add('createHolding', ({ holding, items = [] }) => {

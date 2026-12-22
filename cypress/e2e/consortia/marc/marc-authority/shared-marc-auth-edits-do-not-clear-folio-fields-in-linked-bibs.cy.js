@@ -303,14 +303,7 @@ describe('MARC', () => {
             (response) => response.body.links.length === 0,
             { limit: 10, timeout: 12000, delay: 1000 },
           );
-          cy.wait(2000);
-          cy.getInstanceById(sharedInstanceId).then((instanceData) => {
-            cy.updateInstance({
-              ...instanceData,
-              parentInstances: [],
-              childInstances: [],
-            });
-          });
+          cy.removeInstanceRelationshipsViaApi(sharedInstanceId);
           InventoryInstance.deleteInstanceViaApi(sharedInstanceId);
           InventoryInstance.deleteInstanceViaApi(sharedParentInstanceId);
           InventoryInstance.deleteInstanceViaApi(sharedChildInstanceId);
@@ -322,14 +315,7 @@ describe('MARC', () => {
             (response) => response.body.links.length === 0,
             { limit: 10, timeout: 12000, delay: 1000 },
           );
-          cy.wait(2000);
-          cy.getInstanceById(localInstanceId).then((instanceData) => {
-            cy.updateInstance({
-              ...instanceData,
-              parentInstances: [],
-              childInstances: [],
-            });
-          });
+          cy.removeInstanceRelationshipsViaApi(localInstanceId);
           InventoryInstance.deleteInstanceViaApi(localInstanceId);
           InventoryInstance.deleteInstanceViaApi(localParentInstanceId);
           InventoryInstance.deleteInstanceViaApi(localChildInstanceId);

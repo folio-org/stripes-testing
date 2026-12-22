@@ -7,7 +7,7 @@ describe('Eureka', () => {
     const userBodies = [];
     const userIds = [];
     const testData = {
-      oldPassword: 'password',
+      oldPassword: 'MyOldPassword123!',
       newPassword: 'MyComplicatedPassword123!',
       invalidUsername: 'nonexistentusername123',
       notFoundErrorMessage: 'Failed to find user by name: username = ',

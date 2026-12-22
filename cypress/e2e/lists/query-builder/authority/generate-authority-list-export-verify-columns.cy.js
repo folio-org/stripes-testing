@@ -248,7 +248,7 @@ describe('Lists', () => {
       after('Delete test data', () => {
         cy.getAdminToken();
         Lists.deleteListByNameViaApi(testData.listName, true);
-        createdAuthorityIds.forEach((id) => MarcAuthority.deleteViaAPI(id));
+        createdAuthorityIds.forEach((id) => MarcAuthority.deleteViaAPI(id, true));
         Users.deleteViaApi(userData.userId);
         FileManager.deleteFileFromDownloadsByMask(`*${testData.listName}*`);
       });

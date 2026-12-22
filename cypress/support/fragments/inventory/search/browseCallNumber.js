@@ -205,13 +205,15 @@ export default {
     cy.expect(previousButton.has({ disabled: !isActive }));
   },
 
-  getCallNumbersViaApi(typeCode, callNumberValue) {
+  // additionalQuery: optional CQL appended with "and", e.g. 'instances.shared==true'
+  getCallNumbersViaApi(typeCode, callNumberValue, additionalQuery) {
+    const query = `(fullCallNumber>="${callNumberValue}")`;
     return cy
       .okapiRequest({
         method: 'GET',
         path: `browse/call-numbers/${typeCode}/instances`,
         searchParams: {
-          query: `(fullCallNumber>="${callNumberValue}")`,
+          query: additionalQuery ? `${query} and ${additionalQuery}` : query,
         },
         isDefaultSearchParamsRequired: false,
       })
@@ -224,14 +226,16 @@ export default {
     typeCode = 'all',
     numberOfTitles,
     quantity,
+    additionalQuery,
   ) {
     return cy.recurse(
       () => {
-        return this.getCallNumbersViaApi(typeCode, callNumber);
+        return this.getCallNumbersViaApi(typeCode, callNumber, additionalQuery);
       },
       (response) => {
         const foundCallNumbers = response.filter((item) => {
-          return item.fullCallNumber === callNumber;
+          // with a filter, a call number whose titles are all filtered out has no titles
+          return item.fullCallNumber === callNumber && (!additionalQuery || item.totalRecords > 0);
         });
         if (isPresent && numberOfTitles) {
           return foundCallNumbers[0].totalRecords === numberOfTitles && foundCallNumbers.length > 0;

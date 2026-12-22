@@ -87,6 +87,7 @@ describe('MARC', () => {
           QuickMarcEditor.checkTagExists(testData.tag100);
 
           // Step 5: Delete $t subfield and Save & Keep Editing
+          cy.wait(2000);
           QuickMarcEditor.updateExistingField(testData.tag100, '$a Twain, Mark, $d 1835-1910.');
           QuickMarcEditor.clickSaveAndKeepEditingButton();
           QuickMarcEditor.checkAfterSaveAndKeepEditing();
@@ -94,7 +95,7 @@ describe('MARC', () => {
           QuickMarcEditor.checkButtonsDisabled();
 
           // Step 6: Change tag from 100 to 110 and Save & Close
-          cy.wait(1000);
+          cy.wait(2000);
           QuickMarcEditor.updateExistingTagName(testData.tag100, testData.tag110);
           QuickMarcEditor.pressSaveAndClose();
           QuickMarcEditor.checkAfterSaveAndCloseAuthority();
@@ -151,7 +152,7 @@ describe('MARC', () => {
           ];
 
           tagSequence.forEach(({ from, to }) => {
-            cy.wait(1000);
+            cy.wait(2000);
             QuickMarcEditor.updateExistingTagName(from, to);
             QuickMarcEditor.checkTagAbsent(from);
             QuickMarcEditor.checkTagExists(to);
@@ -163,13 +164,14 @@ describe('MARC', () => {
           });
 
           // Step 16-17: Change 155 to 101
-          cy.wait(1000);
+          cy.wait(2000);
           QuickMarcEditor.updateExistingTagName(testData.tag101, testData.tag155);
           QuickMarcEditor.clickSaveAndKeepEditingButton();
           QuickMarcEditor.checkAfterSaveAndKeepEditing();
           QuickMarcEditor.checkButtonsDisabled();
 
           // Step 18: Add $t subfield back
+          cy.wait(2000);
           QuickMarcEditor.updateExistingField(
             testData.tag155,
             '$a Twain, Mark, $d 1835-1910. $t test',

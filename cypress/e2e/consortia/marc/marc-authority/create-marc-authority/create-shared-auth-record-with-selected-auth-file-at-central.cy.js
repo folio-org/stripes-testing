@@ -61,12 +61,16 @@ describe('MARC', () => {
               testData.sourceName,
             ).then((sourceId) => {
               testData.authSourceID = sourceId;
-              cy.wait(70_000); // waiting for the file to be processed by scheduled job
+              cy.waitForAuthoritySourceFileInMappingViaAPI(sourceId);
             });
 
             ManageAuthorityFiles.setAllDefaultFOLIOFilesToActiveViaAPI();
           })
           .then(() => {
+            // Force increased limit for UI to load all files
+            cy.intercept('GET', /authority-source-files\?.*limit=\d+/, (req) => {
+              req.url = req.url.replace(/limit=\d+/, 'limit=200');
+            });
             cy.resetTenant();
             cy.login(users.userProperties.username, users.userProperties.password, {
               path: TopMenu.marcAuthorities,

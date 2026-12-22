@@ -317,6 +317,30 @@ describe('MARC', () => {
 
         before('Create user, import data', () => {
           cy.getAdminToken();
+          // Delete leftover authorities with the headings to link (other specs' fixtures import them too):
+          // shared ones in Central, then local ones in Member (it also sees the shared ones)
+          const authorityHeadings = Object.values(testData.fields).map(
+            ({ authorityHeading }) => authorityHeading,
+          );
+          authorityHeadings.forEach((heading) => {
+            MarcAuthorities.deleteMarcAuthorityByTitleViaAPI(heading);
+          });
+          // keyword search does not find some old records with the 600 heading, so match it exactly too
+          MarcAuthorities.getMarcAuthoritiesViaApi({
+            limit: 100,
+            query: `headingRef=="${testData.fields.tag600.authorityHeading}" and authRefType=="Authorized"`,
+          }).then((records) => {
+            records.forEach(({ id }) => MarcAuthority.deleteViaAPI(id, true));
+          });
+          cy.setTenant(Affiliations.College);
+          authorityHeadings.forEach((heading) => {
+            MarcAuthorities.deleteMarcAuthorityByTitleViaAPI(
+              heading,
+              'Authorized',
+              'shared==false',
+            );
+          });
+          cy.resetTenant();
 
           // Set linking subfields on Central tenant
           authoritySubfieldsCentral.forEach(({ ruleId, ruleSubfields }) => {
@@ -394,7 +418,7 @@ describe('MARC', () => {
 
         it(
           'C770439 ECS | Link 6XX "MARC Bib" fields with "MARC Authority" records on Central tenant, verify linked fields remain in Member tenant (promin)',
-          { tags: ['extendedPathECS', 'promin', 'C770439'] },
+          { tags: ['extendedPathECS', 'promin', 'C770439', 'nonParallel'] },
           () => {
             // Step 1: Open MARC bib record from Inventory on Central tenant
             InventoryInstances.searchByTitle(createdRecordIDs[0]);

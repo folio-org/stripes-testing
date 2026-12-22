@@ -154,13 +154,16 @@ const downloadExportedMarcFileWithRecordHrid = (hrid, fileName) => {
   const limit = '100';
   const queryString = new URLSearchParams({ limit, query });
 
-  cy.wait(5000);
-  // get file id and job id
-  cy.okapiRequest({
-    method: 'GET',
-    path: `data-export/job-executions?${queryString}`,
-    isDefaultSearchParamsRequired: false,
-  })
+  // get file id and job id: wait until the job is in the finished list (a quick export can take 20 s)
+  cy.recurse(
+    () => cy.okapiRequest({
+      method: 'GET',
+      path: `data-export/job-executions?${queryString}`,
+      isDefaultSearchParamsRequired: false,
+    }),
+    ({ body }) => body.jobExecutions.some((exec) => exec.hrId === hrid),
+    { timeout: 60_000, delay: 2_000, log: false },
+  )
     .then((jobExecutionResponse) => {
       const jobExecutionId = jobExecutionResponse.body.jobExecutions.find(
         (exec) => exec.hrId === hrid,
