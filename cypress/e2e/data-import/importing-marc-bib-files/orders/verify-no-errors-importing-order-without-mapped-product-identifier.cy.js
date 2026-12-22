@@ -233,7 +233,7 @@ describe('Data Import', () => {
             RECORD_STATUSES.CREATED,
             FileDetails.columnNameInResultList.order,
           );
-          FileDetails.checkErrorQuantityInSummaryTable('0', 3);
+          FileDetails.checkErrorQuantityInSummaryTable('0', 4);
           FileDetails.openJsonScreen(title);
           JsonScreenView.verifyJsonScreenIsOpened();
           JsonScreenView.openOrderTab();

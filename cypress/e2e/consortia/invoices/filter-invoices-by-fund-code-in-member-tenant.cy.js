@@ -52,8 +52,8 @@ describe('Invoices', () => {
       cy.clearLocalStorage();
 
       // Preconditions 1-7: data is created in the member tenant
+      cy.getAdminToken();
       cy.setTenant(Affiliations.College);
-      cy.getCollegeAdminToken();
       AcquisitionUnits.createAcquisitionUnitViaApi(testData.acquisitionUnit);
       Organizations.createOrganizationViaApi(testData.organization);
       FiscalYears.getCurrentFiscalYearOrCreateViaApi().then((fiscalYear) => {
@@ -144,8 +144,10 @@ describe('Invoices', () => {
     });
 
     after('Delete test data', () => {
+      cy.resetTenant();
+      cy.getAdminToken();
       cy.setTenant(Affiliations.College);
-      cy.getCollegeAdminToken();
+
       [
         testData.invoice1,
         testData.invoice2,

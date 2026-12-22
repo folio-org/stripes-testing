@@ -13,6 +13,7 @@ import {
   Selection,
   SelectionList,
   SelectionOption,
+  Spinner,
   TextField,
   including,
 } from '../../../../interactors';
@@ -108,8 +109,7 @@ const assertSelectedDistributionType = (row, selectedType) => {
 
 const fillFieldWithFloatValue = (fieldInteractor, value) => {
   return fieldInteractor.find(TextFieldOriginal()).perform((el) => {
-    return cy.wrap(el).scrollIntoView().clear().type(value)
-      .blur();
+    return cy.wrap(el).scrollIntoView().clear().type(value).blur();
   });
 };
 
@@ -197,6 +197,7 @@ const multiYearPaymentTerms = {
       Selection(including(PAYMENT_TERMS_LABELS.STARTING_FISCAL_YEAR)),
     );
 
+    cy.expect(Spinner().absent());
     cy.do([selectionField.perform((el) => el.scrollIntoView()), selectionField.toggle()]);
   },
   assertFiscalYearOptionPresent(fyCode) {
@@ -445,9 +446,9 @@ const multiYearPaymentTerms = {
       fieldValue.focusValueField({ index: rowIndex }),
       isFloat(value)
         ? fillFieldWithFloatValue(
-          fieldValue.find(RepeatableFieldItem({ index: rowIndex })).find(TextField()),
-          value,
-        )
+            fieldValue.find(RepeatableFieldItem({ index: rowIndex })).find(TextField()),
+            value,
+          )
         : fieldValue.fillValue({ value, index: rowIndex }),
       fieldValue.blurValueField({ index: rowIndex }),
     ]);

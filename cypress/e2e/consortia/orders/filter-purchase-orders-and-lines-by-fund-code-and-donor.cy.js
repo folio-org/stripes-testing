@@ -156,7 +156,9 @@ describe('Orders', () => {
     });
 
     after('Delete C594361 data (what can be deleted)', () => {
-      cy.getCollegeAdminToken();
+      cy.resetTenant();
+      cy.getAdminToken();
+      cy.setTenant(Affiliations.College);
       flow.cleanup();
     });
 
@@ -419,13 +421,11 @@ function getPreconditionSteps() {
   };
 
   const setTenant = (tenant) => (flow) => {
-    const tokenCommandMapping = {
-      [Affiliations.Consortia]: 'getAdminToken',
-      [Affiliations.College]: 'getCollegeAdminToken',
-    };
-
+    // Admin logs in on the central tenant only; being affiliated with member tenants,
+    // the same session is then used there after switching the tenant
+    cy.resetTenant();
+    cy.getAdminToken();
     cy.setTenant(tenant);
-    cy[tokenCommandMapping[tenant]]();
     cy.getAdminUserDetails({ force: true }).then((userDetails) =>
       flow.set(R.ACTIVE_ADMIN, userDetails),
     );
