@@ -1,4 +1,8 @@
 import CapabilitySets from '../../../support/dictionary/capabilitySets';
+import {
+  PACKAGES_SEARCH_FIELDS,
+  PACKAGES_SEARCH_MODES,
+} from '../../../support/fragments/eholdings/eholdingsConstants';
 import EHoldingsPackages from '../../../support/fragments/eholdings/eHoldingsPackages';
 import EHoldingsPackagesSearch from '../../../support/fragments/eholdings/eHoldingsPackagesSearch';
 import EHoldingSearch from '../../../support/fragments/eholdings/eHoldingsSearch';
@@ -14,15 +18,6 @@ describe('eHoldings', () => {
       complete: 'Academic Search Complete',
       ultimate: 'Academic Search Ultimate',
       journals: 'Academic Journals',
-    };
-    const searchFieldName = 'Package name';
-    const searchModes = {
-      advanced: 'Advanced search',
-      exactPhrase: 'Exact phrase',
-      exactMatch: 'Exact match',
-      beginsWith: 'Begins with',
-      containsAll: 'Contains all',
-      containsAny: 'Contains any',
     };
     let user;
 
@@ -51,8 +46,8 @@ describe('eHoldings', () => {
 
         // Step 1: Click "Packages" toggle
         EHoldingSearch.switchToPackages();
-        EHoldingsPackagesSearch.verifySearchField(searchFieldName);
-        EHoldingsPackagesSearch.verifySearchMode(searchModes.advanced);
+        EHoldingsPackagesSearch.verifySearchField(PACKAGES_SEARCH_FIELDS.PACKAGE_NAME);
+        EHoldingsPackagesSearch.verifySearchMode(PACKAGES_SEARCH_MODES.ADVANCED_SEARCH);
 
         // Step 2: Enter "Academic AND Premier" in the search box and click "Search" button
         EHoldingsPackagesSearch.searchByQueryAndWait('Academic AND Premier');
@@ -84,7 +79,7 @@ describe('eHoldings', () => {
         ]);
 
         // Step 5: Select "Exact phrase" search mode, enter "Academic Search" and click "Search"
-        EHoldingsPackagesSearch.selectSearchMode(searchModes.exactPhrase);
+        EHoldingsPackagesSearch.selectSearchMode(PACKAGES_SEARCH_MODES.EXACT_PHRASE);
         EHoldingsPackagesSearch.searchByQueryAndWait('Academic Search');
         EHoldingsPackages.verifyPackagesExistInResults([
           packageNames.premier,
@@ -112,7 +107,7 @@ describe('eHoldings', () => {
         ]);
 
         // Step 8: Select "Exact match" search mode, enter "Academic Search Premier" and click "Search"
-        EHoldingsPackagesSearch.selectSearchMode(searchModes.exactMatch);
+        EHoldingsPackagesSearch.selectSearchMode(PACKAGES_SEARCH_MODES.EXACT_MATCH);
         EHoldingsPackagesSearch.searchByQueryAndWait(packageNames.premier);
         EHoldingsPackages.verifyPackagesExistInResults([packageNames.premier]);
         EHoldingsPackages.verifyPackagesAbsentInResults([
@@ -140,7 +135,7 @@ describe('eHoldings', () => {
         ]);
 
         // Step 11: Select "Begins with" search mode, enter "academ" and click "Search" button
-        EHoldingsPackagesSearch.selectSearchMode(searchModes.beginsWith);
+        EHoldingsPackagesSearch.selectSearchMode(PACKAGES_SEARCH_MODES.BEGINS_WITH);
         EHoldingsPackagesSearch.searchByQueryAndWait('academ');
         EHoldingsPackages.verifyPackagesExistInResults([
           packageNames.premier,
@@ -159,7 +154,7 @@ describe('eHoldings', () => {
         ]);
 
         // Step 13: Select "Contains all" search mode, enter "Search Academic" and click "Search"
-        EHoldingsPackagesSearch.selectSearchMode(searchModes.containsAll);
+        EHoldingsPackagesSearch.selectSearchMode(PACKAGES_SEARCH_MODES.CONTAINS_ALL);
         EHoldingsPackagesSearch.searchByQueryAndWait('Search Academic');
         EHoldingsPackages.verifyPackagesExistInResults([
           packageNames.premier,
@@ -181,7 +176,7 @@ describe('eHoldings', () => {
         });
 
         // Step 15: Select "Contains any" search mode, enter "Premier Ultimate" and click "Search"
-        EHoldingsPackagesSearch.selectSearchMode(searchModes.containsAny);
+        EHoldingsPackagesSearch.selectSearchMode(PACKAGES_SEARCH_MODES.CONTAINS_ANY);
         EHoldingsPackagesSearch.searchByQueryAndWait('Premier Ultimate');
         EHoldingsPackages.verifyPackagesExistInResults([
           packageNames.premier,
