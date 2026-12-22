@@ -22,6 +22,7 @@ import SelectAgreementModal from './modals/selectAgreementModal';
 import getRandomPostfix from '../../utils/stringTools';
 
 const closeViewButton = Button({ dataTestID: 'close-details-view-button' });
+const resourceInformationSection = Section({ id: 'resourceShowInformation' });
 const actionsButton = Button('Actions');
 const holdingStatusSection = Section({ id: 'resourceShowHoldingStatus' });
 const agreementsSection = Section({ id: 'resourceShowAgreements' });
@@ -210,6 +211,14 @@ export default {
 
   closeHoldingsResourceView() {
     cy.do(closeViewButton.click());
+  },
+
+  openPackage(packageName) {
+    cy.do(resourceInformationSection.find(KeyValue('Package')).find(Link(packageName)).click());
+  },
+
+  openProvider(providerName) {
+    cy.do(resourceInformationSection.find(KeyValue('Provider')).find(Link(providerName)).click());
   },
 
   verifyNoCustomCoverageDates() {
