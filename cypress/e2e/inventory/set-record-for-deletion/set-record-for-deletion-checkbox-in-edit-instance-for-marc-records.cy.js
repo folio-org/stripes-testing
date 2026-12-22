@@ -15,7 +15,8 @@ import getRandomPostfix from '../../../support/utils/stringTools';
 describe('Inventory', () => {
   describe('Set record for deletion', () => {
     const testData = {};
-    const ldrValue = '01182dam';
+    // LDR/00-04 is the record length, which depends on the HRID in 001
+    const ldrValue = 'dam a22';
     const marcFile = {
       marc: 'oneMarcBib.mrc',
       fileName: `C656297 testMarcFile${getRandomPostfix()}.mrc`,

@@ -258,7 +258,11 @@ export default {
     cy.wait(2000);
     cy.do([
       effectiveLocationInput.find(Button({ ariaLabel: 'open menu' })).click(),
-      MultiSelectOption(matching(new RegExp(`^${escapedLocation} \\(`))).clickSegment(),
+      // option text: "Name(count)", "Name (count)" or, in ECS, with a tenant name before the
+      // count: "Name (Tenant)(count)", "Name (Tenant) (count)"
+      MultiSelectOption(
+        matching(new RegExp(`^${escapedLocation}(\\s*\\([^)]*\\))?\\s*\\(\\d+\\)$`)),
+      ).clickSegment(),
     ]);
     cy.expect(ValueChipRoot(matching(new RegExp(`^${escapedLocation}`))).exists());
   },
@@ -710,10 +714,8 @@ export default {
     cy.do(listInventoryPreviousPagingButton.click());
   },
 
-  verifyListInventoryPreviousButtonDisabled: (isDisabled = true) =>
-    cy.expect(listInventoryPreviousPagingButton.has({ disabled: isDisabled })),
-  verifyListInventoryNextButtonDisabled: (isDisabled = true) =>
-    cy.expect(listInventoryNextPagingButton.has({ disabled: isDisabled })),
+  verifyListInventoryPreviousButtonDisabled: (isDisabled = true) => cy.expect(listInventoryPreviousPagingButton.has({ disabled: isDisabled })),
+  verifyListInventoryNextButtonDisabled: (isDisabled = true) => cy.expect(listInventoryNextPagingButton.has({ disabled: isDisabled })),
 
   checkContributorsColumResult(cellContent) {
     cy.expect(

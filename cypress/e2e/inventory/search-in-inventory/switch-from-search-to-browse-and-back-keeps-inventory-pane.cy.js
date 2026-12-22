@@ -52,12 +52,19 @@ describe('Inventory', () => {
     const hiddenColumn = INVENTORY_COLUMN_HEADERS.RELATION;
     // Results list columns: 0 - "Select instance" checkbox, 1 - Title, 2 - Contributors
     const contributorsColumnIndex = 2;
+    // Reads all rows at once and makes 2 assertions: a command and an assertion per row (100 rows,
+    // 4 times) made the open runner hang. Retries until the page shows the expected rows
     const verifyContributorsOrder = (instances) => {
-      InventoryInstances.getResultsListByColumn(contributorsColumnIndex).then((cells) => {
-        expect(cells).to.have.lengthOf(instances.length);
-        cells.forEach((cell, index) => {
-          expect(cell, `row ${index}`).to.include(instances[index].contributor);
-        });
+      cy.get('#list-inventory [data-row-index]').should(($rows) => {
+        const cells = [...$rows].map(
+          (row) => row.querySelector(`[class*="mclCell-"]:nth-child(${contributorsColumnIndex + 1})`)
+            ?.textContent || '',
+        );
+        const misplaced = instances
+          .map(({ contributor }, index) => (cells[index]?.includes(contributor) ? null : index))
+          .filter((index) => index !== null);
+        expect(cells.length, 'rows count').to.equal(instances.length);
+        expect(misplaced, 'rows not in Contributors order').to.deep.equal([]);
       });
     };
     const testData = {};
@@ -133,7 +140,7 @@ describe('Inventory', () => {
     });
 
     it(
-      'C398015 Switch from "Search" to "Browse" and back doesn\'t clear "Inventory" pane (spitfire)',
+      'C398015 Switch from "Search" to "Browse" and back doesn\'t clear "Inventory" pane (promin)',
       { tags: ['extendedPath', 'promin', 'C398015'] },
       () => {
         // The new search of Step 5 shows page 1 of the filtered result: _001.._100
@@ -194,7 +201,9 @@ describe('Inventory', () => {
 
         // Step 3: go to the next page - _100 and _101 (the same sort order continues)
         InventorySearchAndFilter.clickListInventoryNextPaginationButton();
-        InventorySearchAndFilter.checkRowsCount(unfilteredPages[1].length);
+        // Rows keep their index in the whole result (100, 101 here), so checkRowsCount can't be
+        // used on page 2: wait for its last row, the order check below verifies the rows count
+        InventorySearchAndFilter.verifySearchResult(unfilteredPages[1].at(-1).title);
         verifyContributorsOrder(unfilteredPages[1]);
         InventoryInstances.checkColumnHeaderSort(INVENTORY_COLUMN_HEADERS.CONTRIBUTORS, true);
         InventorySearchAndFilter.verifyListInventoryPreviousButtonDisabled(false);

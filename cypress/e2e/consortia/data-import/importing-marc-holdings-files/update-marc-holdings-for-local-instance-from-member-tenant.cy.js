@@ -189,7 +189,7 @@ describe('Data Import', () => {
 
       it(
         'C788747 Update MARC holdings which belongs to Local Instance from Member tenant (promin)',
-        { tags: ['backend', 'promin', 'C788747'] },
+        { tags: ['backendECS', 'promin', 'C788747'] },
         () => {
           // Step 13 (verified in UI): login lands directly on Data Import at Member 1 (College) -
           // the API-triggered import job already shows "Completed"

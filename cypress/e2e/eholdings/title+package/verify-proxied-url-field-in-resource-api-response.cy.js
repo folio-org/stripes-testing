@@ -2,6 +2,7 @@ import { Permissions } from '../../../support/dictionary';
 import EHoldingsPackage from '../../../support/fragments/eholdings/eHoldingsPackage';
 import EHoldingsPackages from '../../../support/fragments/eholdings/eHoldingsPackages';
 import EHoldingsPackagesSearch from '../../../support/fragments/eholdings/eHoldingsPackagesSearch';
+import EHoldingsResourceEdit from '../../../support/fragments/eholdings/eHoldingsResourceEdit';
 import EHoldingSearch from '../../../support/fragments/eholdings/eHoldingsSearch';
 import Users from '../../../support/fragments/users/users';
 import TopMenu from '../../../support/fragments/topMenu';
@@ -10,12 +11,26 @@ describe('eHoldings', () => {
   describe('Title+Package', () => {
     const testData = {
       packageName: 'Anthrosource (Wiley)',
+      packageId: '58-1017',
       titleName: 'Annals of Anthropological Practice',
+      // KB resource ids are the same in every knowledge base
+      resourceId: '58-1017-674810',
       selectedStatus: 'Selected',
     };
 
     before('Create user and login', () => {
       cy.getAdminToken();
+      // Precondition: the resource must have a proxy other than "None", and the default proxy
+      // differs per knowledge base: set the first proxy with a URL mask directly on the resource
+      EHoldingsPackages.getPackageDataViaApi(testData.packageId).then(({ body }) => {
+        testData.inheritedProxyId = body.data.attributes.proxy.id;
+      });
+      cy.getEholdingsProxiesViaAPI().then(({ body }) => {
+        const proxyWithUrl = body.data.find(({ attributes }) => attributes.urlMask);
+        EHoldingsResourceEdit.updateResourceAttributesViaApi(testData.resourceId, {
+          proxy: { id: proxyWithUrl.id },
+        });
+      });
       cy.createTempUser([Permissions.moduleeHoldingsEnabled.gui]).then((userProperties) => {
         testData.user = userProperties;
 
@@ -26,8 +41,14 @@ describe('eHoldings', () => {
       });
     });
 
-    after('Delete user', () => {
-      cy.getAdminToken();
+    after('Delete user, restore proxy', () => {
+      cy.getAdminToken(false);
+      // setting the package's proxy makes the resource inherit it again
+      if (testData.inheritedProxyId) {
+        EHoldingsResourceEdit.updateResourceAttributesViaApi(testData.resourceId, {
+          proxy: { id: testData.inheritedProxyId },
+        });
+      }
       Users.deleteViaApi(testData.user.userId);
     });
 

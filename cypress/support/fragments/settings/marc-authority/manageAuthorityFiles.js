@@ -22,6 +22,7 @@ import {
   AUTHORITY_FILE_SOURCES,
 } from '../../../constants';
 import InteractorsTools from '../../../utils/interactorsTools';
+import { getRandomLetters } from '../../../utils/stringTools';
 
 const manageAuthorityFilesPane = Pane('Manage authority files');
 const newButton = manageAuthorityFilesPane.find(Button({ id: 'clickable-add-authorityfiles' }));
@@ -581,6 +582,33 @@ export default {
       if (body.totalRecords !== 0) {
         cy.deleteAuthoritySourceFileViaAPI(body.id, true);
       }
+    });
+  },
+
+  // Deletes all source files whose name starts with namePrefix (leftovers of earlier runs).
+  // A file that still has authority records is not deleted (errors are ignored).
+  deleteAuthoritySourceFilesByNamePrefixViaApi(namePrefix) {
+    cy.getAuthoritySourceFilesViaAPI({ query: `name=="${namePrefix}*"`, limit: 1000 }).then(
+      ({ body }) => {
+        body.authoritySourceFiles.forEach(({ id }) => {
+          cy.deleteAuthoritySourceFileViaAPI(id, true);
+        });
+      },
+    );
+  },
+
+  // Yields a random lowercase letter code that no existing source file uses
+  // (a random short code can collide with leftovers of earlier runs: 422 on create)
+  getFreeAuthoritySourceFileCodeViaApi(length = 2) {
+    return cy.getAuthoritySourceFilesViaAPI({ limit: 1000 }).then(({ body }) => {
+      const usedCodes = new Set(
+        body.authoritySourceFiles.flatMap(({ codes = [] }) => codes.map((code) => code.toLowerCase())),
+      );
+      for (let attempt = 0; attempt < 1000; attempt++) {
+        const code = getRandomLetters(length);
+        if (!usedCodes.has(code)) return code;
+      }
+      throw new Error(`No free ${length}-letter authority source file code found`);
     });
   },
 

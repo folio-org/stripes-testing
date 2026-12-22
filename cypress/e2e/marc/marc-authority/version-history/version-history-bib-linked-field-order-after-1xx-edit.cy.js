@@ -135,6 +135,12 @@ describe('MARC', () => {
 
           // Step 10: Verify the linked "240" field keeps letter-then-digit subfield order and
           // carries the updated "$m" value through from the authority record
+          // the authority change reaches linked bibs asynchronously: wait for it before opening
+          cy.recurse(
+            () => cy.getMarcRecordDataViaAPI(bibId),
+            (marcData) => marcData.fields.find((field) => field.tag === '240')?.content.includes('$m test'),
+            { limit: 30, timeout: 60_000, delay: 2_000 },
+          );
           InventoryInstance.editMarcBibliographicRecord();
           QuickMarcEditor.waitLoading();
           QuickMarcEditor.verifyTagFieldAfterLinkingByTag(

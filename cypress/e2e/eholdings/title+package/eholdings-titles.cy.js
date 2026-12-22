@@ -70,6 +70,9 @@ describe(
         { tags: ['smoke', 'promin', 'shiftLeft', 'C700'], retries: 1 },
         () => {
           cy.getAdminToken();
+          // runs that failed before the revert step below leave their custom coverage on this
+          // KB resource, and the extra rows then block saving: start without custom coverage
+          eHoldingsTitle.changeResourceSelectionStatusViaApi({ resourceId: '38-467-57175' });
           cy.createTempUser([permissions.uieHoldingsRecordsEdit.gui]).then((userProperties) => {
             userId = userProperties.userId;
             cy.login(userProperties.username, userProperties.password, {

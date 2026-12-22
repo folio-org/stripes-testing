@@ -6,10 +6,7 @@ import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import ConsortiumManager from '../../../../../support/fragments/settings/consortium-manager/consortium-manager';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix, {
-  getRandomLetters,
-  randomFourDigitNumber,
-} from '../../../../../support/utils/stringTools';
+import getRandomPostfix, { randomFourDigitNumber } from '../../../../../support/utils/stringTools';
 import MarcAuthorities from '../../../../../support/fragments/marcAuthority/marcAuthorities';
 import ManageAuthorityFiles from '../../../../../support/fragments/settings/marc-authority/manageAuthorityFiles';
 
@@ -18,23 +15,26 @@ describe('MARC', () => {
     describe('Create MARC Authority', () => {
       describe('Consortia', () => {
         const randomPostfix = getRandomPostfix();
-        const randomLetters = getRandomLetters(2);
+        const authFileNamePrefix = 'C514883 auth source file';
         const localAuthFile = {
-          name: `C514883 auth source file active ${randomPostfix}`,
-          prefix: `${randomLetters}`,
+          name: `${authFileNamePrefix} active ${randomPostfix}`,
+          // 2-letter code, also used as the LCCN prefix: picked in before() among the free codes
+          prefix: '',
           hridStartsWith: '1',
           baseUrl: '',
           source: 'Local',
           isActive: true,
         };
-        const lccnNumberOfSharedAuthority = `${randomLetters}  ${randomFourDigitNumber()}${randomFourDigitNumber()}`;
-        const canceledLccnNumberOfSharedAuthority = `${randomLetters}  ${randomFourDigitNumber()}${randomFourDigitNumber()}`;
-        const lccnNumberOfLocalAuthority = `${randomLetters}  ${randomFourDigitNumber()}${randomFourDigitNumber()}`;
-        const canceledLccnNumberOfLocalAuthority = `${randomLetters}  ${randomFourDigitNumber()}${randomFourDigitNumber()}`;
+        const getLccnDigits = () => `${randomFourDigitNumber()}${randomFourDigitNumber()}`;
+        const lccnDigits = [getLccnDigits(), getLccnDigits(), getLccnDigits(), getLccnDigits()];
+        let lccnNumberOfSharedAuthority;
+        let canceledLccnNumberOfSharedAuthority;
+        let lccnNumberOfLocalAuthority;
+        let canceledLccnNumberOfLocalAuthority;
         const sharedMarcAuthorityHeading = `AT_C514883_SharedMarcAuthority_${randomPostfix}`;
         const localMarcAuthorityHeading = `AT_C514883_LocalMarcAuthority_${randomPostfix}`;
         const errorText = including('Fail: 010 $a already exists.');
-        const marcAuthorityFields = [
+        const getMarcAuthorityFields = () => [
           [
             {
               tag: '100',
@@ -60,6 +60,7 @@ describe('MARC', () => {
             },
           ],
         ];
+        let marcAuthorityFields;
         const createdAuthorityId = [];
         let user;
 
@@ -69,6 +70,19 @@ describe('MARC', () => {
           MarcAuthorities.deleteMarcAuthorityByTitleViaAPI('AT_C514883');
           cy.setTenant(Affiliations.College);
           MarcAuthorities.deleteMarcAuthorityByTitleViaAPI('AT_C514883');
+          cy.resetTenant();
+          // Source files of earlier runs (kept while their records are in the retention period)
+          ManageAuthorityFiles.deleteAuthoritySourceFilesByNamePrefixViaApi(authFileNamePrefix);
+          ManageAuthorityFiles.getFreeAuthoritySourceFileCodeViaApi(2).then((code) => {
+            localAuthFile.prefix = code;
+            [
+              lccnNumberOfSharedAuthority,
+              canceledLccnNumberOfSharedAuthority,
+              lccnNumberOfLocalAuthority,
+              canceledLccnNumberOfLocalAuthority,
+            ] = lccnDigits.map((digits) => `${code}  ${digits}`);
+            marcAuthorityFields = getMarcAuthorityFields();
+          });
 
           cy.setTenant(Affiliations.College);
           cy.createTempUser([
@@ -133,6 +147,9 @@ describe('MARC', () => {
           cy.setTenant(Affiliations.College);
           MarcAuthorities.deleteMarcAuthorityByTitleViaAPI('AT_C514883');
           cy.toggleLccnDuplicateCheck({ enable: false });
+          cy.resetTenant();
+          // Not deleted while its records are in the retention period: before() of a later run does it
+          ManageAuthorityFiles.deleteAuthoritySourceFilesByNamePrefixViaApi(localAuthFile.name);
         });
 
         it(

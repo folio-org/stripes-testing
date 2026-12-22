@@ -107,7 +107,7 @@ describe('Inventory', () => {
     });
 
     it(
-      'C633 Locations --> Permanent Location --> (Validate in Settings) (Promin) (TaaS)',
+      'C633 Locations --> Permanent Location --> (Validate in Settings) (promin) (TaaS)',
       { tags: ['extendedPath', 'promin', 'C633'] },
       () => {
         InventorySearchAndFilter.searchInstanceByTitle(itemData.instanceTitle);
@@ -126,6 +126,10 @@ describe('Inventory', () => {
 
         TopMenuNavigation.openAppFromDropdown(APPLICATION_NAMES.SETTINGS);
         TenantPane.goToTenantTab();
+        // force increased limit to get all institutions
+        cy.intercept('GET', /\/location-units\/institutions\?.*limit=\d+/, (req) => {
+          req.url = req.url.replace(/limit=\d+/, 'limit=1000');
+        });
         TenantPane.selectTenant(TENANTS.LOCATIONS);
         Locations.waitLoading();
         [...Array(3)].forEach((_, index) => {
