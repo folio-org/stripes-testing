@@ -23,6 +23,10 @@ Exported values/functions:
 - `getNotSelectedPackageIdViaApi()`
 - `verifyPackageInResults(packageName, rowNumber)`
 - `verifyPackageExistsInResults(packageName)`
+- `verifyPackagesExistInResults(packageNames)` array form of the previous one
+- `verifyPackageAbsentInResults(packageName)`
+- `verifyPackagesAbsentInResults(packageNames)` array form of the previous one
+- `verifyEveryResultMatches(predicate, description)` every result row satisfies `predicate(name, lines)`
 - `verifyHiddenIndicatorShown(packageName, isShown=true)`
 - `verifyHiddenIndicatorTooltipInResultRow({ packageName, pf, ftf, marc })`
 - `verifyPackageWithPackageDisplayNameExistsInResults(packageName, packageDisplayName)`

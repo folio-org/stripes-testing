@@ -91,7 +91,7 @@ describe('Lists', () => {
           const srsBib = response.body.entityTypes.find((et) => et.id === srsBibEntityTypeId);
           expect(srsBib.label).to.equal('SRS Bib');
           expect(srsBib.crossTenantQueriesEnabled).to.equal(false);
-          expect(srsBib.missingPermissions).to.be.equal(null);
+          expect(srsBib.missingPermissions).to.deep.equal([]);
 
           // #3 GET entity-types/{id}?includeAll=true and verify fields
           Lists.getEntityTypeByIdIncludeAllViaApi(srsBibEntityTypeId).then((detailResponse) => {

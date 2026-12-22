@@ -17,6 +17,10 @@ import {
   Checkbox,
   Group,
   Selection,
+  Select,
+  SelectionList,
+  SelectionOption,
+  RadioButton,
 } from '../../../../interactors';
 import eHoldingsProviderView from './eHoldingsProviderView';
 import { FILTER_STATUSES } from './eholdingsConstants';
@@ -43,6 +47,15 @@ const packagesSearchField = packagesSection.find(TextField({ name: 'search' }));
 const selectionStatusSelectInTilesModal = DropdownMenu()
   .find(Group({ title: 'Selection status' }))
   .find(Selection());
+// both selects are labelled by a visually hidden <label>, which is the Select interactor's locator
+const packagesSearchFieldSelect = packagesSection.find(Select('Select a field to search'));
+const packagesSearchModeSelect = packagesSection.find(Select('Select a search mode'));
+const searchByTagsOnlyCheckbox = Checkbox('Search by tags only');
+const searchByAccessStatusTypesCheckbox = Checkbox('Search by access status types only');
+const tagsFilterMultiSelect = MultiSelect({ ariaLabelledby: 'selectTagFilter-label' });
+const accessStatusTypesFilterMultiSelect = MultiSelect({
+  ariaLabelledby: 'accessTypesFilter-label',
+});
 
 export default {
   waitLoading: () => {
@@ -250,5 +263,104 @@ export default {
     cy.do(isChecked ? targetCheckbox.checkIfNotSelected() : targetCheckbox.uncheckIfSelected());
     cy.do(packagesActionsButton.click());
     cy.expect(DropdownMenu().absent());
+  },
+
+  // Field select, search mode select and search-within input, in this order (left to right)
+  verifyPackagesSearchControls({ searchField, searchMode }) {
+    cy.expect([
+      packagesSearchFieldSelect.has({ checkedOptionText: searchField }),
+      packagesSearchModeSelect.has({ checkedOptionText: searchMode }),
+      packagesSearchField.exists(),
+    ]);
+    cy.get('#providerShowProviderList')
+      .find(
+        '[data-testid="field-to-search-select"], [data-testid="search-mode-select"], input#eholdings-search',
+      )
+      .then(($controls) => {
+        const controlIds = [...$controls].map((el) => el.getAttribute('data-testid') || el.id);
+        expect(controlIds).to.deep.equal([
+          'field-to-search-select',
+          'search-mode-select',
+          'eholdings-search',
+        ]);
+      });
+  },
+
+  verifyPackagesSearchModeOptions(options, selectedOption) {
+    cy.expect([
+      packagesSearchModeSelect.has({ optionsText: options }),
+      packagesSearchModeSelect.has({ checkedOptionText: selectedOption }),
+    ]);
+  },
+
+  // The Actions dropdown must be open. Both multi-selects stay read-only until their checkbox is checked
+  verifyStandaloneFiltersShownDisabled() {
+    cy.expect([
+      DropdownMenu().find(searchByTagsOnlyCheckbox).has({ checked: false }),
+      DropdownMenu().find(tagsFilterMultiSelect).has({ disabled: true }),
+      DropdownMenu().find(searchByAccessStatusTypesCheckbox).has({ checked: false }),
+      DropdownMenu().find(accessStatusTypesFilterMultiSelect).has({ disabled: true }),
+    ]);
+  },
+
+  // The Actions dropdown must be open. Labels of the filter groups, in the order they are shown
+  verifyPackagesFiltersOrder(filterLabels) {
+    cy.get('[data-testid="packages-search-filters"] label[id^="filter-packages-"]').then(
+      ($labels) => {
+        expect([...$labels].map((el) => el.textContent.trim())).to.deep.equal(filterLabels);
+      },
+    );
+  },
+
+  // The Actions dropdown must be open
+  verifyRadioButtonOptions(options, selectedOption) {
+    options.forEach((option) => {
+      cy.expect(
+        DropdownMenu()
+          .find(RadioButton(option))
+          .has({ checked: option === selectedOption }),
+      );
+    });
+  },
+
+  // The Actions dropdown must be open. groupedOptions: { [groupLabel]: [optionText, ...] }
+  verifySelectionStatusFilter(groupedOptions, selectedOption) {
+    const selectionStatusSelection = DropdownMenu().find(Selection());
+
+    cy.expect(selectionStatusSelection.has({ singleValue: selectedOption }));
+    cy.do(selectionStatusSelection.open());
+    cy.expect(SelectionList().has({ placeholder: 'Filter options list' }));
+    Object.entries(groupedOptions).forEach(([group, options]) => {
+      cy.expect(
+        SelectionList()
+          .find(ListItem({ className: including('groupLabel'), text: group }))
+          .exists(),
+      );
+      options.forEach((option) => {
+        cy.expect(SelectionList().find(SelectionOption(option)).exists());
+      });
+    });
+    cy.do(selectionStatusSelection.toggle());
+    cy.expect(selectionStatusSelection.has({ singleValue: selectedOption }));
+  },
+
+  // The Actions dropdown must be open
+  verifyContentTypeFilterSelected(option) {
+    cy.expect(DropdownMenu().find(Select()).has({ checkedOptionText: option }));
+  },
+
+  // The Actions dropdown must be open
+  verifyShowColumnsOptions({ checked = [], unchecked = [] }) {
+    cy.expect(
+      DropdownMenu()
+        .find(HTML(including('Show columns')))
+        .exists(),
+    );
+    checked.forEach((column) => {
+      cy.expect(DropdownMenu().find(Checkbox(column)).has({ checked: true }));
+    });
+    unchecked.forEach((column) => {
+      cy.expect(DropdownMenu().find(Checkbox(column)).has({ checked: false }));
+    });
   },
 };

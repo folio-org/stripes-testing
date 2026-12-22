@@ -86,7 +86,7 @@ describe('Export Manager', () => {
         IntegrationEditForm.setScheduleOptions({
           period: 'Daily',
           frequency: '1',
-          time: now.utc().format('hh:mm A'),
+          time: now.utc().format('h:mm A'),
         });
 
         Organizations.saveOrganization();

@@ -414,6 +414,22 @@ export default {
     );
   },
 
+  verifyPackagesExistInResults(packageNames) {
+    packageNames.forEach((packageName) => this.verifyPackageExistsInResults(packageName));
+  },
+
+  verifyPackageAbsentInResults(packageName) {
+    cy.expect(
+      resultSection
+        .find(ListItem({ className: including('list-item-'), h3Value: packageName }))
+        .absent(),
+    );
+  },
+
+  verifyPackagesAbsentInResults(packageNames) {
+    packageNames.forEach((packageName) => this.verifyPackageAbsentInResults(packageName));
+  },
+
   verifyHiddenIndicatorShown(packageName, isShown = true) {
     const icon = resultSection
       .find(ListItem({ className: including('list-item-'), h3Value: packageName }))

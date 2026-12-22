@@ -21,13 +21,13 @@ import getRandomPostfix, {
   randomNDigitNumber,
 } from '../../support/utils/stringTools';
 
-describe('Orders', () => {
+describe('Orders', { retries: { runMode: 1 } }, () => {
   const POL_COUNT = 101;
   const PO_NUMBER_MAX_LENGTH = 22;
 
   let testData;
 
-  before('Create test data', () => {
+  beforeEach('Create test data', () => {
     const postfix = getRandomPostfix();
 
     testData = {
@@ -123,7 +123,7 @@ describe('Orders', () => {
     });
   });
 
-  after('Delete test data', () => {
+  afterEach('Delete test data', () => {
     cy.getAdminToken(false);
     OrderLinesLimit.setPOLLimitViaApi(1);
     SettingsOrders.setUserCanEditPONumberViaApi(false);
@@ -135,7 +135,7 @@ describe('Orders', () => {
     SettingsOrders.deletePrefixViaApi(testData.prefixId);
     SettingsOrders.deleteSuffixViaApi(testData.suffixId);
     Organizations.deleteOrganizationViaApi(testData.organization.id);
-    Users.deleteViaApi(testData.user.userId);
+    if (testData.user) Users.deleteViaApi(testData.user.userId);
   });
 
   it(

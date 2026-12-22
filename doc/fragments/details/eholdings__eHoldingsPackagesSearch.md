@@ -23,6 +23,9 @@ Exported functions:
 - `togglePackageAccessAccordion()`
 - `verifyPackageAccessAccordionOpen(isOpen=true)`
 - `byName(name='*')`
+- `selectSearchMode(mode)`
+- `searchByQueryAndWait(query)` search and wait for the packages request
+- `getResultsCount()` number from the "N search results" header
 - `byTag(specialTag)`
 - `verifyTagAbsent(specialTag, openAccordion)`
 - `resetTagFilter()`
