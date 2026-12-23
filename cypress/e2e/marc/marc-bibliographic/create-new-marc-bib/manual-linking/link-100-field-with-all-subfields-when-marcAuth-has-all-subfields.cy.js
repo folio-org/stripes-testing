@@ -82,6 +82,7 @@ describe('MARC', () => {
               cy.login(userData.username, userData.password, {
                 path: TopMenu.inventoryPath,
                 waiter: InventoryInstances.waitContentLoading,
+                retry: true,
               });
             }, 20_000);
           });

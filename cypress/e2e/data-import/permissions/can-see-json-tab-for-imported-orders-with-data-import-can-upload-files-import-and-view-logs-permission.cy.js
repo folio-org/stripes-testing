@@ -95,6 +95,7 @@ describe('Data Import', () => {
       cy.loginAsAdmin({
         path: SettingsMenu.mappingProfilePath,
         waiter: FieldMappingProfiles.waitLoading,
+        retry: true,
       });
       // create mapping profile
       FieldMappingProfiles.createOrderMappingProfile(mappingProfile);
@@ -118,6 +119,7 @@ describe('Data Import', () => {
         cy.login(user.username, user.password, {
           path: TopMenu.dataImportPath,
           waiter: DataImport.waitLoading,
+          retry: true,
         });
         DataImport.verifyUploadState();
         DataImport.uploadFile(filePath, marcFileName);

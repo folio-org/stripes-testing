@@ -104,11 +104,11 @@ describe('MARC', () => {
             testData.matchOptions.containsAny,
           );
           // #5 Click on the "Search" button
+          MarcAuthorities.clickSearchButton();
           cy.ifConsortia(true, () => {
             MarcAuthorities.clickAccordionByName('Shared');
             MarcAuthorities.actionsSelectCheckbox('No');
           });
-          MarcAuthorities.clickSearchButton();
           [3, 7, 6, 1, 11]
             .map((index) => records[index])
             .forEach((record) => {

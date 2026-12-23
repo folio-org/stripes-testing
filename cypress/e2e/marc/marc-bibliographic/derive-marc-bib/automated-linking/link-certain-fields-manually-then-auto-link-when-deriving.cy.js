@@ -9,12 +9,17 @@ import MarcAuthority from '../../../../../support/fragments/marcAuthority/marcAu
 import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix from '../../../../../support/utils/stringTools';
+import FileManager from '../../../../../support/utils/fileManager';
+import getRandomPostfix, { randomNDigitNumber } from '../../../../../support/utils/stringTools';
 
 describe('MARC', () => {
   describe('MARC Bibliographic', () => {
     describe('Derive MARC bib', () => {
       describe('Automated linking', () => {
+        // run-specific natural IDs: the fixtures use real LC IDs, which a consortium member tenant
+        // also sees in the shared authorities, so auto-linking would find more than one match
+        const runSuffix = randomNDigitNumber(6);
+        const naturalIdDigits = ['85281584'];
         const testData = {
           createdRecordIDs: [],
           field130: {
@@ -43,6 +48,7 @@ describe('MARC', () => {
         const marcFiles = [
           {
             marc: 'C388639MarcBib.mrc',
+            editedMarc: `C388639MarcBib_${runSuffix}.mrc`,
             fileName: `C388639 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_INSTANCE_AND_SRS,
             numOfRecords: 1,
@@ -50,6 +56,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388639MarcAuth1.mrc',
+            editedMarc: `C388639MarcAuth1_${runSuffix}.mrc`,
             fileName: `C388639_1 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -57,6 +64,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388639MarcAuth2.mrc',
+            editedMarc: `C388639MarcAuth2_${runSuffix}.mrc`,
             fileName: `C388639_2 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -64,6 +72,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388639MarcAuth3.mrc',
+            editedMarc: `C388639MarcAuth3_${runSuffix}.mrc`,
             fileName: `C388639_3 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -71,6 +80,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388639MarcAuth4.mrc',
+            editedMarc: `C388639MarcAuth4_${runSuffix}.mrc`,
             fileName: `C388639_4 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -78,6 +88,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388639MarcAuth5.mrc',
+            editedMarc: `C388639MarcAuth5_${runSuffix}.mrc`,
             fileName: `C388639_5 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -92,8 +103,14 @@ describe('MARC', () => {
           MarcAuthorities.deleteMarcAuthorityByTitleViaAPI('C388639*');
 
           marcFiles.forEach((marcFile) => {
+            DataImport.editMarcFieldsInAllRecords(marcFile.marc, marcFile.editedMarc, {
+              replaceInValues: naturalIdDigits.map((digits) => ({
+                from: digits,
+                to: `${digits}${runSuffix}`,
+              })),
+            });
             DataImport.uploadFileViaApi(
-              marcFile.marc,
+              marcFile.editedMarc,
               marcFile.fileName,
               marcFile.jobProfileToRun,
             ).then((response) => {
@@ -147,6 +164,9 @@ describe('MARC', () => {
           InventoryInstance.deleteInstanceViaApi(testData.createdRecordIDs[0]);
           testData.createdRecordIDs.forEach((id, index) => {
             if (index) MarcAuthority.deleteViaAPI(id, true);
+          });
+          marcFiles.forEach(({ editedMarc }) => {
+            FileManager.deleteFile(`cypress/fixtures/${editedMarc}`);
           });
         });
 

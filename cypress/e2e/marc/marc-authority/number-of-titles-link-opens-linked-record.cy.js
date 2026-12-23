@@ -87,7 +87,7 @@ describe('MARC', () => {
         });
       });
 
-      cy.loginAsAdmin();
+      cy.loginAsAdmin({ retry: true });
       cy.visit(TopMenu.inventoryPath).then(() => {
         InventoryInstances.waitContentLoading();
         InventoryInstances.searchByTitle(testData.instanceTitle);
@@ -117,6 +117,7 @@ describe('MARC', () => {
           cy.login(testData.user.username, testData.user.password, {
             path: TopMenu.marcAuthorities,
             waiter: MarcAuthorities.waitLoading,
+            retry: true,
           });
         });
     });

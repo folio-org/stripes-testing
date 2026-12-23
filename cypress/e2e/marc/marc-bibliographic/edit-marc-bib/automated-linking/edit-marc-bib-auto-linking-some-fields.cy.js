@@ -9,13 +9,28 @@ import MarcAuthority from '../../../../../support/fragments/marcAuthority/marcAu
 import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix from '../../../../../support/utils/stringTools';
+import FileManager from '../../../../../support/utils/fileManager';
+import getRandomPostfix, { randomNDigitNumber } from '../../../../../support/utils/stringTools';
 import TopMenuNavigation from '../../../../../support/fragments/topMenuNavigation';
 
 describe('MARC', () => {
   describe('MARC Bibliographic', () => {
     describe('Edit MARC bib', () => {
       describe('Automated linking', () => {
+        // run-specific natural IDs: the fixtures use real LC IDs, which a consortium member tenant
+        // also sees in the shared authorities, so auto-linking would find more than one match
+        const runSuffix = randomNDigitNumber(6);
+        const naturalIdDigits = [
+          '2008001084',
+          '2020024230',
+          '2016004081',
+          '2023006889',
+          '2014026266',
+          '2008081921',
+          '84745425',
+          '79023811',
+          '2018018754',
+        ];
         let userData;
         const linkableFields = [
           100, 240, 600, 610, 611, 630, 650, 651, 655, 700, 710, 711, 730, 800, 810, 811, 830,
@@ -23,15 +38,15 @@ describe('MARC', () => {
         const instanceTitle =
           'Black Panther (Test: with all eligible for linking fields with and without valid subfield 0)';
         const fields = [
-          { rowIndex: 32, tag: '100', subfield0: 'n2008001084', isLinked: true },
-          { rowIndex: 33, tag: '240', subfield0: 'no2020024230', isLinked: true },
-          { rowIndex: 61, tag: '600', subfield0: 'n2016004081', isLinked: true },
-          { rowIndex: 58, tag: '630', subfield0: 'no2023006889', isLinked: true },
-          { rowIndex: 69, tag: '655', subfield0: 'gf2014026266', isLinked: true },
-          { rowIndex: 84, tag: '710', subfield0: 'no2008081921', isLinked: true },
-          { rowIndex: 85, tag: '711', subfield0: 'n84745425', isLinked: true },
-          { rowIndex: 87, tag: '800', subfield0: 'n79023811', isLinked: true },
-          { rowIndex: 90, tag: '830', subfield0: 'no2018018754', isLinked: true },
+          { rowIndex: 32, tag: '100', subfield0: `n2008001084${runSuffix}`, isLinked: true },
+          { rowIndex: 33, tag: '240', subfield0: `no2020024230${runSuffix}`, isLinked: true },
+          { rowIndex: 61, tag: '600', subfield0: `n2016004081${runSuffix}`, isLinked: true },
+          { rowIndex: 58, tag: '630', subfield0: `no2023006889${runSuffix}`, isLinked: true },
+          { rowIndex: 69, tag: '655', subfield0: `gf2014026266${runSuffix}`, isLinked: true },
+          { rowIndex: 84, tag: '710', subfield0: `no2008081921${runSuffix}`, isLinked: true },
+          { rowIndex: 85, tag: '711', subfield0: `n84745425${runSuffix}`, isLinked: true },
+          { rowIndex: 87, tag: '800', subfield0: `n79023811${runSuffix}`, isLinked: true },
+          { rowIndex: 90, tag: '830', subfield0: `no2018018754${runSuffix}`, isLinked: true },
           { rowIndex: 56, tag: '610', subfield0: 'nb20090244889', isLinked: false },
           { rowIndex: 57, tag: '611', subfield0: 'n 822167579', isLinked: false },
           { rowIndex: 63, tag: '650', subfield0: 'sh20091259899', isLinked: false },
@@ -72,6 +87,7 @@ describe('MARC', () => {
         const marcFiles = [
           {
             marc: 'marcBibFileForC388501.mrc',
+            editedMarc: `marcBibFileForC388501_${runSuffix}.mrc`,
             fileName: `testMarcFile.${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_INSTANCE_AND_SRS,
             numOfRecords: 1,
@@ -79,6 +95,7 @@ describe('MARC', () => {
           },
           {
             marc: 'marcAuthFileForC388501.mrc',
+            editedMarc: `marcAuthFileForC388501_${runSuffix}.mrc`,
             fileName: `testMarcFile.${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 20,
@@ -110,8 +127,14 @@ describe('MARC', () => {
 
           cy.getAdminToken();
           marcFiles.forEach((marcFile) => {
+            DataImport.editMarcFieldsInAllRecords(marcFile.marc, marcFile.editedMarc, {
+              replaceInValues: naturalIdDigits.map((digits) => ({
+                from: digits,
+                to: `${digits}${runSuffix}`,
+              })),
+            });
             DataImport.uploadFileViaApi(
-              marcFile.marc,
+              marcFile.editedMarc,
               marcFile.fileName,
               marcFile.jobProfileToRun,
             ).then((response) => {
@@ -148,6 +171,9 @@ describe('MARC', () => {
               if (index === 0) InventoryInstance.deleteInstanceViaApi(id);
               else MarcAuthority.deleteViaAPI(id, true);
             });
+          });
+          marcFiles.forEach(({ editedMarc }) => {
+            FileManager.deleteFile(`cypress/fixtures/${editedMarc}`);
           });
         });
 
@@ -195,6 +221,10 @@ describe('MARC', () => {
             // #7 * Fill in the search box with contributor name value which was auto-linked (ex. from "710" field).
             // * Click on the "Search" button.
             MarcAuthorities.searchBy('Keyword', field710Content);
+            cy.ifConsortia(true, () => {
+              MarcAuthorities.clickAccordionByName('Shared');
+              MarcAuthorities.actionsSelectCheckbox('No');
+            });
             // * "MARC authority" record with which field from "MARC Bib" record was auto-linked is displayed in the search result pane.
             MarcAuthorities.checkResultList([field710Content]);
             // * Digit value is displayed in the "Number of titles" column in the same row as "MARC authority" record found.

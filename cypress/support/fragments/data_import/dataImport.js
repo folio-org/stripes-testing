@@ -16,6 +16,7 @@ import DataImportUploadFile from '../../../../interactors/dataImportUploadFile';
 import { JOB_STATUS_NAMES, EXISTING_RECORD_NAMES } from '../../constants';
 import { getLongDelay } from '../../utils/cypressTools';
 import FileManager from '../../utils/fileManager';
+import { escapeRegex } from '../../utils/stringTools';
 import MarcAuthorities, {
   defaultLDR,
   valid008ValuesString,
@@ -363,11 +364,35 @@ export default {
   //  - editFields: [{ tag, content, indicators, occurrence = 0 }] - replaces the content (and, if
   //    given, the indicators) of the Nth (0-based) existing field with that tag; indicators are
   //    left as-is when not provided
+  //  - replaceInValues: [{ from, to }] - replaces `from` with `to` in every control field value and
+  //    subfield value; a string `from` matches only where it is not part of a longer number (no
+  //    digit right before or after it), so '83169267' does not match inside 'n83169267388643';
+  //    a RegExp `from` (with the g flag) is used as is, and `to` can refer to its groups ($1...).
+  //    E.g. run-specific natural IDs:
+  //    { from: '93094742', to: `93094742${runSuffix}` } turns 010 $a "n  93094742" into
+  //    "n  93094742<runSuffix>" (natural ID "n93094742<runSuffix>")
   editMarcFieldsInAllRecords(
     inputFileName,
     outputFileName,
-    { addFields = [], removeTags = [], removeFields = [], editFields = [] } = {},
+    {
+      addFields = [],
+      removeTags = [],
+      removeFields = [],
+      editFields = [],
+      replaceInValues = [],
+    } = {},
   ) {
+    const notInLongerNumber = (text) => new RegExp(`(?<![0-9])${escapeRegex(text)}(?![0-9])`, 'g');
+    const replacements = replaceInValues.map(({ from, to }) => ({
+      pattern: from instanceof RegExp ? from : notInLongerNumber(from),
+      to,
+    }));
+    // data field: [tag, indicators, code, value, code, value...]: values are at odd indexes after 2
+    const isValue = (index) => index > 2 && index % 2 === 1;
+    function replaceValue(value) {
+      return replacements.reduce((result, { pattern, to }) => result.replace(pattern, to), value);
+    }
+
     return FileManager.readFile(`cypress/fixtures/${inputFileName}`).then((fileContent) => {
       const readable = new Readable();
       readable.push(Buffer.from(fileContent, 'utf8'));
@@ -407,6 +432,14 @@ export default {
           });
 
           addFields.forEach((field) => record.append(toMarcField(field)));
+
+          if (replacements.length) {
+            // control field: [tag, value]
+            record.fields = record.fields.map((field) => {
+              if (field.length === 2) return [field[0], replaceValue(field[1])];
+              return field.map((part, index) => (isValue(index) ? replaceValue(part) : part));
+            });
+          }
 
           updatedRecords.push(record.as('iso2709'));
         });

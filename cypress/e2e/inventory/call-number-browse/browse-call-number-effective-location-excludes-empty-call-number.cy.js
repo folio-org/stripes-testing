@@ -101,6 +101,7 @@ describe('Inventory', () => {
           cy.login(testData.user.username, testData.user.password, {
             path: TopMenu.inventoryPath,
             waiter: InventoryInstances.waitContentLoading,
+            retry: true,
           });
         });
       });
@@ -151,6 +152,7 @@ describe('Inventory', () => {
           locationsAccordionName,
           testData.location.name,
           1,
+          true,
         );
 
         // Step 4: click the noted location - sum of "Number of titles" (1) matches the counter
@@ -158,6 +160,7 @@ describe('Inventory', () => {
         InventorySearchAndFilter.selectMultiSelectFilterOption(
           locationsAccordionName,
           testData.location.name,
+          true,
         );
         cy.wait('@getCallNumbersByLocation');
         BrowseCallNumber.checkNumberOfTitlesForRow(callNumberValue, 1);
@@ -222,11 +225,13 @@ describe('Inventory', () => {
           locationsAccordionName,
           testData.location.name,
           1,
+          true,
         );
         cy.intercept('GET', '**/browse/call-numbers/**').as('getCallNumbersByLocationAgain');
         InventorySearchAndFilter.selectMultiSelectFilterOption(
           locationsAccordionName,
           testData.location.name,
+          true,
         );
         cy.wait('@getCallNumbersByLocationAgain');
         BrowseCallNumber.checkNumberOfTitlesForRow(callNumberValue, 1);

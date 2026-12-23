@@ -101,6 +101,8 @@ describe('Inventory', () => {
             dateOfPublication: instance.publication[0]?.dateOfPublication,
             hrid: instance.hrid,
             updatedDate: dateCreated,
+            // a consortium member tenant shows local instances as "Edit local instance"
+            headerPrefix: ['Edit instance', 'Edit local instance'],
           });
 
           InstanceRecordEdit.close();

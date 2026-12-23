@@ -69,7 +69,7 @@ describe('Data Import', () => {
           },
         );
 
-        cy.login(user.username, user.password);
+        cy.login(user.username, user.password, { retry: true });
       });
     });
 

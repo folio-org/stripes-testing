@@ -213,6 +213,8 @@ describe('MARC', () => {
           cy.getAdminToken();
           Users.deleteViaApi(userData.userId);
           InventoryInstance.deleteInstanceViaApi(createdRecordsIDs[0]);
+          // the record derived in the test has the same title
+          InventoryInstances.deleteInstanceByTitleViaApi('C388643*');
           createdRecordsIDs.forEach((id, index) => {
             if (index) MarcAuthority.deleteViaAPI(id, true);
           });
@@ -327,8 +329,9 @@ describe('MARC', () => {
             );
             InventorySearchAndFilter.browseSearch('C388643 Black Panther (Fictitious character)');
 
-            // Step 7: Click on highlighted subject
-            InventorySearchAndFilter.selectFoundItemFromBrowse(
+            // Step 7: Click on highlighted subject (the linked one: a stale unlinked row with the same
+            // heading can be left in the browse index by an earlier run)
+            BrowseSubjects.selectInstanceWithAuthorityIcon(
               'C388643 Black Panther (Fictitious character)',
             );
 

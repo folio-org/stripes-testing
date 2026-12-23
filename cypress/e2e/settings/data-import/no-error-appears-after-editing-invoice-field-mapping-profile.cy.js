@@ -58,6 +58,7 @@ describe('Data Import', () => {
         FieldMappingProfiles.searchByName(mappingProfile.name);
 
         const FieldMappingProfileEditForm = FieldMappingProfileView.clickEditButton();
+        FieldMappingProfileEditForm.waitInvoiceVendorLoaded(mappingProfile.organizationName);
         FieldMappingProfileEditForm.fillMappingProfileFields({
           summary: { name: newMappingProfileName },
         });

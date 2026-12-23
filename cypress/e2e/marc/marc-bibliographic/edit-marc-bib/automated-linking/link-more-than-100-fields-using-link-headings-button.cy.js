@@ -9,12 +9,19 @@ import MarcAuthority from '../../../../../support/fragments/marcAuthority/marcAu
 import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix from '../../../../../support/utils/stringTools';
+import FileManager from '../../../../../support/utils/fileManager';
+import getRandomPostfix, { randomNDigitNumber } from '../../../../../support/utils/stringTools';
 
 describe('MARC', () => {
   describe('MARC Bibliographic', () => {
     describe('Edit MARC bib', () => {
       describe('Automated linking', () => {
+        // run-specific natural IDs: the fixtures use real LC IDs, which a consortium member tenant
+        // also sees in the shared authorities, so auto-linking would find more than one match.
+        // The fixtures hold 107 IDs, so they are matched by their shape (prefix, optional spaces,
+        // digits) in the authority 010 $a and the bib $0 values
+        const runSuffix = randomNDigitNumber(6);
+        const naturalIdPattern = /\b(gf|n[bor]?|s[hj])(\s*)(\d{6,})(?!\d)/g;
         let userData = {};
         const linkableFields = [
           100, 110, 111, 130, 240, 600, 610, 611, 630, 650, 651, 655, 700, 710, 711, 730, 800, 810,
@@ -25,6 +32,7 @@ describe('MARC', () => {
         const marcFiles = [
           {
             marc: 'C388555MarcBib.mrc',
+            editedMarc: `C388555MarcBib_${runSuffix}.mrc`,
             fileName: `testMarcFile.${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_INSTANCE_AND_SRS,
             numOfRecords: 1,
@@ -32,6 +40,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388555MarcAuth.mrc',
+            editedMarc: `C388555MarcAuth_${runSuffix}.mrc`,
             fileName: `testMarcFile.${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 107,
@@ -72,8 +81,11 @@ describe('MARC', () => {
 
           // Upload MARC fixtures
           marcFiles.forEach((marcFile) => {
+            DataImport.editMarcFieldsInAllRecords(marcFile.marc, marcFile.editedMarc, {
+              replaceInValues: [{ from: naturalIdPattern, to: `$1$2$3${runSuffix}` }],
+            });
             DataImport.uploadFileViaApi(
-              marcFile.marc,
+              marcFile.editedMarc,
               marcFile.fileName,
               marcFile.jobProfileToRun,
             ).then((response) => {
@@ -112,6 +124,9 @@ describe('MARC', () => {
               if (index === 0) InventoryInstance.deleteInstanceViaApi(id);
               else MarcAuthority.deleteViaAPI(id, true);
             });
+          });
+          marcFiles.forEach(({ editedMarc }) => {
+            FileManager.deleteFile(`cypress/fixtures/${editedMarc}`);
           });
         });
 

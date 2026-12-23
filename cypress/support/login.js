@@ -20,6 +20,33 @@ const loginAgainButton = Button({ text: 'Log in again' });
 const userProfileDropdown = Dropdown({ id: 'profileDropdown' });
 const restartLoginLink = Link({ id: 'reset-login' });
 
+// cy.login(..., { retry: true }), Eureka only: Keycloak can reject valid credentials for a short time
+// (seen on an ECS member tenant, mostly right after the user is created), so submit the form again
+const LOGIN_RETRY_ATTEMPTS = 6;
+const LOGIN_RETRY_DELAY_MS = 10_000;
+function isLoginRejected($body) {
+  return $body.find('#input-error').text().includes(invalidCredentialsMessage);
+}
+function retryLoginIfCredentialsRejected(username, password, attemptsLeft = LOGIN_RETRY_ATTEMPTS) {
+  // wait until the login form is gone (logged in) or Keycloak shows its error
+  cy.get('body', { log: false })
+    .should(($body) => {
+      expect(
+        $body.find('#username').length === 0 || isLoginRejected($body),
+        'login form submitted',
+      ).to.equal(true);
+    })
+    .then(($body) => {
+      if (attemptsLeft > 0 && isLoginRejected($body)) {
+        // drop the shown error, so the next check reads only the result of the new submit
+        $body.find('#input-error').remove();
+        cy.wait(LOGIN_RETRY_DELAY_MS);
+        cy.inputCredentialsAndLogin(username, password);
+        retryLoginIfCredentialsRejected(username, password, attemptsLeft - 1);
+      }
+    });
+}
+
 Cypress.Commands.add(
   'login',
   (
@@ -29,6 +56,7 @@ Cypress.Commands.add(
       path = '/',
       waiter = () => cy.expect(Heading(including('Welcome')).exists()),
       authRefresh = false,
+      retry = false,
     } = {},
   ) => {
     function loginFn() {
@@ -46,6 +74,7 @@ Cypress.Commands.add(
           cy.selectTenantIfDropdown();
 
           cy.inputCredentialsAndLogin(username, password);
+          if (retry) retryLoginIfCredentialsRejected(username, password);
           waiter();
         });
       } else {

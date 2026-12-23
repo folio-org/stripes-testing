@@ -43,6 +43,7 @@ describe('Course Reserves', () => {
           cy.login(testData.user.username, testData.user.password, {
             path: `${TopMenu.coursesPath}?sort=name`,
             waiter: Courses.waitLoading,
+            retry: true,
           });
         });
       });

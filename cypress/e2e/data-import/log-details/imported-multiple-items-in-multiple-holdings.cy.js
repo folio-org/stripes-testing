@@ -87,6 +87,7 @@ describe('Data Import', () => {
         cy.login(userProperties.username, userProperties.password, {
           path: SettingsMenu.mappingProfilePath,
           waiter: FieldMappingProfiles.waitLoading,
+          retry: true,
         });
 
         // create mapping profiles
@@ -142,6 +143,7 @@ describe('Data Import', () => {
       cy.login(user.username, user.password, {
         path: TopMenu.dataImportPath,
         waiter: DataImport.waitLoading,
+        retry: true,
       });
     });
 

@@ -95,6 +95,7 @@ describe('Data Import', () => {
       cy.loginAsAdmin({
         path: SettingsMenu.mappingProfilePath,
         waiter: FieldMappingProfiles.waitLoading,
+        retry: true,
       });
       // create mapping profile
       FieldMappingProfiles.createOrderMappingProfile(mappingProfile);
@@ -122,6 +123,7 @@ describe('Data Import', () => {
         cy.login(userProperties.username, userProperties.password, {
           path: TopMenu.dataImportPath,
           waiter: DataImport.waitLoading,
+          retry: true,
         });
       });
     });

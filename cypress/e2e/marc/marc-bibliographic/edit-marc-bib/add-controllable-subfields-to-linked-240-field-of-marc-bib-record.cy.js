@@ -82,6 +82,11 @@ describe('MARC', () => {
             MarcAuthorities.chooseTypeOfHeading('Conference Name');
             cy.wait(3000);
             InventoryInstance.searchResults(testData.marcAuthTitle);
+            // a consortium member also finds shared LC records for this query
+            cy.ifConsortia(true, () => {
+              MarcAuthorities.expandSharedAccordionIfCollapsed();
+              MarcAuthorities.actionsSelectCheckbox('No');
+            });
             MarcAuthority.waitLoading();
             MarcAuthorities.clickLinkButton();
             QuickMarcEditor.verifyAfterLinkingAuthority(testData.tagForLinking);

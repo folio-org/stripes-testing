@@ -300,6 +300,13 @@ export default {
       Object.values(orderDetails).forEach((view) => cy.expect(view.exists()));
     }
   },
+  // Invoice profile: the form loads the vendor after it opens and then shows its name instead of
+  // the id; values typed before that can be lost, so wait for the name before editing
+  waitInvoiceVendorLoaded(organizationName) {
+    cy.expect(
+      invoiceDetails.vendorInformation.find(TextField({ value: `"${organizationName}"` })).exists(),
+    );
+  },
   checkButtonsConditions(buttons = []) {
     buttons.forEach(({ label, conditions }) => {
       cy.expect(formButtons[label].has(conditions));
