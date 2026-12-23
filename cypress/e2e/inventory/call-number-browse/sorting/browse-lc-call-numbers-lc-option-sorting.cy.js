@@ -118,11 +118,13 @@ describe('Inventory', () => {
       const callNumberValuesInApi = callNumbers.map(
         (cn) => `${cn.callNumber}${cn.suffix ? ` ${cn.suffix}` : ''}`,
       );
+      const plainA69Row = `${randomLetters}PN2 .A69`;
+      const prefixedA69Row = `Wordsworth ${randomLetters}PN2 .A69`;
       const expectedOrder = [
         `${randomLetters}PN2 .A6`,
         `${randomLetters}PN2 .A6 1999 CD`,
-        `${randomLetters}PN2 .A69`,
-        `Wordsworth ${randomLetters}PN2 .A69`,
+        plainA69Row,
+        prefixedA69Row,
         `Over ${randomLetters}PN2 .A69 +`,
         `${randomLetters}PQ8550.21.R57 V5 1992`,
         `${randomLetters}PR919 .L33 1990`,
@@ -223,7 +225,14 @@ describe('Inventory', () => {
           InventorySearchAndFilter.fillInBrowseSearch(expectedOrder[0]);
           InventorySearchAndFilter.clickSearch();
           BrowseCallNumber.valueInResultTableIsHighlighted(expectedOrder[0]);
-          BrowseCallNumber.resultRowsIsInRequiredOder(expectedOrder);
+          // Browse sorts by the shelving key, then by call number + suffix. The prefix is in neither,
+          // so the plain and the "Wordsworth" PN2 .A69 rows tie and come back in either order
+          BrowseCallNumber.resultRowsIsInRequiredOder(
+            expectedOrder.filter((row) => row !== prefixedA69Row),
+          );
+          BrowseCallNumber.resultRowsIsInRequiredOder(
+            expectedOrder.filter((row) => row !== plainA69Row),
+          );
         },
       );
     });

@@ -84,7 +84,7 @@ describe('Inventory', () => {
             ]);
             cy.getLocations({
               limit: 3,
-              query: '(isActive=true and name<>"AT_*" and name<>"auto*")',
+              query: '(isActive=true and name<>"AT_*" and name<>"*auto*")',
             }).then(() => {
               locations[Affiliations.College].push(...Cypress.env('locations'));
             });
@@ -102,7 +102,7 @@ describe('Inventory', () => {
             ]);
             cy.getLocations({
               limit: 3,
-              query: '(isActive=true and name<>"AT_*" and name<>"auto*")',
+              query: '(isActive=true and name<>"AT_*" and name<>"*auto*")',
             }).then(() => {
               locations[Affiliations.University].push(...Cypress.env('locations'));
             });

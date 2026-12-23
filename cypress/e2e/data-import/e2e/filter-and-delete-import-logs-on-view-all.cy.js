@@ -105,7 +105,7 @@ describe('Data Import', () => {
 
     it(
       'C358136 A user can filter and delete import logs from the "View all" page (promin)',
-      { tags: ['smokeFlaky', 'promin', 'nonParallel'] },
+      { tags: ['smokeFlaky', 'promin', 'nonParallel', 'C358136'] },
       () => {
         Logs.openViewAllLogs();
         LogsViewAll.viewAllIsOpened();

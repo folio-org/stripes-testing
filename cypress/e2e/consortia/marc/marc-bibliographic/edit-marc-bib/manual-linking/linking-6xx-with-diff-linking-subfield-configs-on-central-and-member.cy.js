@@ -313,9 +313,32 @@ describe('MARC', () => {
         ];
 
         const users = {};
+        const authority600Heading =
+          'Black Panther Numeration (Fictitious character) Dates associated with a name second title Date of a work Form subheading Language of a work Medium of performance for music Number of part/section of a work Arranged statement for music Name of part/section of a work Fuller form of name Key for music Version Wakanda Forever';
 
         before('Create user, set linking rules, import test data', () => {
           cy.getAdminToken();
+          // Delete leftover authorities found by the searches of the test (other specs' fixtures import
+          // them too): shared ones in Central, then local ones in Member (it also sees the shared ones)
+          bib6XXAfterLinkingToAuth1XX.forEach(({ searchValue }) => {
+            MarcAuthorities.deleteMarcAuthorityByTitleViaAPI(searchValue);
+          });
+          // keyword search does not find some old records with the 600 heading, so match it exactly too
+          MarcAuthorities.getMarcAuthoritiesViaApi({
+            limit: 100,
+            query: `headingRef=="${authority600Heading}" and authRefType=="Authorized"`,
+          }).then((records) => {
+            records.forEach(({ id }) => MarcAuthority.deleteViaAPI(id, true));
+          });
+          cy.setTenant(Affiliations.College);
+          bib6XXAfterLinkingToAuth1XX.forEach(({ searchValue }) => {
+            MarcAuthorities.deleteMarcAuthorityByTitleViaAPI(
+              searchValue,
+              'Authorized',
+              'shared==false',
+            );
+          });
+          cy.resetTenant();
 
           // Set Central tenant subfield linking rules
           centralAuthoritySubfields.forEach((tag) => {
@@ -423,7 +446,7 @@ describe('MARC', () => {
 
         it(
           'C770440 Link "Subjects" (6XX) fields of shared MARC bib from Member tenant when Central and Member tenants have different linkable subfields configured (promin)',
-          { tags: ['extendedPathECS', 'promin', 'C770440'] },
+          { tags: ['extendedPathECS', 'promin', 'C770440', 'nonParallel'] },
           () => {
             InventorySearchAndFilter.clearDefaultHeldbyFilter();
             InventoryInstances.searchByTitle(createdRecordIDs[0]);

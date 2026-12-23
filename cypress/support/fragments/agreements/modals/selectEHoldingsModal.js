@@ -11,6 +11,7 @@ import {
   including,
   or,
 } from '../../../../../interactors';
+import InteractorsTools from '../../../utils/interactorsTools';
 
 const selectPackageModal = Modal({ id: 'find-package-title-modal' });
 const searchFilterPane = Section({ title: 'Search & filter' });
@@ -128,6 +129,11 @@ export default {
     cy.expect(
       searchResultsSection.find(MultiColumnListRow({ index: resultIndex })).has({ focused: true }),
     );
+  },
+
+  selectFocusedRecordByEnter() {
+    InteractorsTools.pressEnterOnFocusedMclRow();
+    this.verifySelectPackageModalIsClosed();
   },
 
   verifySelectPackageModalIsClosed() {

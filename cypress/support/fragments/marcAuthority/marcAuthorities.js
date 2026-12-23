@@ -1468,13 +1468,11 @@ export default {
   // so a search (or an API helper reading search/authorities) right after an import can miss them
   waitForAuthoritiesInSearchViaApi(authorityIds, { timeout = 60_000, delay = 2_000 } = {}) {
     return cy.recurse(
-      () =>
-        this.getMarcAuthoritiesViaApi({
-          query: `id==(${authorityIds.join(' or ')})`,
-          limit: 500,
-        }),
-      (authorities) =>
-        authorityIds.every((id) => authorities.some((authority) => authority.id === id)),
+      () => this.getMarcAuthoritiesViaApi({
+        query: `id==(${authorityIds.join(' or ')})`,
+        limit: 500,
+      }),
+      (authorities) => authorityIds.every((id) => authorities.some((authority) => authority.id === id)),
       {
         timeout,
         delay,
@@ -2144,8 +2142,12 @@ export default {
     });
   },
 
-  deleteMarcAuthorityByTitleViaAPI(title, authRefType = 'Authorized') {
-    this.getMarcAuthoritiesViaApi({ limit: 100, query: `keyword="${title}"` }).then((records) => {
+  // additionalQuery: optional CQL appended with "and", e.g. 'shared==false' in a member tenant
+  deleteMarcAuthorityByTitleViaAPI(title, authRefType = 'Authorized', additionalQuery) {
+    const query = additionalQuery
+      ? `keyword="${title}" and ${additionalQuery}`
+      : `keyword="${title}"`;
+    this.getMarcAuthoritiesViaApi({ limit: 100, query }).then((records) => {
       if (records && records.length > 0) {
         records.forEach((record) => {
           if (record.authRefType === authRefType) {

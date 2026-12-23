@@ -208,6 +208,11 @@ export default {
   },
 
   clickCompareUsers() {
+    // Compare users loads at most 4000 non-patron users per tenant, unsorted; on envs with more,
+    // users created by the test can be cut off. Ask for the newest first.
+    cy.intercept({ method: 'GET', pathname: /\/users$/, query: { limit: '4000' } }, (req) => {
+      req.query.query = `${req.query.query} sortby metadata.createdDate/sort.descending`;
+    });
     cy.do([actionsButton.click(), compareUsersButton.click()]);
     [compareRolesSubPane(0), compareRolesSubPane(1)].forEach((pane, index) => {
       cy.expect([

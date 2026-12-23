@@ -42,6 +42,8 @@ describe('MARC', () => {
       const createdRecordIDs = [];
 
       before('Create test data', () => {
+        cy.getAdminToken();
+        MarcAuthorities.deleteMarcAuthorityByTitleViaAPI('C366554');
         cy.createTempUser([
           Permissions.moduleDataImportEnabled.gui,
           Permissions.inventoryAll.gui,

@@ -74,6 +74,10 @@ describe('MARC', () => {
           'C436918 Optimistic locking error appears when 2 different users edit the same "Authority file" from different tenants (consortia) (promin)',
           { tags: ['extendedPathECS', 'promin', 'C436918'] },
           () => {
+            // Force increased limit for UI to load all files
+            cy.intercept('GET', /authority-source-files\?.*limit=\d+/, (req) => {
+              req.url = req.url.replace(/limit=\d+/, 'limit=200');
+            });
             cy.resetTenant();
             cy.login(userA.username, userA.password, {
               path: TopMenu.settingsAuthorityFilesPath,
