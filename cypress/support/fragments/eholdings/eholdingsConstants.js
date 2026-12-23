@@ -28,3 +28,19 @@ export const PACKAGE_ACCESS = {
   PUBLIC: 'Public',
   CONTROLLED: 'Controlled',
 };
+
+// Options of the "Select a search mode" select in the Packages search
+export const PACKAGES_SEARCH_MODES = {
+  ADVANCED_SEARCH: 'Advanced search',
+  EXACT_PHRASE: 'Exact phrase',
+  EXACT_MATCH: 'Exact match',
+  BEGINS_WITH: 'Begins with',
+  CONTAINS_ALL: 'Contains all',
+  CONTAINS_ANY: 'Contains any',
+};
+
+// Options of the "Select a field to search" select in the Packages search
+export const PACKAGES_SEARCH_FIELDS = {
+  PACKAGE_NAME: 'Package name',
+  KEYWORD: 'Keyword',
+};
