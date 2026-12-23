@@ -39,9 +39,15 @@ Cypress.on('fail', (err) => {
     const passwordRegex = new RegExp(Cypress.env('diku_password'), 'g');
     err.message = err.message.replace(passwordRegex, '[FILTERED]');
   }
-  // Mask API key if present in the format apikey=...
-  const apiKeyRegex = /apikey=([A-Za-z0-9\-_]+)/g;
+  // Mask API key if present in the format apikey=... or apiKey=... (case-insensitive;
+  // edge-rtac and the GOBI integration use the capitalized param name)
+  const apiKeyRegex = /apikey=([A-Za-z0-9\-_]+)/gi;
   err.message = err.message.replace(apiKeyRegex, 'apikey=[FILTERED]');
+  // err.stack already has the unmasked message baked in by Cypress before this handler runs,
+  // so it must be scrubbed separately or the key still leaks into the Allure report's trace
+  if (err.stack) {
+    err.stack = err.stack.replace(apiKeyRegex, 'apikey=[FILTERED]');
+  }
   // Rethrow the error in order to retain the test's failed status
   throw err;
 });
