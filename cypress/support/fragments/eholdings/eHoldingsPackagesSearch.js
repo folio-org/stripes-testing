@@ -163,6 +163,9 @@ export default {
     cy.do(TextArea({ id: 'eholdings-search' }).fillIn(query));
     cy.do(Button('Search').click());
   },
+  verifySearchBox({ value = '' } = {}) {
+    cy.expect(TextArea({ id: 'eholdings-search' }).has({ value }));
+  },
   selectSearchField(option) {
     cy.do(searchFieldSelect.choose(option));
     cy.expect(searchFieldSelect.has({ checkedOptionText: option }));

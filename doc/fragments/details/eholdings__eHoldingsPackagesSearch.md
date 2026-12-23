@@ -26,6 +26,7 @@ Exported functions:
 - `selectSearchMode(mode)`
 - `searchByQueryAndWait(query)` search and wait for the packages request
 - `getResultsCount()` number from the "N search results" header
+- `verifySearchBox({ value='' })`
 - `byTag(specialTag)`
 - `verifyTagAbsent(specialTag, openAccordion)`
 - `resetTagFilter()`
