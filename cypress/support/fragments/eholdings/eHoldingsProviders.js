@@ -24,10 +24,14 @@ import {
   Badge,
   KeyValue,
   matching,
+  Icon,
+  Tooltip,
+  Link,
 } from '../../../../interactors';
 import eHoldingsProviderView from './eHoldingsProviderView';
 import { FILTER_STATUSES } from './eholdingsConstants';
 import getRandomPostfix from '../../utils/stringTools';
+import EHoldingsPackages from './eHoldingsPackages';
 
 // eslint-disable-next-line import/no-cycle
 const resultSection = Section({ id: 'search-results' });
@@ -37,6 +41,7 @@ const packagesAccordion = Button({
   id: 'accordion-toggle-button-providerShowProviderList',
 });
 const packagesList = MultiColumnList({ id: 'provider-package-list' });
+const hiddenIcon = Icon({ eyeClosed: true });
 const tagsAccordion = Button({ id: 'accordion-toggle-button-providerShowTags' });
 const providerAccordion = Button({
   id: 'accordion-toggle-button-providerShowProviderSettings',
@@ -478,5 +483,47 @@ export default {
     );
 
     cy.expect(isShown ? targetRow.exists() : targetRow.absent());
+  },
+
+  // The list has no row click handler: the package opens only via the name link (/eholdings/packages/<id>)
+  openPackageFromList(packageName) {
+    cy.do(
+      packagesList
+        .find(MultiColumnListRow({ content: including(packageName), isContainer: false }))
+        .find(Link({ href: including('/eholdings/packages/'), text: packageName }))
+        .click(),
+    );
+  },
+
+  // "Status" cell of the package row: status text, and the hidden (eye) indicator with no "Hidden" label
+  verifyPackageStatusInList(packageName, { status = 'Selected', isHidden = false } = {}) {
+    const statusCell = packagesList
+      .find(MultiColumnListRow({ content: including(packageName), isContainer: false }))
+      .find(MultiColumnListCell({ column: 'Status' }));
+
+    cy.expect([
+      statusCell.has({ content: matching(new RegExp(`^${status}(?![\\s\\S]*Hidden)`)) }),
+      isHidden ? statusCell.find(hiddenIcon).exists() : statusCell.find(hiddenIcon).absent(),
+    ]);
+  },
+
+  verifyHiddenIndicatorTooltipInPackagesList({
+    packageName,
+    pf = true,
+    ftf = true,
+    marc = true,
+  } = {}) {
+    const icon = packagesList
+      .find(MultiColumnListRow({ content: including(packageName), isContainer: false }))
+      .find(MultiColumnListCell({ column: 'Status' }))
+      .find(hiddenIcon);
+
+    cy.do(icon.hoverMouse());
+    cy.expect(
+      Tooltip({
+        text: EHoldingsPackages.getHiddenIndicatorTooltipText({ pf, ftf, marc }),
+      }).exists(),
+    );
+    cy.do(icon.unhoverMouse());
   },
 };

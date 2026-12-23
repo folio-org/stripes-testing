@@ -43,3 +43,6 @@ Exported functions:
 - `verifyAllPackagesHaveStatus(status)` — no row with the other Selection status in the Status column
 - `verifyAllPackagesHaveContentType(contentType)` — no row with another value in the Content type column
 - `verifyPackageShownInList(packageName, isShown)`
+- `openPackageFromList(packageName)` — click the package name link in its row of the "Packages" accordion list (the list has no row click handler)
+- `verifyPackageStatusInList(packageName, { status, isHidden })` — "Status" cell of the package row: status text (default "Selected"), hidden (eye) indicator shown/absent, no "Hidden" label
+- `verifyHiddenIndicatorTooltipInPackagesList({ packageName, pf, ftf, marc })` — hover the hidden indicator in the "Status" cell, verify the "Package is set to hide/exclude in …" tooltip
