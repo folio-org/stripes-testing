@@ -33,6 +33,7 @@ const byTagCheckbox = Checkbox('Search by tags only');
 const accessStatusTypesAccordion = Accordion('Access status types');
 const byAccessStatusTypesCheckbox = Checkbox('Search by access status types only');
 const resultSection = Section({ id: 'search-results' });
+const resetAllButton = Button('Reset all');
 const searchBox = TextArea({ id: 'eholdings-search' });
 
 export default {
@@ -101,6 +102,13 @@ export default {
     cy.do(SelectionList().find(SelectionOption(selectionStatus)).click());
     cy.wait('@getFilteredPackages');
     eHoldingsPackages.waitLoading();
+  },
+  // Same as chooseSelectionStatusOption, but waits for the filtered search request, so the
+  // filter is fully applied (URL updated) before the next action, e.g. "Reset all"
+  chooseSelectionStatusOptionAndWait: (option) => {
+    cy.intercept('GET', /\/eholdings\/packages\?/).as('getFilteredPackages');
+    cy.do(selectionStatusSelection.choose(option));
+    cy.wait('@getFilteredPackages').its('response.statusCode').should('eq', 200);
   },
   // Opens the accordion, checks the given options, then closes it again so a following
   // bySelectionStatus() call (which always toggles the header open) still works as expected
@@ -195,6 +203,12 @@ export default {
     cy.do(searchBox.fillIn(query));
     cy.get('#eholdings-search').type('{enter}');
     cy.wait('@searchPackages').its('response.statusCode').should('eq', 200);
+  },
+  verifyResetAllButtonDisabled(isDisabled = true) {
+    cy.expect(resetAllButton.has({ disabled: isDisabled }));
+  },
+  clickResetAll() {
+    cy.do(resetAllButton.click());
   },
   selectSearchField(option) {
     cy.do(searchFieldSelect.choose(option));
