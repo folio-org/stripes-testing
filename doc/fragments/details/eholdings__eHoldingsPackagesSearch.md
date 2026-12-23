@@ -26,6 +26,13 @@ Exported functions:
 - `selectSearchMode(mode)`
 - `searchByQueryAndWait(query)` search and wait for the packages request
 - `getResultsCount()` number from the "N search results" header
+- `fillSearchBox(query)` fill in the search box without running the search
+- `verifySearchBox({ value='', isClearIconShown=false })`
+- `clickClearIcon()` clear icon of the search box
+- `verifySearchButtonDisabled(isDisabled=true)`
+- `verifyInitialEmptyState()` results pane before any search ("Enter a query to show search results.")
+- `clickSearchAndWait()` click "Search" and wait for the packages request
+- `searchByQueryWithEnterKey(query)` replace the search box text, press Enter and wait for the packages request
 - `byTag(specialTag)`
 - `verifyTagAbsent(specialTag, openAccordion)`
 - `resetTagFilter()`

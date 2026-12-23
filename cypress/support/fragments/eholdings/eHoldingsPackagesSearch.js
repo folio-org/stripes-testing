@@ -33,6 +33,7 @@ const byTagCheckbox = Checkbox('Search by tags only');
 const accessStatusTypesAccordion = Accordion('Access status types');
 const byAccessStatusTypesCheckbox = Checkbox('Search by access status types only');
 const resultSection = Section({ id: 'search-results' });
+const searchBox = TextArea({ id: 'eholdings-search' });
 
 export default {
   byContentType: (type) => {
@@ -162,6 +163,38 @@ export default {
   searchByQuery(query) {
     cy.do(TextArea({ id: 'eholdings-search' }).fillIn(query));
     cy.do(Button('Search').click());
+  },
+  // fills in the search box without running the search
+  fillSearchBox(query) {
+    cy.do(searchBox.fillIn(query));
+  },
+  verifySearchBox({ value = '' /* , isClearIconShown = false */ } = {}) {
+    cy.expect(searchBox.has({ value }));
+    // TODO: enable when the clear icon is implemented in the search box
+    // cy.expect(searchBox.has({ hasClearIcon: isClearIconShown }));
+  },
+  clickClearIcon() {
+    cy.do(searchBox.clear());
+  },
+  verifySearchButtonDisabled(isDisabled = true) {
+    cy.expect(Button('Search').has({ disabled: isDisabled }));
+  },
+  // results pane before any search is run
+  verifyInitialEmptyState() {
+    cy.expect(resultSection.find(HTML('Enter a query to show search results.')).exists());
+  },
+  // clicks "Search" and waits for the search request
+  clickSearchAndWait() {
+    cy.intercept({ method: 'GET', pathname: '/eholdings/packages' }).as('searchPackages');
+    cy.do(Button('Search').click());
+    cy.wait('@searchPackages').its('response.statusCode').should('eq', 200);
+  },
+  // replaces the search box text and presses Enter, then waits for the search request
+  searchByQueryWithEnterKey(query) {
+    cy.intercept({ method: 'GET', pathname: '/eholdings/packages' }).as('searchPackages');
+    cy.do(searchBox.fillIn(query));
+    cy.get('#eholdings-search').type('{enter}');
+    cy.wait('@searchPackages').its('response.statusCode').should('eq', 200);
   },
   selectSearchField(option) {
     cy.do(searchFieldSelect.choose(option));
