@@ -32,7 +32,8 @@ Exported functions:
 - `verifySelectionStatusFilter(groupedOptions, selectedOption)` — Actions dropdown open: Selection status dropdown value, "Filter options list" box and grouped options
 - `verifyContentTypeFilterSelected(option)` — Actions dropdown open: Content type select value
 - `verifyShowColumnsOptions({ checked, unchecked })` — Actions dropdown open: "Show columns" checkbox states
-- `getProviderPackagesTotalViaApi(providerId, { selected, contentType })` — `meta.totalResults` of the provider packages list for the given Selection status / Content type filters
+- `getProviderPackagesViaApi(providerId, { selected, contentType, visibility, count })` — response body of the provider packages list for the given filters
+- `getProviderPackagesTotalViaApi(providerId, filters)` — `meta.totalResults` for the same filters
 - `verifyPackagesRecordsFound(totalResults)` — "Records found" of the Packages accordion (10001 → "Over 10,000")
 - `selectSelectionStatusInPackages(option)` — Actions dropdown open: choose a Selection status option
 - `selectContentTypeInPackages(contentType)` — Actions dropdown open: choose a Content type option
@@ -43,3 +44,5 @@ Exported functions:
 - `verifyAllPackagesHaveStatus(status)` — no row with the other Selection status in the Status column
 - `verifyAllPackagesHaveContentType(contentType)` — no row with another value in the Content type column
 - `verifyPackageShownInList(packageName, isShown)`
+- `verifyPackagesFilterBadgeTooltip(tooltipText)` — hovers the applied-filter badge and checks its tooltip
+- `verifyAllPackageNamesContain(term)` — every row of the Package name column contains the term (case-insensitive)

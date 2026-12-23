@@ -24,6 +24,7 @@ import {
   Badge,
   KeyValue,
   matching,
+  Tooltip,
 } from '../../../../interactors';
 import eHoldingsProviderView from './eHoldingsProviderView';
 import { FILTER_STATUSES } from './eholdingsConstants';
@@ -368,9 +369,11 @@ export default {
   },
 
   // filters: { selected: true|false, contentType: 'E-Book' } - the same values the accordion filters send
-  getProviderPackagesTotalViaApi(providerId, { selected, contentType } = {}) {
-    const searchParams = { count: 1 };
+  // visibility: 'hiddenSomewhere', 'visibleSomewhere', ... (sent together with selected: true by the UI)
+  getProviderPackagesViaApi(providerId, { selected, contentType, visibility, count = 25 } = {}) {
+    const searchParams = { count };
     if (selected !== undefined) searchParams['filter[selected]'] = String(selected);
+    if (visibility) searchParams['filter[visibility]'] = visibility;
     if (contentType) {
       searchParams['filter[type]'] = contentType.toLowerCase().replace(/[^a-z0-9]/g, '');
     }
@@ -381,7 +384,13 @@ export default {
         searchParams,
         isDefaultSearchParamsRequired: false,
       })
-      .then(({ body }) => body.meta.totalResults);
+      .then(({ body }) => body);
+  },
+
+  getProviderPackagesTotalViaApi(providerId, filters = {}) {
+    return this.getProviderPackagesViaApi(providerId, { ...filters, count: 1 }).then(
+      (body) => body.meta.totalResults,
+    );
   },
 
   // "Records found" of the Packages accordion; the API returns 10001 when there are over 10,000 packages
@@ -438,6 +447,32 @@ export default {
   verifyPackagesFilterBadge(count) {
     if (count === null) cy.expect(packagesSection.find(Badge()).absent());
     else cy.expect(packagesSection.find(Badge()).has({ value: String(count) }));
+  },
+
+  // Hovers the applied-filter badge (the tooltip listens to mouseover in the capture phase)
+  verifyPackagesFilterBadgeTooltip(tooltipText) {
+    const badge = packagesSection.find(Badge());
+
+    cy.do(badge.perform((el) => el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))));
+    cy.expect(Tooltip({ text: tooltipText }).exists());
+    cy.do(badge.perform((el) => el.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))));
+  },
+
+  // Every package shown in the list has the term in its name (case-insensitive)
+  verifyAllPackageNamesContain(term) {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    cy.expect([
+      packagesList.find(MultiColumnListRow({ index: 0 })).exists(),
+      packagesList
+        .find(
+          MultiColumnListCell({
+            column: 'Package name',
+            content: matching(new RegExp(`^(?!.*${escaped})`, 'is')),
+          }),
+        )
+        .absent(),
+    ]);
   },
 
   closeActionsMenuInPackagesSection() {
