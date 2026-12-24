@@ -412,6 +412,8 @@ export default {
     // choose() only dispatches change events; focus the select first, as a user click would
     cy.do(DropdownMenu().find(Select()).focus());
     cy.do(DropdownMenu().find(Select()).choose(contentType));
+    // Check the value only after the list reloads: a re-render can reset what the select shows
+    cy.expect(packagesSection.find(Spinner()).absent());
     this.verifyContentTypeFilterSelected(contentType);
   },
 
@@ -445,6 +447,33 @@ export default {
     else cy.expect(packagesSection.find(Badge()).has({ value: String(count) }));
   },
 
+  // Hover the applied-filter badge: tooltip "1 applied filter" / "<N> applied filters".
+  // Stripes Tooltip shows on "mouseover" caught (capture phase) by the wrapper of the badge
+  verifyPackagesFilterBadgeTooltip(count) {
+    const badge = packagesSection.find(Badge());
+
+    cy.do(badge.perform((el) => el.dispatchEvent(new Event('mouseover'))));
+    cy.expect(Tooltip({ text: `${count} applied ${count === 1 ? 'filter' : 'filters'}` }).exists());
+    cy.do(badge.perform((el) => el.dispatchEvent(new Event('mouseout'))));
+  },
+
+  // Every package row shown in the list contains the search term (case-insensitive)
+  verifyAllPackagesContainSearchTerm(term) {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    cy.expect([
+      packagesList.find(MultiColumnListRow({ index: 0 })).exists(),
+      packagesList
+        .find(
+          MultiColumnListRow({
+            content: matching(new RegExp(`^(?![\\s\\S]*${escaped})`, 'i')),
+            isContainer: false,
+          }),
+        )
+        .absent(),
+    ]);
+  },
+
   closeActionsMenuInPackagesSection() {
     cy.do(packagesActionsButton.click());
     cy.expect(DropdownMenu().absent());
@@ -460,12 +489,14 @@ export default {
     ]);
   },
 
-  // Every package shown in the list has this content type
-  verifyAllPackagesHaveContentType(contentType) {
+  // Every package shown in the list has this content type.
+  // requireRows: false also accepts an empty list (when the filters may legitimately match nothing)
+  verifyAllPackagesHaveContentType(contentType, { requireRows = true } = {}) {
     const escaped = contentType.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+    if (requireRows) cy.expect(packagesList.find(MultiColumnListRow({ index: 0 })).exists());
     cy.expect([
-      packagesList.find(MultiColumnListRow({ index: 0 })).exists(),
+      packagesSection.find(Spinner()).absent(),
       packagesList
         .find(
           MultiColumnListCell({
