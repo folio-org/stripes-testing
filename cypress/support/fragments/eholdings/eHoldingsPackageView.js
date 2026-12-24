@@ -24,6 +24,7 @@ import {
   or,
 } from '../../../../interactors';
 import EHoldingsPackages from './eHoldingsPackages';
+import { verifyFormattedDescription } from './eHoldingsNewCustomPackage';
 import EHoldingsProviderView from './eHoldingsProviderView';
 import EHoldingsResourceView from './eHoldingsResourceView';
 import ExportSettingsModal from './modals/exportSettingsModal';
@@ -677,6 +678,25 @@ export default {
 
   verifyCustomDescription(description) {
     cy.expect(customDescriptionKeyValue.has({ value: including(description) }));
+  },
+
+  // Formatting of "Custom description" (read-only editor) in "Package settings"; see
+  // verifyFormattedDescription in eHoldingsNewCustomPackage.js for the keys of formatting
+  verifyCustomDescriptionFormatting(formatting) {
+    cy.expect(customDescriptionKeyValue.exists());
+    verifyFormattedDescription(
+      () => cy.contains('[class^=kvLabel]', 'Custom description').closest('[class^=kvRoot]'),
+      formatting,
+    );
+  },
+
+  // A link in "Custom description" opens in a new browser tab
+  verifyCustomDescriptionLinkOpensInNewTab(url, linkText) {
+    cy.do(
+      customDescriptionKeyValue.find(Link({ href: url, text: linkText })).perform((el) => {
+        expect(el.getAttribute('target')).to.eq('_blank');
+      }),
+    );
   },
 
   verifyProxy(proxyName) {
