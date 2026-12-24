@@ -382,7 +382,9 @@ describe('Lists', () => {
 
             testData.createdCustomFieldIds = createdCustomFields.map(({ id }) => id);
 
-            return Lists.waitForCustomFieldToBeQueryable(getCustomFieldLabels(), recordType);
+            getCustomFieldLabels().forEach((label) => {
+              Lists.waitForCustomFieldToBeQueryable(label, recordType);
+            });
           });
       });
 
@@ -497,7 +499,7 @@ describe('Lists', () => {
           .then(() => {
             return Lists.waitForCustomFieldToBeQueryable(
               `User — ${testData.customField.name}`,
-              recordType
+              recordType,
             );
           });
       });

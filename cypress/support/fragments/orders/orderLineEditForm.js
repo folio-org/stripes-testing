@@ -698,8 +698,20 @@ export default {
     cy.do([SelectionList().filter(option), SelectionList().select(including(option))]);
     cy.wait(500); // Wait for selection to complete
   },
+  selectFundDistributionDropDownValue(label, option, index = 0) {
+    cy.wait(1000); // Wait for elements to be ready
+    cy.do([
+      fundDistributionDetailsSection
+        .find(RepeatableFieldItem({ index }))
+        .find(Selection(including(label)))
+        .open(),
+    ]);
+    cy.wait(500); // Wait for dropdown to open
+    cy.do([SelectionList().filter(option), SelectionList().select(including(option))]);
+    cy.wait(500); // Wait for selection to complete
+  },
   selectFundDistribution(fund, index) {
-    this.selectDropDownValue('Fund ID', fund, index);
+    this.selectFundDistributionDropDownValue('Fund ID', fund, index);
   },
   expandFundIdDropdown(index = 0) {
     cy.do(

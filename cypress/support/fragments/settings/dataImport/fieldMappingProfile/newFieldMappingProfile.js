@@ -34,6 +34,7 @@ import {
   FOLIO_RECORD_TYPE,
   INCOMING_RECORD_NAMES,
   INSTANCE_STATUS_TERM_NAMES,
+  INVENTORY_ITEMS,
   LOCATION_NAMES,
 } from '../../../../constants';
 import getRandomPostfix from '../../../../utils/stringTools';
@@ -253,34 +254,41 @@ const addLocation = (profile) => {
   }
 };
 
+const addDonorWithExistingStatus = (value, index) => {
+  cy.do(addDonorButton.click());
+  cy.expect(Button('Donor look-up').exists());
+  cy.do(
+    Button({
+      id: `profile.mappingDetails.mappingFields[44].subfields.${index}.fields.0.value-plugin`,
+    }).click(),
+  );
+  cy.expect(addDonorsModal.exists());
+  cy.do(addDonorsModal.find(TextField({ id: 'input-record-search' })).fillIn(value));
+  cy.wait(1000);
+  cy.do(addDonorsModal.find(searchButton).click());
+  cy.expect(addDonorsModal.find(HTML(including('1 record found'))).exists());
+  cy.do(MultiColumnListCell(value).click({ row: 0, columnIndex: 0 }));
+};
+
+const addDonorWithNewStatus = (value, index) => {
+  cy.do([
+    addDonorButton.click(),
+    TextField({
+      name: `profile.mappingDetails.mappingFields[44].subfields.${index}.fields.0.value`,
+    }).fillIn(value),
+  ]);
+};
+
 const addDonor = (profile) => {
   if (profile.donor) {
     for (let i = 0; i < profile.donor.length; i++) {
+      // `index` targets a specific Donor row (e.g. when rows already exist); defaults to loop position
+      const donorFieldIndex = profile.donor[i].index ?? i;
+
       if (profile.donor[i].existingStatus === true) {
-        cy.do(addDonorButton.click());
-        cy.expect(Button('Donor look-up').exists());
-        cy.do(
-          Button({
-            id: `profile.mappingDetails.mappingFields[44].subfields.${i}.fields.0.value-plugin`,
-          }).click(),
-        );
-        cy.expect(addDonorsModal.exists());
-        cy.do(
-          addDonorsModal
-            .find(TextField({ id: 'input-record-search' }))
-            .fillIn(profile.donor[i].value),
-        );
-        cy.wait(1000);
-        cy.do(addDonorsModal.find(searchButton).click());
-        cy.expect(addDonorsModal.find(HTML(including('1 record found'))).exists());
-        cy.do(MultiColumnListCell(profile.donor[i].value).click({ row: 0, columnIndex: 0 }));
+        addDonorWithExistingStatus(profile.donor[i].value, donorFieldIndex);
       } else {
-        cy.do([
-          addDonorButton.click(),
-          TextField({
-            name: `profile.mappingDetails.mappingFields[44].subfields.${i}.fields.0.value`,
-          }).fillIn(profile.donor[i].value),
-        ]);
+        addDonorWithNewStatus(profile.donor[i].value, donorFieldIndex);
       }
     }
   }
@@ -885,6 +893,7 @@ export default {
   fillItemIdentifier: (identifier) => cy.do(TextField('Item identifier').fillIn(identifier)),
   fillAccessionNumber: (number) => cy.do(TextField('Accession number').fillIn(number)),
   fillCopyNumber: (number) => cy.do(TextField('Copy number').fillIn(number)),
+  fillEnumeration: (value) => cy.do(TextField(INVENTORY_ITEMS.ENUMERATION).fillIn(value)),
   fillVendorInvoiceNumber: (number) => cy.do(TextField('Vendor invoice number*').fillIn(number)),
   fillQuantity: (quantity) => cy.do(TextField('Quantity*').fillIn(quantity)),
   fillSubTotal: (number) => cy.do(TextField('Sub-total*').fillIn(number)),
@@ -1441,14 +1450,14 @@ export default {
               // optional: profile.catalogedDate, e.g. '###TODAY###'
               mappingFields: profile.catalogedDate
                 ? [
-                    {
-                      name: 'catalogedDate',
-                      enabled: true,
-                      path: 'instance.catalogedDate',
-                      value: profile.catalogedDate,
-                      subfields: [],
-                    },
-                  ]
+                  {
+                    name: 'catalogedDate',
+                    enabled: true,
+                    path: 'instance.catalogedDate',
+                    value: profile.catalogedDate,
+                    subfields: [],
+                  },
+                ]
                 : [],
             },
           },
@@ -2288,6 +2297,7 @@ export default {
     name,
     administrativeNote,
     administrativeNotes,
+    // eslint-disable-next-line no-shadow
     catalogedDate,
   }) => {
     const noteValues = administrativeNotes ?? [`"${administrativeNote}"`];
@@ -2405,6 +2415,7 @@ export default {
     name,
     adminNote,
     statisticalCode,
+    // eslint-disable-next-line no-shadow
     holdingsType,
   }) => {
     const extendExisting = (fieldName, path, subfields) => ({

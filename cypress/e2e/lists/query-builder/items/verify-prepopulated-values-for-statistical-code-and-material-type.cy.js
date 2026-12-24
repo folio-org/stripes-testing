@@ -99,8 +99,8 @@ describe('Lists', () => {
       });
 
       it(
-        'C540400 The fields "Material type — Name", "Items — Statistical code" have prepopulated values in the "Value" dropdown (athena)',
-        { tags: ['extendedPath', 'athena', 'C540400'] },
+        'C1464159 The fields "Material type — Name", "Items — Statistical code" have prepopulated values in the "Value" dropdown (athena)',
+        { tags: ['extendedPath', 'athena', 'C1464159'] },
         () => {
           // Step 1: Click "New" button, add list name, select "Items" record type
           Lists.openNewListPane();

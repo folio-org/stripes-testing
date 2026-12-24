@@ -136,17 +136,22 @@ describe('Orders', () => {
         '50',
         location.name,
       );
+      cy.wait(3000);
       OrderLines.backToEditingOrder();
       Orders.openOrder();
+      cy.wait(3000);
       cy.visit(TopMenu.settingsInvoiveApprovalPath);
       SettingsInvoices.uncheckApproveAndPayCheckboxIfChecked();
       cy.visit(TopMenu.invoicesPath);
       Invoices.createRolloverInvoice(firstInvoice, organization.name);
+      cy.wait(3000);
       Invoices.createInvoiceLineFromPol(orderNumber);
       // Need to wait, while data will be loaded
       cy.wait(4000);
       Invoices.approveInvoice();
+      cy.wait(3000);
       Invoices.payInvoice();
+      cy.wait(3000);
     });
     cy.createTempUser([
       permissions.uiInvoicesCanViewInvoicesAndInvoiceLines.gui,

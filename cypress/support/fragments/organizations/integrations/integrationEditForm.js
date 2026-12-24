@@ -13,6 +13,7 @@ import InteractorsTools from '../../../utils/interactorsTools';
 import IntegrationStates from './integrationStates';
 
 const integrationViewForm = Section({ id: 'integration-form' });
+const ftpSection = Section({ id: 'ftp' });
 
 const schedulingSection = Section({ id: 'scheduling' });
 
@@ -54,6 +55,9 @@ export default {
     fields.forEach(({ label, conditions }) => {
       cy.expect(buttons[label].has(conditions));
     });
+  },
+  fillServerAddress(address) {
+    cy.do(ftpSection.find(TextField(including('Server address'))).fillIn(address));
   },
   setScheduleOptions({ frequency = '1', period = 'Daily', time } = {}) {
     // time should be in UTC

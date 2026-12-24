@@ -89,7 +89,9 @@ describe('Data Export', () => {
       cy.resetTenant();
       cy.getAdminToken();
       cy.deleteAuthorizationRoleApi(testData.centralRoleId);
-      cy.deleteAuthorizationRoleApi(testData.roleId);
+      cy.getUserRoleIdByNameApi(testData.roleName).then((roleId) => {
+        if (roleId) cy.deleteAuthorizationRoleApi(roleId);
+      });
       Users.deleteViaApi(user.userId);
       cy.setTenant(Affiliations.College);
       cy.deleteAuthorizationRoleApi(testData.collegeRoleId);
@@ -106,7 +108,7 @@ describe('Data Export', () => {
 
         rolesToSearch.forEach((roleName) => {
           AuthorizationRoles.searchRole(roleName);
-          AuthorizationRoles.verifyRolesCount(0);
+          AuthorizationRoles.checkRoleFound(roleName, false);
         });
 
         AuthorizationRoles.searchRole('');
@@ -117,6 +119,8 @@ describe('Data Export', () => {
 
         // Step 3: Populate "Name*" field with any role name
         AuthorizationRoles.fillRoleNameDescription(testData.roleName);
+        AuthorizationRoles.focusOnNameField();
+        AuthorizationRoles.focusOnNameField({ isFocused: false });
         AuthorizationRoles.checkSaveButton();
 
         // Step 4: Click "Select application" button, Select all applications, Click "Save and close" button
@@ -136,10 +140,6 @@ describe('Data Export', () => {
         AuthorizationRoles.clickSaveButton();
         AuthorizationRoles.checkAfterSaveCreate(testData.roleName);
         AuthorizationRoles.checkCapabilitySetsAccordionCounter(`${capabSetsToAssign.length}`);
-
-        cy.getUserRoleIdByNameApi(testData.roleName).then((roleId) => {
-          testData.roleId = roleId;
-        });
 
         AuthorizationRoles.clickOnRoleName(testData.roleName);
         AuthorizationRoles.clickAssignUsersButton();
@@ -174,7 +174,7 @@ describe('Data Export', () => {
 
         rolesToSearch.forEach((roleName) => {
           AuthorizationRoles.searchRole(roleName);
-          AuthorizationRoles.verifyRolesCount(0);
+          AuthorizationRoles.checkRoleFound(roleName, false);
         });
       },
     );

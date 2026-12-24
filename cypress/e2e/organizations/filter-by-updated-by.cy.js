@@ -69,6 +69,7 @@ describe('Organizations', () => {
               name: `${testData.organizations.org2.name}-edited`,
               code: testData.organizations.org2.code,
             });
+            cy.wait(3000);
 
             cy.login(testData.users[0].username, testData.users[0].password, {
               path: TopMenu.organizationsPath,

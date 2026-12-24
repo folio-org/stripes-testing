@@ -339,7 +339,7 @@ describe('Bulk-edit', () => {
             `$a ${testData.marcInstance.title}`,
           );
           InventoryViewSource.close();
-
+          InventoryInstance.waitLoading();
           InventorySearchAndFilter.byKeywords(testData.folioInstance.title);
           InventorySearchAndFilter.selectYesfilterStaffSuppress();
           InventoryInstance.waitLoading();

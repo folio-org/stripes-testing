@@ -181,12 +181,32 @@ export default {
       .then(({ body }) => body);
   },
   deleteAcquisitionUnitViaApi(acqUnitId, failOnStatusCode) {
-    return cy.okapiRequest({
-      method: 'DELETE',
-      path: `acquisitions-units/units/${acqUnitId}`,
-      isDefaultSearchParamsRequired: false,
-      failOnStatusCode,
-    });
+    // DELETE only soft-deletes the unit, and mod-invoice still adds soft-deleted units with
+    // protectRead=false to invoice search queries (too many of them cause 500 on invoice search).
+    // Set protectRead=true first; this step never fails the cleanup.
+    return cy
+      .okapiRequest({
+        path: `acquisitions-units/units/${acqUnitId}`,
+        isDefaultSearchParamsRequired: false,
+        failOnStatusCode: false,
+      })
+      .then(({ status, body }) => {
+        if (status === 200 && body.protectRead === false) {
+          cy.okapiRequest({
+            method: 'PUT',
+            path: `acquisitions-units/units/${acqUnitId}`,
+            body: { ...body, protectRead: true },
+            isDefaultSearchParamsRequired: false,
+            failOnStatusCode: false,
+          });
+        }
+      })
+      .then(() => cy.okapiRequest({
+        method: 'DELETE',
+        path: `acquisitions-units/units/${acqUnitId}`,
+        isDefaultSearchParamsRequired: false,
+        failOnStatusCode,
+      }));
   },
   assignUserViaApi(userId, acquisitionsUnitId) {
     return cy

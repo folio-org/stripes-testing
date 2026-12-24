@@ -44,6 +44,7 @@ describe('Lists', () => {
       cy.resetTenant();
       // Skip test if "Enable consortium title level requests (TLR)" active in Settings -> Circulation -> Consortium title level requests (TLR).
       // If this setting is enabled, the item 'Check out' from the member tenant doesn't work, and the test is not applicable for that environment.
+      // If the setting doesn't exist in the environment, it counts as disabled and the test runs.
       TitleLevelRequests.getConsortiumTitleLevelRequestsStatus().then((isTlrEnabled) => {
         if (isTlrEnabled) {
           this.skip();

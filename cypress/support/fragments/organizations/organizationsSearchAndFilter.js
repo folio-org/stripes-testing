@@ -178,6 +178,7 @@ export default {
 
   filterByUpdater(userName) {
     this.openUpdatedByAccordion();
+    cy.wait(2000);
     cy.do([
       Button('Find User').click(),
       TextField({ name: 'query' }).fillIn(userName),

@@ -46,7 +46,7 @@ describe('Lists', () => {
           const srsAuthority = entityTypes.find((et) => et.label === 'SRS Authority');
           expect(srsAuthority.label).to.equal('SRS Authority');
           expect(srsAuthority.crossTenantQueriesEnabled).to.equal(false);
-          expect(srsAuthority.missingPermissions).to.be.equal(null);
+          expect(srsAuthority.missingPermissions).to.deep.equal([]);
         });
       },
     );
