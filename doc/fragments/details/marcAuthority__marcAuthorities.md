@@ -39,6 +39,7 @@ Functions:
 - `clickNumberOfTitlesByHeading(heading)`
 - `verifyEmptyNumberOfTitlesForRowWithValue(value)`
 - `clickOnNumberOfTitlesForRowWithValue(value, itemCount)`
+- `verifyNumberOfTitlesLinkOpensInNewTab(value, itemCount)`
 - `verifyFirstValueSaveSuccess(successMsg, txt)`
 - `verifyLDRFieldSavedSuccessfully(successMsg, statusDropdownValue, typeDropdownValue, elvlDropdownValue, punctDropdownValue)`
 - `checkRow(expectedHeadingReference)`
