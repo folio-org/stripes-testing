@@ -273,6 +273,60 @@ export default {
     verifyFormattedDescription(() => cy.get(customDescriptionContent), formatting);
   },
 
+  // The "Custom description" helpers above and below work in both the "New custom package" form and
+  // the edit form of a package (the editor has the same id there).
+  // Typical TestRail flow, one method per step; formatting: see verifyFormattedDescription
+
+  // Types the bold/italic/underline/all-formats fragments on separate lines and formats each of them.
+  // Each fragment is typed first, then selected and formatted, so the marks don't carry over to the
+  // next line
+  addFormattedTextFragmentsToCustomDescription({ bold, italic, underline, allFormats }) {
+    this.typeInCustomDescription(
+      `${bold}{enter}${italic}{enter}${underline}{enter}${allFormats}{enter}`,
+    );
+    this.formatTextInCustomDescription(bold, ['bold']);
+    this.formatTextInCustomDescription(italic, ['italic']);
+    this.formatTextInCustomDescription(underline, ['underline']);
+    this.formatTextInCustomDescription(allFormats, ['bold', 'italic', 'underline']);
+    this.verifyCustomDescriptionFormatting({ bold, italic, underline, allFormats });
+  },
+
+  // Adds a numbered list and a bulleted list at the end; the indented item is sunk with Tab.
+  // indentedItem must be the last of bulletedItems
+  addListsToCustomDescription({ numberedItems, bulletedItems, indentedItem }) {
+    this.placeCursorAtEndOfCustomDescription();
+    this.clickCustomDescriptionToolbarButton('orderedList');
+    // Enter on an empty list item leaves the list
+    this.typeInCustomDescription(`${numberedItems.join('{enter}')}{enter}{enter}`);
+    this.clickCustomDescriptionToolbarButton('bulletList');
+    this.typeInCustomDescription(bulletedItems.join('{enter}'));
+    // cy.type does not send Tab; a real key press reaches the editor's keymap (sink list item)
+    cy.realPress('Tab');
+    // leave the nested list, then the list itself
+    this.typeInCustomDescription('{enter}{enter}{enter}');
+    this.verifyCustomDescriptionFormatting({ numberedItems, bulletedItems, indentedItem });
+  },
+
+  // Adds the text as a new paragraph, applies the heading text style to the paragraph holding the
+  // heading fragment (text styles apply to the whole paragraph) and clicks Left, Center, Right in turn
+  addHeadingWithAlignmentsToCustomDescription(text, { heading, headingLevel = 1 }) {
+    this.typeInCustomDescription(text);
+    this.selectTextInCustomDescription(heading);
+    this.chooseCustomDescriptionTextStyle(`Heading ${headingLevel}`);
+    ['alignLeft', 'alignCenter', 'alignRight'].forEach((alignmentButton) => {
+      this.selectTextInCustomDescription(heading);
+      this.clickCustomDescriptionToolbarButton(alignmentButton);
+    });
+    this.verifyCustomDescriptionFormatting({ heading, headingLevel, alignment: 'right' });
+  },
+
+  // link: { text, url } - the text must already be in the editor
+  addLinkToCustomDescription(link) {
+    this.selectTextInCustomDescription(link.text);
+    this.insertLinkInCustomDescription(link.url);
+    this.verifyCustomDescriptionFormatting({ link });
+  },
+
   verifyNewCustomPackageFormFields: () => {
     cy.expect([
       nameField.exists(),
