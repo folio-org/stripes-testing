@@ -1237,16 +1237,31 @@ export default {
 
   // withTenantName: also match an option shown with the tenant name, "Name (Tenant name)(counter)",
   // like the "Effective location (item)" options on an ECS member tenant
+  // withDuplicateLabels: see selectMultiSelectFilterOption; checks that an option with this label
+  // and the expected count exists
   verifyMultiSelectFilterOptionCount(
     accordionName,
     optionName,
     expectedCount,
     withTenantName = false,
+    withDuplicateLabels = false,
   ) {
     const multiSelect = paneFilterSection.find(Accordion(accordionName)).find(MultiSelect());
     const escapedValue = optionName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
     const tenantNamePattern = withTenantName ? '(?: \\([^()]+\\))?' : '';
     cy.do(multiSelect.open());
+    if (withDuplicateLabels) {
+      cy.expect(
+        multiSelect
+          .find(
+            MultiSelectOption(
+              matching(new RegExp(`^${escapedValue}${tenantNamePattern}\\(${expectedCount}\\)$`)),
+            ),
+          )
+          .exists(),
+      );
+      return;
+    }
     cy.expect(
       multiSelect
         .find(
@@ -1341,12 +1356,34 @@ export default {
   },
 
   // withTenantName: see verifyMultiSelectFilterOptionCount
-  selectMultiSelectFilterOption(accordionName, optionName, withTenantName = false) {
+  // withDuplicateLabels: several options can have the same label, e.g. on an ECS member tenant
+  // the language codes "eng" and "en" (from shared records) are both shown as "English";
+  // then select the matching option with the most records
+  selectMultiSelectFilterOption(
+    accordionName,
+    optionName,
+    withTenantName = false,
+    withDuplicateLabels = false,
+  ) {
     const multiSelect = paneFilterSection.find(Accordion(accordionName)).find(MultiSelect());
     const escapedValue = optionName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
     const tenantNamePattern = withTenantName ? '(?: \\([^()]+\\))?' : '';
     cy.do(multiSelect.open());
     cy.wait(1_000);
+    if (withDuplicateLabels) {
+      const optionPattern = new RegExp(`^${escapedValue}${tenantNamePattern}\\((\\d+)\\)$`);
+      const countOf = (option) => Number(option.match(optionPattern)[1]);
+      // option texts as the MultiSelectOption interactor reads them (trailing "+"/"-" removed)
+      cy.get('[class^=multiSelectMenu] [class^=multiSelectOption-]').then((optionElements) => {
+        const matchedOptions = [...optionElements]
+          .map((element) => (element.textContent || '').replace(/[+-]$/, ''))
+          .filter((option) => optionPattern.test(option))
+          .sort((a, b) => countOf(b) - countOf(a));
+        expect(matchedOptions.length, `options matching ${optionPattern}`).to.be.greaterThan(0);
+        cy.do(multiSelect.select([matchedOptions[0]]));
+      });
+      return;
+    }
     cy.do(
       multiSelect.select([matching(new RegExp(`^${escapedValue}${tenantNamePattern}\\(\\d+\\)$`))]),
     );

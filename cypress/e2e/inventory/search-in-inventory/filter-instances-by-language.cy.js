@@ -61,6 +61,11 @@ describe('Inventory', () => {
             InventorySearchAndFilter.instanceTabIsDefault();
             cy.ifConsortia(true, () => {
               InventorySearchAndFilter.clearDefaultHeldbyFilter();
+              // a member tenant also lists shared records, which this user cannot open:
+              // show local records only, and wait until the result list is updated
+              InventorySearchAndFilter.byShared('No');
+              InventorySearchAndFilter.verifyResultListExists();
+              InventorySearchAndFilter.checkNoSharedInstancesInResultList();
             });
           });
       });
@@ -88,6 +93,8 @@ describe('Inventory', () => {
           InventorySearchAndFilter.selectMultiSelectFilterOption(
             testData.languageAccordionName,
             LANGUAGES[0].name,
+            false,
+            true,
           );
           InventorySearchAndFilter.verifyMultiSelectFilterOptionSelected(
             testData.languageAccordionName,
@@ -98,6 +105,8 @@ describe('Inventory', () => {
               testData.languageAccordionName,
               LANGUAGES[0].name,
               instances1.response.body.totalRecords,
+              false,
+              true,
             );
             testData.selectedRecordsCount = instances1.response.body.totalRecords;
             const recordsCount = Number(testData.selectedRecordsCount).toLocaleString('en-US'); // Format count for display
@@ -114,6 +123,8 @@ describe('Inventory', () => {
           InventorySearchAndFilter.selectMultiSelectFilterOption(
             testData.languageAccordionName,
             LANGUAGES[1].name,
+            false,
+            true,
           );
           InventorySearchAndFilter.verifyMultiSelectFilterOptionSelected(
             testData.languageAccordionName,
@@ -135,6 +146,8 @@ describe('Inventory', () => {
           InventorySearchAndFilter.selectMultiSelectFilterOption(
             testData.languageAccordionName,
             LANGUAGES[0].name,
+            false,
+            true,
           );
           InventorySearchAndFilter.verifyMultiSelectFilterOptionSelected(
             testData.languageAccordionName,
@@ -150,11 +163,17 @@ describe('Inventory', () => {
               testData.languageAccordionName,
               LANGUAGES[1].name,
               instances3.response.body.totalRecords,
+              false,
+              true,
             );
           });
 
           // 7. Reset filter, verify result list is empty
           InventorySearchAndFilter.clearFilter(testData.languageAccordionName);
+          cy.ifConsortia(true, () => {
+            // also remove the "Shared: No" filter set in before(), so that no filter is left
+            InventorySearchAndFilter.byShared('No', false);
+          });
           InventorySearchAndFilter.verifyResultPaneEmpty();
 
           // 8. Search all results
@@ -167,6 +186,8 @@ describe('Inventory', () => {
           InventorySearchAndFilter.selectMultiSelectFilterOption(
             testData.languageAccordionName,
             LANGUAGES[2].name,
+            false,
+            true,
           );
           InventorySearchAndFilter.verifyMultiSelectFilterOptionSelected(
             testData.languageAccordionName,
@@ -177,6 +198,8 @@ describe('Inventory', () => {
               testData.languageAccordionName,
               LANGUAGES[2].name,
               instances4.response.body.totalRecords,
+              false,
+              true,
             );
           });
 
@@ -198,6 +221,8 @@ describe('Inventory', () => {
           InventorySearchAndFilter.selectMultiSelectFilterOption(
             testData.languageAccordionName,
             LANGUAGES[10].name,
+            false,
+            true,
           );
           InventorySearchAndFilter.verifyMultiSelectFilterOptionSelected(
             testData.languageAccordionName,

@@ -118,6 +118,8 @@ describe('Inventory', () => {
           InventorySearchAndFilter.selectMultiSelectFilterOption(
             testData.languageAccordionName,
             testData.instance.language,
+            false,
+            true,
           );
           InventorySearchAndFilter.verifyMultiSelectFilterOptionSelected(
             testData.languageAccordionName,
@@ -151,6 +153,8 @@ describe('Inventory', () => {
           InventorySearchAndFilter.selectMultiSelectFilterOption(
             testData.languageAccordionName,
             testData.instance.language,
+            false,
+            true,
           );
           InventorySearchAndFilter.verifyMultiSelectFilterOptionSelected(
             testData.languageAccordionName,

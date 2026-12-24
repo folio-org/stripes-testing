@@ -15,6 +15,7 @@ import {
   Pane,
   Section,
   Select,
+  Spinner,
   TextArea,
   TextInput,
   ValueChipRoot,
@@ -179,24 +180,37 @@ export default {
     cy.do(inventorySearchResultsPane.find(previousButton).click());
   },
 
+  waitForBrowsePageLoaded() {
+    cy.expect(Spinner().absent());
+    cy.expect(resultTable.has({ loading: false }));
+    cy.wait(500);
+  },
+
+  // The paging buttons are disabled while a page loads, so a loading page looks like the
+  // first/last one: after each click, wait for its browse request and for the list to render
+  clickPagingButtonUntilDisabled(buttonId) {
+    cy.intercept({ method: 'GET', pathname: '/browse/subjects/instances' }).as(
+      'browseSubjectsPage',
+    );
+    const clickUntilDisabled = () => {
+      this.waitForBrowsePageLoaded();
+      cy.get(`#${buttonId}`).then(($btn) => {
+        if (!$btn.prop('disabled')) {
+          cy.wrap($btn).click();
+          cy.wait('@browseSubjectsPage');
+          clickUntilDisabled();
+        }
+      });
+    };
+    clickUntilDisabled();
+  },
+
   navigateToFirstPage() {
-    cy.wait(2000);
-    cy.get('#browse-results-list-browseSubjects-prev-paging-button').then(($btn) => {
-      if (!$btn.prop('disabled')) {
-        cy.wrap($btn).click();
-        this.navigateToFirstPage();
-      }
-    });
+    this.clickPagingButtonUntilDisabled('browse-results-list-browseSubjects-prev-paging-button');
   },
 
   navigateToLastPage() {
-    cy.wait(2000);
-    cy.get('#browse-results-list-browseSubjects-next-paging-button').then(($btn) => {
-      if (!$btn.prop('disabled')) {
-        cy.wrap($btn).click();
-        this.navigateToLastPage();
-      }
-    });
+    this.clickPagingButtonUntilDisabled('browse-results-list-browseSubjects-next-paging-button');
   },
 
   clearSearchTextfield() {
