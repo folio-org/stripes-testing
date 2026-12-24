@@ -1235,13 +1235,25 @@ export default {
     return cy.then(() => multiSelect.find(MultiSelectMenu()).optionList());
   },
 
-  verifyMultiSelectFilterOptionCount(accordionName, optionName, expectedCount) {
+  // withTenantName: also match an option shown with the tenant name, "Name (Tenant name)(counter)",
+  // like the "Effective location (item)" options on an ECS member tenant
+  verifyMultiSelectFilterOptionCount(
+    accordionName,
+    optionName,
+    expectedCount,
+    withTenantName = false,
+  ) {
     const multiSelect = paneFilterSection.find(Accordion(accordionName)).find(MultiSelect());
     const escapedValue = optionName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
+    const tenantNamePattern = withTenantName ? '(?: \\([^()]+\\))?' : '';
     cy.do(multiSelect.open());
     cy.expect(
       multiSelect
-        .find(MultiSelectOption(matching(new RegExp(`^${escapedValue}\\(\\d+\\)$`))))
+        .find(
+          MultiSelectOption(
+            matching(new RegExp(`^${escapedValue}${tenantNamePattern}\\(\\d+\\)$`)),
+          ),
+        )
         .has({ totalRecords: expectedCount }),
     );
   },
@@ -1328,12 +1340,16 @@ export default {
     cy.wait(`@${alias}`);
   },
 
-  selectMultiSelectFilterOption(accordionName, optionName) {
+  // withTenantName: see verifyMultiSelectFilterOptionCount
+  selectMultiSelectFilterOption(accordionName, optionName, withTenantName = false) {
     const multiSelect = paneFilterSection.find(Accordion(accordionName)).find(MultiSelect());
     const escapedValue = optionName.replace(/[-.*+?^${}()|[\]\\]/g, '\\$&');
+    const tenantNamePattern = withTenantName ? '(?: \\([^()]+\\))?' : '';
     cy.do(multiSelect.open());
     cy.wait(1_000);
-    cy.do(multiSelect.select([matching(new RegExp(`^${escapedValue}\\(\\d+\\)$`))]));
+    cy.do(
+      multiSelect.select([matching(new RegExp(`^${escapedValue}${tenantNamePattern}\\(\\d+\\)$`))]),
+    );
   },
 
   checkSearchButtonEnabled() {

@@ -78,7 +78,8 @@ describe('MARC', () => {
             }).then((authorities) => {
               if (authorities) {
                 authorities.forEach(({ id }) => {
-                  MarcAuthority.deleteViaAPI(id);
+                  // a member tenant also finds shared records, which it cannot delete (404)
+                  MarcAuthority.deleteViaAPI(id, true);
                 });
               }
             });
@@ -110,6 +111,11 @@ describe('MARC', () => {
               InventoryInstance.verifySelectMarcAuthorityModal();
               MarcAuthorities.switchToSearch();
               InventoryInstance.searchResults(testData.authorityTitle);
+              // a consortium member also finds the shared LC record with the same heading
+              cy.ifConsortia(true, () => {
+                MarcAuthorities.expandSharedAccordionIfCollapsed();
+                MarcAuthorities.actionsSelectCheckbox('No');
+              });
               MarcAuthorities.checkFieldAndContentExistence(
                 testData.tag100,
                 testData.field100Value,

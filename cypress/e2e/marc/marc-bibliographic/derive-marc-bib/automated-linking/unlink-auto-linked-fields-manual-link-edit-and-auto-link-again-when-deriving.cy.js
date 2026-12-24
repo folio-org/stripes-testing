@@ -9,12 +9,25 @@ import MarcAuthority from '../../../../../support/fragments/marcAuthority/marcAu
 import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix from '../../../../../support/utils/stringTools';
+import FileManager from '../../../../../support/utils/fileManager';
+import getRandomPostfix, { randomNDigitNumber } from '../../../../../support/utils/stringTools';
 
 describe('MARC', () => {
   describe('MARC Bibliographic', () => {
     describe('Derive MARC bib', () => {
       describe('Automated linking', () => {
+        // run-specific natural IDs: the fixtures use real LC IDs, which a consortium member tenant
+        // also sees in the shared authorities, so auto-linking would find more than one match
+        const runSuffix = randomNDigitNumber(6);
+        const naturalIdDigits = [
+          '99036055',
+          '93094742',
+          '85095299',
+          '3052044',
+          '85281584',
+          '2011188426',
+          '93016434',
+        ];
         const testData = {
           createdRecordIDs: [],
           field130: {
@@ -34,7 +47,7 @@ describe('MARC', () => {
           field610: {
             rowIndex: 40,
             tag: '610',
-            newContent: '$a Value610 $0 n93016434',
+            newContent: `$a Value610 $0 n93016434${runSuffix}`,
           },
           field650: {
             rowIndex: 41,
@@ -63,6 +76,7 @@ describe('MARC', () => {
         const marcFiles = [
           {
             marc: 'C388646MarcBib.mrc',
+            editedMarc: `C388646MarcBib_${runSuffix}.mrc`,
             fileName: `C388646 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_INSTANCE_AND_SRS,
             numOfRecords: 1,
@@ -70,6 +84,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388646MarcAuth1.mrc',
+            editedMarc: `C388646MarcAuth1_${runSuffix}.mrc`,
             fileName: `C388646_Auth1 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -77,6 +92,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388646MarcAuth2.mrc',
+            editedMarc: `C388646MarcAuth2_${runSuffix}.mrc`,
             fileName: `C388646_Auth2 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -84,6 +100,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388646MarcAuth3.mrc',
+            editedMarc: `C388646MarcAuth3_${runSuffix}.mrc`,
             fileName: `C388646_Auth3 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -91,6 +108,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388646MarcAuth4.mrc',
+            editedMarc: `C388646MarcAuth4_${runSuffix}.mrc`,
             fileName: `C388646_Auth4 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -98,6 +116,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388646MarcAuth5.mrc',
+            editedMarc: `C388646MarcAuth5_${runSuffix}.mrc`,
             fileName: `C388646_Auth5 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -105,6 +124,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388646MarcAuth6.mrc',
+            editedMarc: `C388646MarcAuth6_${runSuffix}.mrc`,
             fileName: `C388646_Auth6 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -112,6 +132,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388646MarcAuth7.mrc',
+            editedMarc: `C388646MarcAuth7_${runSuffix}.mrc`,
             fileName: `C388646_Auth7 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -119,6 +140,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388646MarcAuth8.mrc',
+            editedMarc: `C388646MarcAuth8_${runSuffix}.mrc`,
             fileName: `C388646_Auth8 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -126,6 +148,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388646MarcAuth9.mrc',
+            editedMarc: `C388646MarcAuth9_${runSuffix}.mrc`,
             fileName: `C388646_Auth9 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -141,8 +164,14 @@ describe('MARC', () => {
           InventoryInstances.deleteInstanceByTitleViaApi('C388646*');
 
           marcFiles.forEach((marcFile) => {
+            DataImport.editMarcFieldsInAllRecords(marcFile.marc, marcFile.editedMarc, {
+              replaceInValues: naturalIdDigits.map((digits) => ({
+                from: digits,
+                to: `${digits}${runSuffix}`,
+              })),
+            });
             DataImport.uploadFileViaApi(
-              marcFile.marc,
+              marcFile.editedMarc,
               marcFile.fileName,
               marcFile.jobProfileToRun,
             ).then((response) => {
@@ -196,6 +225,9 @@ describe('MARC', () => {
           InventoryInstance.deleteInstanceViaApi(testData.createdRecordIDs[0]);
           testData.createdRecordIDs.forEach((id, index) => {
             if (index) MarcAuthority.deleteViaAPI(id, true);
+          });
+          marcFiles.forEach(({ editedMarc }) => {
+            FileManager.deleteFile(`cypress/fixtures/${editedMarc}`);
           });
         });
 

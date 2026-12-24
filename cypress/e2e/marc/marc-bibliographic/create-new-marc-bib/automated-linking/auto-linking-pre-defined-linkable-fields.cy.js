@@ -287,7 +287,9 @@ describe('MARC', () => {
               BrowseSubjects.checkRowWithValueAndAuthorityIconExists(testData.contributorName);
               // 11 Click on the highlighted in bold contributor in the browse result list.
               BrowseSubjects.selectInstanceWithAuthorityIcon(testData.contributorName);
-              // 12 Open detail view of created by user "Instance" record
+              // 12 Open detail view of created by user "Instance" record (the search index can still
+              // list a record of an earlier run with the same contributor)
+              InventoryInstances.selectInstanceById(createdInstanceID);
               InventoryInstance.viewSource();
               // "MARC authority" app icon is displayed next to each field auto linked at Step 8
               newFields.forEach((field) => {

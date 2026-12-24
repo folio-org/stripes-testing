@@ -22,6 +22,7 @@ import InteractorsTools from '../../utils/interactorsTools';
 import InstanceStates from './instanceStates';
 import InventoryInstanceModal from './modals/inventoryInstanceSelectInstanceModal';
 import DateTools from '../../utils/dateTools';
+import { escapeRegex } from '../../utils/stringTools';
 
 const closeButton = Button({ icon: 'times' });
 const saveAndCloseButton = Button('Save & close');
@@ -973,11 +974,20 @@ export default {
     dateOfPublication,
     hrid,
     updatedDate = DateTools.getFormattedDate({ date: new Date() }, 'M/D/YYYY'),
+    // one prefix, or an array of accepted prefixes (e.g. ['Edit instance', 'Edit local instance']
+    // for a spec that also runs in a consortium member tenant)
+    headerPrefix = 'Edit instance',
   } = {}) {
-    const headerParts = ['Edit instance', title];
+    const headerParts = [title];
     if (publisher) headerParts.push(publisher);
     if (dateOfPublication) headerParts.push(dateOfPublication);
-    const firstLine = ` ${headerParts.join(' • ')}`;
+    const firstLines = [].concat(headerPrefix).map((prefix) => {
+      return ` ${[prefix, ...headerParts].join(' • ')}`;
+    });
+    const firstLine =
+      firstLines.length === 1
+        ? firstLines[0]
+        : matching(new RegExp(`^(?:${firstLines.map(escapeRegex).join('|')})$`));
     const secondLine = `${hrid} • Last updated: ${updatedDate}`;
 
     cy.expect([
@@ -986,6 +996,8 @@ export default {
         .find(Icon({ src: including('/instance') }))
         .exists(),
     ]);
-    cy.get('#paneHeaderinstance-form-pane-title > h2').should('have.text', firstLine);
+    cy.get('#paneHeaderinstance-form-pane-title > h2').should(($header) => {
+      expect(firstLines).to.include($header.text());
+    });
   },
 };

@@ -105,6 +105,7 @@ describe('Data Import', () => {
         cy.login(userProperties.username, userProperties.password, {
           path: TopMenu.inventoryPath,
           waiter: InventoryInstances.waitContentLoading,
+          retry: true,
         });
       });
     });

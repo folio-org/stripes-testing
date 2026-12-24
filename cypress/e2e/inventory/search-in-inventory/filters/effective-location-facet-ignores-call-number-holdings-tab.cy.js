@@ -136,12 +136,14 @@ describe('Inventory', () => {
           InventorySearchAndFilter.selectMultiSelectFilterOption(
             locationsAccordionName,
             testData.location.name,
+            true,
           );
           InventorySearchAndFilter.waitForInstancesSearchToLoad(searchAlias);
           InventorySearchAndFilter.verifyMultiSelectFilterOptionCount(
             locationsAccordionName,
             testData.location.name,
             1,
+            true,
           );
           InventorySearchAndFilter.verifyNumberOfSearchResults(1);
           InventorySearchAndFilter.verifyInstanceDisplayed(instanceTitles.seed);
@@ -192,12 +194,14 @@ describe('Inventory', () => {
           InventorySearchAndFilter.selectMultiSelectFilterOption(
             locationsAccordionName,
             testData.location.name,
+            true,
           );
           InventorySearchAndFilter.waitForInstancesSearchToLoad(searchAlias);
           InventorySearchAndFilter.verifyMultiSelectFilterOptionCount(
             locationsAccordionName,
             testData.location.name,
             2,
+            true,
           );
           InventorySearchAndFilter.verifyNumberOfSearchResults(2);
           InventorySearchAndFilter.verifyInstanceDisplayed(instanceTitles.seed);
@@ -235,12 +239,14 @@ describe('Inventory', () => {
           InventorySearchAndFilter.selectMultiSelectFilterOption(
             locationsAccordionName,
             testData.location.name,
+            true,
           );
           InventorySearchAndFilter.waitForInstancesSearchToLoad(searchAlias);
           InventorySearchAndFilter.verifyMultiSelectFilterOptionCount(
             locationsAccordionName,
             testData.location.name,
             2,
+            true,
           );
           InventorySearchAndFilter.verifyNumberOfSearchResults(2);
           InventorySearchAndFilter.verifyInstanceDisplayed(instanceTitles.seed);

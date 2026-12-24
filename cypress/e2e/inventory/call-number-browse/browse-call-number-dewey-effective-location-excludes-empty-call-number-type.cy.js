@@ -176,6 +176,7 @@ describe('Inventory', () => {
           locationsAccordionName,
           testData.location.name,
           1,
+          true,
         );
       },
     );

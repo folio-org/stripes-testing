@@ -86,6 +86,7 @@ describe('Data Import', () => {
         cy.login(userProperties.username, userProperties.password, {
           path: SettingsMenu.mappingProfilePath,
           waiter: FieldMappingProfiles.waitLoading,
+          retry: true,
         });
       });
     });

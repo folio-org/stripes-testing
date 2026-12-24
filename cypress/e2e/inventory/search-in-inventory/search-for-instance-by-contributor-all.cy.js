@@ -96,6 +96,7 @@ describe('Inventory', () => {
         cy.login(userProperties.username, userProperties.password, {
           path: TopMenu.inventoryPath,
           waiter: InventoryInstances.waitContentLoading,
+          retry: true,
         });
       });
     });
@@ -187,6 +188,7 @@ describe('Inventory', () => {
       'C451638 Search by "Contributor" field using "All" search option in "Advanced search" modal (promin)',
       { tags: ['criticalPathFlaky', 'promin', 'C451638'] },
       () => {
+        InventorySearchAndFilter.clearDefaultHeldbyFilter();
         advSearchParameters.forEach((paramSet, index) => {
           InventoryInstances.clickAdvSearchButton();
           if (index) {
@@ -205,7 +207,9 @@ describe('Inventory', () => {
           );
           InventoryInstances.clickSearchBtnInAdvSearchModal();
           InventoryInstances.checkAdvSearchModalAbsence();
-          if (!Cypress.env('ecsEnabled')) InventorySearchAndFilter.clearDefaultHeldbyFilter();
+          cy.ifConsortia(true, () => {
+            InventorySearchAndFilter.byShared('No');
+          });
           testData.searchResulsAllInstances.forEach((result) => {
             InventorySearchAndFilter.verifyInstanceDisplayed(result, true);
           });

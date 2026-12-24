@@ -134,6 +134,16 @@ describe('MARC', () => {
         Users.deleteViaApi(user.userId);
       });
 
+      // a consortium member also browses the shared (real LC) authorities, whose headings the
+      // client-side diacritic folding sort check does not model: show local records only
+      const browse = (browseOption, query) => {
+        MarcAuthorityBrowse.searchBy(browseOption, query);
+        cy.ifConsortia(true, () => {
+          MarcAuthorities.expandSharedAccordionIfCollapsed();
+          MarcAuthorities.setActionsCheckboxState('No', true);
+        });
+      };
+
       const verifyGroupRecordsFound = (group) => {
         MarcAuthorities.verifyRecordFound(group.beforeHeading);
         MarcAuthorities.verifyRecordFound(group.heading);
@@ -145,28 +155,28 @@ describe('MARC', () => {
         { tags: ['extendedPath', 'promin', 'C466270'] },
         () => {
           // Step 1: Browse "Name-title" using the diacritic query
-          MarcAuthorityBrowse.searchBy(nameTitle.browseOption, nameTitle.heading);
+          browse(nameTitle.browseOption, nameTitle.heading);
           verifyGroupRecordsFound(nameTitle);
           MarcAuthorities.checkResultsSortedWithDiacriticFolding();
 
           // Step 2: Same browse option, using the plain (folded) query - same records displayed
           MarcAuthorities.clickReset();
           MarcAuthorities.checkSearchQuery('');
-          MarcAuthorityBrowse.searchBy(nameTitle.browseOption, nameTitle.foldedQuery);
+          browse(nameTitle.browseOption, nameTitle.foldedQuery);
           verifyGroupRecordsFound(nameTitle);
           MarcAuthorities.checkResultsSortedWithDiacriticFolding();
 
           // Step 3: Reset, then browse "Personal name" using the diacritic query
           MarcAuthorities.clickReset();
           MarcAuthorities.checkSearchQuery('');
-          MarcAuthorityBrowse.searchBy(personalName.browseOption, personalName.heading);
+          browse(personalName.browseOption, personalName.heading);
           verifyGroupRecordsFound(personalName);
           MarcAuthorities.checkResultsSortedWithDiacriticFolding();
 
           // Step 4: Reset, then browse a non-exact diacritic query - placeholder row expected
           MarcAuthorities.clickReset();
           MarcAuthorities.checkSearchQuery('');
-          MarcAuthorityBrowse.searchBy(personalName.browseOption, personalName.nonExactQuery);
+          browse(personalName.browseOption, personalName.nonExactQuery);
           MarcAuthorityBrowse.checkHeadingReference(
             personalName.nonExactQuery,
             personalName.heading,
@@ -177,14 +187,14 @@ describe('MARC', () => {
           // Step 5: Reset, then browse "Personal name" using the plain (folded) query
           MarcAuthorities.clickReset();
           MarcAuthorities.checkSearchQuery('');
-          MarcAuthorityBrowse.searchBy(personalName.browseOption, personalName.foldedQuery);
+          browse(personalName.browseOption, personalName.foldedQuery);
           verifyGroupRecordsFound(personalName);
           MarcAuthorities.checkResultsSortedWithDiacriticFolding();
 
           // Step 6: Reset, then browse a non-exact folded query - same placeholder row expected
           MarcAuthorities.clickReset();
           MarcAuthorities.checkSearchQuery('');
-          MarcAuthorityBrowse.searchBy(personalName.browseOption, personalName.nonExactFoldedQuery);
+          browse(personalName.browseOption, personalName.nonExactFoldedQuery);
           MarcAuthorityBrowse.checkHeadingReference(
             personalName.nonExactFoldedQuery,
             personalName.heading,
@@ -195,14 +205,14 @@ describe('MARC', () => {
           // Step 7: Reset, then browse "Subject" using the diacritic query
           MarcAuthorities.clickReset();
           MarcAuthorities.checkSearchQuery('');
-          MarcAuthorityBrowse.searchBy(subject.browseOption, subject.heading);
+          browse(subject.browseOption, subject.heading);
           verifyGroupRecordsFound(subject);
           MarcAuthorities.checkResultsSortedWithDiacriticFolding();
 
           // Step 8: Reset, then browse "Subject" using the plain (folded) query
           MarcAuthorities.clickReset();
           MarcAuthorities.checkSearchQuery('');
-          MarcAuthorityBrowse.searchBy(subject.browseOption, subject.foldedQuery);
+          browse(subject.browseOption, subject.foldedQuery);
           verifyGroupRecordsFound(subject);
           MarcAuthorities.checkResultsSortedWithDiacriticFolding();
         },

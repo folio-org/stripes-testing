@@ -55,7 +55,7 @@ describe('Settings', () => {
         });
 
         cy.then(() => {
-          cy.login(users.a.username, users.a.password);
+          cy.login(users.a.username, users.a.password, { retry: true });
         });
       });
 
@@ -99,7 +99,7 @@ describe('Settings', () => {
 
           // Step 5: log out from user A; user B - change the tenant locale to another one, save
           cy.logout();
-          cy.login(users.b.username, users.b.password);
+          cy.login(users.b.username, users.b.password, { retry: true });
           LocaleAcrossApps.openTenantLanguageAndLocalization();
           LocaleAcrossApps.saveTenantLocale(changedTenantLocale);
           Localization.verifyTenantLocaleSavedViaApi(changedTenantLocale);
@@ -113,7 +113,7 @@ describe('Settings', () => {
 
           // Step 7: log out from user B; user A - the new tenant locale is applied
           cy.logout();
-          cy.login(users.a.username, users.a.password);
+          cy.login(users.a.username, users.a.password, { retry: true });
           LocaleAcrossApps.verifyDateFormatInApps({
             instanceId,
             username: users.a.username,

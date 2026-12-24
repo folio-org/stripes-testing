@@ -83,7 +83,7 @@ describe('Settings', () => {
         });
 
         cy.then(() => {
-          cy.login(users.a.username, users.a.password);
+          cy.login(users.a.username, users.a.password, { retry: true });
         });
       });
 
@@ -118,7 +118,7 @@ describe('Settings', () => {
           cy.logout();
 
           // Step 4: user B - several apps - the locale of user A is not applied
-          cy.login(users.b.username, users.b.password);
+          cy.login(users.b.username, users.b.password, { retry: true });
           verifyDateFormatInApps(users.b.username, tenantDateFormat);
 
           // Step 5: Settings > Tenant > Language and localization - the tenant locale differs
@@ -133,7 +133,7 @@ describe('Settings', () => {
           cy.logout();
 
           // Step 7: user A again - the selected locale is still applied
-          cy.login(users.a.username, users.a.password);
+          cy.login(users.a.username, users.a.password, { retry: true });
           verifyDateFormatInApps(users.a.username, userDateFormat);
           TopMenuNavigation.navigateToApp(APPLICATION_NAMES.SETTINGS);
           SettingsPane.waitLoading();

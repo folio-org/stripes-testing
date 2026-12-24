@@ -191,6 +191,8 @@ describe('Data Import', () => {
       () => {
         InventoryInstances.searchByTitle(createdAuthorityIDs[0]);
         InventoryInstances.selectInstance();
+        InventoryInstance.waitLoading();
+        InventoryInstance.waitInstanceRecordViewOpened();
         InventoryInstance.editMarcBibliographicRecord();
         linkingTagAndValues.forEach((linking) => {
           QuickMarcEditor.clickLinkIconInTagField(linking.rowIndex);
@@ -203,6 +205,8 @@ describe('Data Import', () => {
         });
         QuickMarcEditor.pressSaveAndClose();
         QuickMarcEditor.checkAfterSaveAndClose();
+        InventoryInstance.waitLoading();
+        InventoryInstance.waitInstanceRecordViewOpened();
 
         // download .csv file
         InventorySearchAndFilter.saveUUIDs();
@@ -241,6 +245,8 @@ describe('Data Import', () => {
 
         TopMenuNavigation.navigateToApp(APPLICATION_NAMES.INVENTORY);
         InventoryInstances.searchByTitle(createdAuthorityIDs[0]);
+        InventoryInstance.waitLoading();
+        InventoryInstance.waitInstanceRecordViewOpened();
         InventoryInstance.editMarcBibliographicRecord();
         QuickMarcEditor.verifyTagFieldAfterLinking(
           32,
@@ -276,6 +282,8 @@ describe('Data Import', () => {
         QuickMarcEditor.closeEditorPane();
         // Wait for the content to be loaded.
         cy.wait(4000);
+        InventoryInstance.waitLoading();
+        InventoryInstance.waitInstanceRecordViewOpened();
         InventoryInstance.viewSource();
         InventoryInstance.checkExistanceOfAuthorityIconInMarcViewPane();
         MarcAuthorities.checkFieldAndContentExistence('100', '$9');

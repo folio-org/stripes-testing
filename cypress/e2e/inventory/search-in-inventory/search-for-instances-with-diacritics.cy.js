@@ -61,31 +61,17 @@ const testData = {
     },
   ],
 
-  instanceTitlePrefixes: [
-    'C473260 Arbeitauto',
-    'C471498 Aus',
-    'C471497',
-    'C471495 Kupuauto',
-    'C471494 Elpannanauto',
-    'C466290 Autodia',
-  ],
+  // every title in the fixtures starts with one of these case IDs
+  instanceTitleCaseIds: ['C473260', 'C471498', 'C471497', 'C471495', 'C471494', 'C466290'],
 };
 
 describe('Inventory', () => {
   describe('Search in Inventory', () => {
     before('Create test data', () => {
       cy.getAdminToken();
-      testData.instanceTitlePrefixes.forEach((titlePrefix) => {
-        InventoryInstances.getInstancesViaApi({
-          limit: 100,
-          query: `title="${titlePrefix}"`,
-        }).then((instances) => {
-          if (instances) {
-            instances.forEach(({ id }) => {
-              InventoryInstance.deleteInstanceViaApi(id);
-            });
-          }
-        });
+      // leftovers of earlier runs: found through search (instance-storage title= needs the full title)
+      testData.instanceTitleCaseIds.forEach((caseId) => {
+        InventoryInstances.deleteInstanceByTitleViaApi(`${caseId}*`);
       });
 
       cy.createTempUser([

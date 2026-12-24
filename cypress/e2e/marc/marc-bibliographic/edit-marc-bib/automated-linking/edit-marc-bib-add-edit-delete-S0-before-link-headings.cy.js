@@ -10,12 +10,17 @@ import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import TopMenuNavigation from '../../../../../support/fragments/topMenuNavigation';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix from '../../../../../support/utils/stringTools';
+import FileManager from '../../../../../support/utils/fileManager';
+import getRandomPostfix, { randomNDigitNumber } from '../../../../../support/utils/stringTools';
 
 describe('MARC', () => {
   describe('MARC Bibliographic', () => {
     describe('Edit MARC bib', () => {
       describe('Automated linking', () => {
+        // run-specific natural IDs: the fixtures use real LC IDs, which a consortium member tenant
+        // also sees in the shared authorities, so auto-linking would find more than one match
+        const runSuffix = randomNDigitNumber(6);
+        const naturalIdDigits = ['2008052404', '85009933'];
         let userData = {};
         const linkableFields = [
           100, 110, 111, 130, 240, 600, 610, 611, 630, 650, 651, 655, 700, 710, 711, 730, 800, 810,
@@ -27,6 +32,7 @@ describe('MARC', () => {
         const marcFiles = [
           {
             marc: 'C388503MarcBib.mrc',
+            editedMarc: `C388503MarcBib_${runSuffix}.mrc`,
             fileName: `testMarcFile.${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_INSTANCE_AND_SRS,
             numOfRecords: 1,
@@ -34,6 +40,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388503MarcAuth1.mrc',
+            editedMarc: `C388503MarcAuth1_${runSuffix}.mrc`,
             fileName: `testMarcFile.${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -41,6 +48,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388503MarcAuth2.mrc',
+            editedMarc: `C388503MarcAuth2_${runSuffix}.mrc`,
             fileName: `testMarcFile.${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -48,6 +56,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388503MarcAuth3.mrc',
+            editedMarc: `C388503MarcAuth3_${runSuffix}.mrc`,
             fileName: `testMarcFile.${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -55,6 +64,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388503MarcAuth4.mrc',
+            editedMarc: `C388503MarcAuth4_${runSuffix}.mrc`,
             fileName: `testMarcFile.${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -67,8 +77,7 @@ describe('MARC', () => {
           field100: {
             tag: '100',
             rowIndex: 16,
-            contentWithValid$0$9:
-              '$a C388503 Chin, Staceyann, $d 1972- $e author. $0 n2008052404 $9 acc6b9cb-c607-4a4f-8505-a0f1a4492295',
+            contentWithValid$0$9: `$a C388503 Chin, Staceyann, $d 1972- $e author. $0 n2008052404${runSuffix} $9 acc6b9cb-c607-4a4f-8505-a0f1a4492295`,
           },
           field600: {
             tag: '600',
@@ -81,11 +90,10 @@ describe('MARC', () => {
             rowIndex: 29,
             originalContent:
               '$a C388503 Authors, Jamaican $y 21st century $v Biography. sh 85009922',
-            editedContent:
-              '$a C388503 Authors, Jamaican $y 21st century $v Biography. $0 sh85009933',
+            editedContent: `$a C388503 Authors, Jamaican $y 21st century $v Biography. $0 sh85009933${runSuffix}`,
             linkedBoxFourth: '$a C388503 Authors, Jamaican',
             linkedBoxFifth: '$y 21st century $v Biography.',
-            linkedBoxSixth: '$0 http://id.loc.gov/authorities/subjects/sh85009933',
+            linkedBoxSixth: `$0 http://id.loc.gov/authorities/subjects/sh85009933${runSuffix}`,
           },
           field650LesbianAuthors: {
             tag: '650',
@@ -117,8 +125,14 @@ describe('MARC', () => {
           InventoryInstances.deleteInstanceByTitleViaApi('C388503');
 
           marcFiles.forEach((marcFile) => {
+            DataImport.editMarcFieldsInAllRecords(marcFile.marc, marcFile.editedMarc, {
+              replaceInValues: naturalIdDigits.map((digits) => ({
+                from: digits,
+                to: `${digits}${runSuffix}`,
+              })),
+            });
             DataImport.uploadFileViaApi(
-              marcFile.marc,
+              marcFile.editedMarc,
               marcFile.fileName,
               marcFile.jobProfileToRun,
             ).then((response) => {
@@ -155,6 +169,9 @@ describe('MARC', () => {
               if (index === 0) InventoryInstance.deleteInstanceViaApi(id);
               else MarcAuthority.deleteViaAPI(id, true);
             });
+          });
+          marcFiles.forEach(({ editedMarc }) => {
+            FileManager.deleteFile(`cypress/fixtures/${editedMarc}`);
           });
         });
 

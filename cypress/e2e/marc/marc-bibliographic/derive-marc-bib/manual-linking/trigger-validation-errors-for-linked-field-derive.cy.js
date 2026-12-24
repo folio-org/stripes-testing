@@ -251,6 +251,7 @@ describe('MARC', () => {
               cy.login(userData.username, userData.password, {
                 path: TopMenu.inventoryPath,
                 waiter: InventoryInstances.waitContentLoading,
+                retry: true,
               });
 
               // Step 1: Open "Derive a new MARC bib record" pane

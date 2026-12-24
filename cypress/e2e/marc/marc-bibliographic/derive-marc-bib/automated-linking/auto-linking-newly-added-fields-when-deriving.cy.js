@@ -11,12 +11,17 @@ import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import TopMenuNavigation from '../../../../../support/fragments/topMenuNavigation';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix from '../../../../../support/utils/stringTools';
+import FileManager from '../../../../../support/utils/fileManager';
+import getRandomPostfix, { randomNDigitNumber } from '../../../../../support/utils/stringTools';
 
 describe('MARC', () => {
   describe('MARC Bibliographic', () => {
     describe('Derive MARC bib', () => {
       describe('Automated linking', () => {
+        // run-specific natural IDs: the fixtures use real LC IDs, which a consortium member tenant
+        // also sees in the shared authorities, so auto-linking would find more than one match
+        const runSuffix = randomNDigitNumber(6);
+        const naturalIdDigits = ['2002076264', '93094742', '85281584', '0255869', '2011188426'];
         const testData = {
           createdRecordIDs: [],
           field130: {
@@ -32,7 +37,7 @@ describe('MARC', () => {
           },
           newField610: {
             tag: '610',
-            content: '$0 n93094742',
+            content: `$0 n93094742${runSuffix}`,
             rowIndex: 55,
           },
           newField650: {
@@ -42,26 +47,26 @@ describe('MARC', () => {
           },
           newField711: {
             tag: '711',
-            content: '$j something $0 n85281584 $2 fast',
+            content: `$j something $0 n85281584${runSuffix} $2 fast`,
             rowIndex: 57,
             linkedBoxFourth:
               '$a C388647 Mediterranean Conference on Medical and Biological Engineering',
             linkedBoxFifth: '$j something',
-            linkedBoxSixth: '$0 http://id.loc.gov/authorities/names/n85281584',
+            linkedBoxSixth: `$0 http://id.loc.gov/authorities/names/n85281584${runSuffix}`,
             linkedBoxSeventh: '$2 fast',
           },
           newField830: {
             tag: '830',
-            content: '$a something $d 1900-2000 $0 no2011188426',
+            content: `$a something $d 1900-2000 $0 no2011188426${runSuffix}`,
             rowIndex: 58,
             linkedBoxFourth: '$a C388647 Robinson eminent scholar lecture series',
             linkedBoxFifth: '',
-            linkedBoxSixth: '$0 http://id.loc.gov/authorities/names/no2011188426',
+            linkedBoxSixth: `$0 http://id.loc.gov/authorities/names/no2011188426${runSuffix}`,
             linkedBoxSeventh: '',
           },
           newField700: {
             tag: '700',
-            content: '$a smth $0 0255869',
+            content: `$a smth $0 0255869${runSuffix}`,
             rowIndex: 59,
           },
           successCallout: 'Field 610, 711, and 830 has been linked to MARC authority record(s).',
@@ -79,6 +84,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388647MarcAuth1.mrc',
+            editedMarc: `C388647MarcAuth1_${runSuffix}.mrc`,
             fileName: `C388647_Auth1 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -86,6 +92,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388647MarcAuth2.mrc',
+            editedMarc: `C388647MarcAuth2_${runSuffix}.mrc`,
             fileName: `C388647_Auth2 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -93,6 +100,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388647MarcAuth3.mrc',
+            editedMarc: `C388647MarcAuth3_${runSuffix}.mrc`,
             fileName: `C388647_Auth3 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -100,6 +108,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388647MarcAuth4.mrc',
+            editedMarc: `C388647MarcAuth4_${runSuffix}.mrc`,
             fileName: `C388647_Auth4 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -107,6 +116,7 @@ describe('MARC', () => {
           },
           {
             marc: 'C388647MarcAuth5.mrc',
+            editedMarc: `C388647MarcAuth5_${runSuffix}.mrc`,
             fileName: `C388647_Auth5 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -122,8 +132,16 @@ describe('MARC', () => {
           InventoryInstances.deleteInstanceByTitleViaApi('C388647*');
 
           marcFiles.forEach((marcFile) => {
+            if (marcFile.editedMarc) {
+              DataImport.editMarcFieldsInAllRecords(marcFile.marc, marcFile.editedMarc, {
+                replaceInValues: naturalIdDigits.map((digits) => ({
+                  from: digits,
+                  to: `${digits}${runSuffix}`,
+                })),
+              });
+            }
             DataImport.uploadFileViaApi(
-              marcFile.marc,
+              marcFile.editedMarc || marcFile.marc,
               marcFile.fileName,
               marcFile.jobProfileToRun,
             ).then((response) => {
@@ -178,6 +196,9 @@ describe('MARC', () => {
           InventoryInstance.deleteInstanceViaApi(testData.createdRecordIDs[0]);
           testData.createdRecordIDs.forEach((id, index) => {
             if (index) MarcAuthority.deleteViaAPI(id, true);
+          });
+          marcFiles.forEach(({ editedMarc }) => {
+            if (editedMarc) FileManager.deleteFile(`cypress/fixtures/${editedMarc}`);
           });
         });
 
@@ -257,7 +278,7 @@ describe('MARC', () => {
             // Step 8: Update field 650 $0 to a value matching an existing authority
             QuickMarcEditor.updateExistingFieldContent(
               testData.newField650.rowIndex,
-              '$0 no2011188426',
+              `$0 no2011188426${runSuffix}`,
             );
 
             // Step 9: Save & close
