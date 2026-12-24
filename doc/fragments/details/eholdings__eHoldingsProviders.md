@@ -5,6 +5,7 @@ Encapsulates the eHoldings providers search results list and the provider detail
 Exported functions:
 - `waitLoading()`
 - `viewProvider(rowNumber)`
+- `viewProviderByName(providerName)` open the provider with exactly this name from the results
 - `clickActionsButtonInPackagesSection()`
 - `searchPackageByName(packageName)`
 - `verifyPackagesSearchQuery(query)`
@@ -42,4 +43,7 @@ Exported functions:
 - `closeActionsMenuInPackagesSection()`
 - `verifyAllPackagesHaveStatus(status)` — no row with the other Selection status in the Status column
 - `verifyAllPackagesHaveContentType(contentType)` — no row with another value in the Content type column
+- `selectPackagesSearchField(searchField)`
+- `selectPackagesSearchMode(searchMode)`
+- `verifyPackagesListEmpty()`
 - `verifyPackageShownInList(packageName, isShown)`

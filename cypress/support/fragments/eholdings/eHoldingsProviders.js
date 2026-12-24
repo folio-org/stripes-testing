@@ -79,6 +79,17 @@ export default {
     eHoldingsProviderView.waitLoading();
   },
 
+  // opens the provider with exactly this name from the search results
+  viewProviderByName: (providerName) => {
+    cy.do(
+      resultSection
+        .find(ListItem({ className: including('list-item-'), h3Value: providerName }))
+        .find(Button())
+        .click(),
+    );
+    eHoldingsProviderView.waitLoading();
+  },
+
   clickActionsButtonInPackagesSection() {
     cy.expect(packagesActionsButton.exists());
     // wait for titles section to be loaded
@@ -472,8 +483,26 @@ export default {
     ]);
   },
 
+  selectPackagesSearchField(searchField) {
+    cy.do(packagesSearchFieldSelect.choose(searchField));
+    cy.expect(packagesSearchFieldSelect.has({ checkedOptionText: searchField }));
+  },
+
+  selectPackagesSearchMode(searchMode) {
+    cy.do(packagesSearchModeSelect.choose(searchMode));
+    cy.expect(packagesSearchModeSelect.has({ checkedOptionText: searchMode }));
+  },
+
+  verifyPackagesListEmpty() {
+    cy.expect([
+      packagesSection.find(Spinner()).absent(),
+      packagesSection.find(MultiColumnListRow({ index: 0 })).absent(),
+    ]);
+  },
+
   verifyPackageShownInList(packageName, isShown = true) {
-    const targetRow = packagesList.find(
+    // searched in the section, not in the list: an empty result does not render the list at all
+    const targetRow = packagesSection.find(
       MultiColumnListRow({ content: including(packageName), isContainer: false }),
     );
 
