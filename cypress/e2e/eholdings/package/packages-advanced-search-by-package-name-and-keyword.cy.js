@@ -10,8 +10,8 @@ describe('eHoldings', () => {
   describe('Package', () => {
     // Preconditions:
     // - existing KB data: Fireside, GPNTB, Kyobo and CCDC packages
-    // - T3 "Quillbarrow" (Custom alternative name) and T6 "Zephyrlune collection of rare maps"
-    //   (Custom description) are set on "Academic Search Index" via API in "before" and restored in "after"
+    // - T3 "Quillparrow" (Custom alternative name) and T6 "Moonhaven collection of historical maps"
+    //   (Custom description) are set on "Art Complete" via API in "before" and restored in "after"
     const searchOptions = {
       packageName: 'Package name',
       keyword: 'Keyword',
@@ -25,16 +25,16 @@ describe('eHoldings', () => {
       ],
       t2: 'GPNTB',
       t2Package: 'Royal Society of Chemistry (RFBR)',
-      t3: 'Quillbarrow',
-      t3Package: 'Academic Search Index',
+      t3: 'Quillparrow',
+      t3Package: 'Art Complete',
       t3PackageProvider: 'EBSCO',
       t4: 'Kyobo',
       t4PackagesCount: 3,
       t5: 'CCDC',
       t5Package: 'Cambridge Structural Database',
-      t6: 'Zephyrlune',
-      t6Description: 'Zephyrlune collection of rare maps',
-      t6Package: 'Academic Search Index',
+      t6: 'Moonhaven',
+      t6Description: 'Moonhaven collection of historical maps',
+      t6Package: 'Art Complete',
     };
     let user;
     let packageId;

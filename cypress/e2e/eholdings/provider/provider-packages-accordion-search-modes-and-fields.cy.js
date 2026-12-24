@@ -58,6 +58,12 @@ describe('eHoldings', () => {
             customDescription: testData.customDescription,
           });
           EHoldingsPackages.waitForPackageSelectionViaApi(packageId, true);
+          // the search index is updated later than the package: wait until it is found by the alt name
+          EHoldingsProviders.waitForProviderPackageSearchableViaApi(
+            providerId,
+            testData.customAltName,
+            packageId,
+          );
         });
 
         cy.createTempUser([]).then((userProperties) => {
@@ -217,7 +223,6 @@ describe('eHoldings', () => {
         { tags: ['criticalPath', 'promin', 'C1621394'] },
         () => {
           // Precondition: no package of the provider has both "Premier" and "Ultimate" in its name
-          let containsAllRowsCount;
 
           // Step 1: Select "Contains all" in the search mode select
           EHoldingsProviders.selectPackagesSearchMode(PACKAGES_SEARCH_MODES.CONTAINS_ALL);

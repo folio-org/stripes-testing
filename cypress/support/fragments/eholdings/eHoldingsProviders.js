@@ -28,6 +28,7 @@ import {
   Tooltip,
   Link,
 } from '../../../../interactors';
+import { recurse } from 'cypress-recurse';
 import eHoldingsProviderView from './eHoldingsProviderView';
 import { FILTER_STATUSES } from './eholdingsConstants';
 import getRandomPostfix from '../../utils/stringTools';
@@ -401,6 +402,26 @@ export default {
   },
 
   // "Records found" of the Packages accordion; the API returns 10001 when there are over 10,000 packages
+  // polls the provider packages search until the package is found by the query: the KB search index
+  // is updated later than the package itself (e.g. after custom alternative names are saved)
+  waitForProviderPackageSearchableViaApi(providerId, query, packageId) {
+    return recurse(
+      () =>
+        cy.okapiRequest({
+          path: `eholdings/providers/${providerId}/packages`,
+          searchParams: { q: query, count: 100 },
+          isDefaultSearchParamsRequired: false,
+        }),
+      ({ body }) => body.data.some((pkg) => pkg.id === packageId),
+      {
+        timeout: 3 * 60_000,
+        delay: 5_000,
+        log: true,
+        error: `Package ${packageId} is not found by "${query}" in provider ${providerId} after 3 minutes`,
+      },
+    );
+  },
+
   verifyPackagesRecordsFound(totalResults) {
     const recordsFound = packagesSection.find(KeyValue('Records found'));
 

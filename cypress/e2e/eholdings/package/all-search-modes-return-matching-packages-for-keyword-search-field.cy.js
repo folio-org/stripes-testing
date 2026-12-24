@@ -12,12 +12,12 @@ import Users from '../../../support/fragments/users/users';
 
 describe('eHoldings', () => {
   describe('Package', () => {
-    // Preconditions: the Custom description "Zephyrlune collection of rare maps" is set on the
-    // "Academic Search Index" package via API in "before" and restored in "after"
+    // Preconditions: the Custom description "Zephyrinelune collection of rare dogs" is set on the
+    // "Alt HealthWatch" package via API in "before" and restored in "after"
     const testData = {
-      packageName: 'Academic Search Index',
+      packageName: 'Alt HealthWatch',
       packageProvider: 'EBSCO',
-      customDescription: 'Zephyrlune collection of rare maps',
+      customDescription: 'Zephyrinelune collection of rare dogs',
     };
     let user;
     let packageId;
@@ -82,32 +82,32 @@ describe('eHoldings', () => {
         EHoldingsPackagesSearch.selectSearchField(PACKAGES_SEARCH_FIELDS.KEYWORD);
         EHoldingsPackagesSearch.verifySearchMode(PACKAGES_SEARCH_MODES.ADVANCED_SEARCH);
 
-        // Step 2: Enter "Zephyrlune AND maps" in the search box and click "Search" button
-        EHoldingsPackagesSearch.searchByQueryAndWait('Zephyrlune AND maps');
+        // Step 2: Enter "Zephyrinelune AND dogs" in the search box and click "Search" button
+        EHoldingsPackagesSearch.searchByQueryAndWait('Zephyrinelune AND dogs');
         EHoldingsPackages.verifyPackagesExistInResults([testData.packageName]);
 
-        // Step 3: Select "Exact phrase" search mode, enter "rare maps" and click "Search" button
+        // Step 3: Select "Exact phrase" search mode, enter "rare dogs" and click "Search" button
         EHoldingsPackagesSearch.selectSearchMode(PACKAGES_SEARCH_MODES.EXACT_PHRASE);
-        EHoldingsPackagesSearch.searchByQueryAndWait('rare maps');
+        EHoldingsPackagesSearch.searchByQueryAndWait('rare dogs');
         EHoldingsPackages.verifyPackagesExistInResults([testData.packageName]);
 
         // Step 4: Enter "maps rare" (terms in reverse order) and click "Search" button
-        EHoldingsPackagesSearch.searchByQueryAndWait('maps rare');
+        EHoldingsPackagesSearch.searchByQueryAndWait('dogs rare');
         EHoldingsPackages.verifyPackagesAbsentInResults([testData.packageName]);
 
-        // Step 5: Select "Begins with" search mode, enter "Zephyrlune" and click "Search" button
+        // Step 5: Select "Begins with" search mode, enter "Zephyrinelune" and click "Search" button
         EHoldingsPackagesSearch.selectSearchMode(PACKAGES_SEARCH_MODES.BEGINS_WITH);
-        EHoldingsPackagesSearch.searchByQueryAndWait('Zephyrlune');
+        EHoldingsPackagesSearch.searchByQueryAndWait('Zephyrinelune');
         EHoldingsPackages.verifyPackagesExistInResults([testData.packageName]);
 
-        // Step 6: Select "Contains all" search mode, enter "maps Zephyrlune" and click "Search"
+        // Step 6: Select "Contains all" search mode, enter "maps Zephyrinelune" and click "Search"
         EHoldingsPackagesSearch.selectSearchMode(PACKAGES_SEARCH_MODES.CONTAINS_ALL);
-        EHoldingsPackagesSearch.searchByQueryAndWait('maps Zephyrlune');
+        EHoldingsPackagesSearch.searchByQueryAndWait('dogs Zephyrinelune');
         EHoldingsPackages.verifyPackagesExistInResults([testData.packageName]);
 
-        // Step 7: Select "Contains any" search mode, enter "Zephyrlune zzzzzz" and click "Search"
+        // Step 7: Select "Contains any" search mode, enter "Zephyrinelune zzzzzz" and click "Search"
         EHoldingsPackagesSearch.selectSearchMode(PACKAGES_SEARCH_MODES.CONTAINS_ANY);
-        EHoldingsPackagesSearch.searchByQueryAndWait('Zephyrlune zzzzzz');
+        EHoldingsPackagesSearch.searchByQueryAndWait('Zephyrinelune zzzzzz');
         EHoldingsPackages.verifyPackagesExistInResults([testData.packageName]);
 
         // Step 8: Select "Exact match" search mode, enter the whole description and click "Search"
@@ -115,8 +115,8 @@ describe('eHoldings', () => {
         EHoldingsPackagesSearch.searchByQueryAndWait(testData.customDescription);
         EHoldingsPackages.verifyPackagesExistInResults([testData.packageName]);
 
-        // Step 9: Enter "Zephyrlune collection" (part of the value) and click "Search" button
-        EHoldingsPackagesSearch.searchByQueryAndWait('Zephyrlune collection');
+        // Step 9: Enter "Zephyrinelune collection" (part of the value) and click "Search" button
+        EHoldingsPackagesSearch.searchByQueryAndWait('Zephyrinelune collection');
         EHoldingsPackages.verifyPackagesAbsentInResults([testData.packageName]);
       },
     );

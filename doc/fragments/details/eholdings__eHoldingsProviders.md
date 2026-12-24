@@ -43,9 +43,13 @@ Exported functions:
 - `closeActionsMenuInPackagesSection()`
 - `verifyAllPackagesHaveStatus(status)` — no row with the other Selection status in the Status column
 - `verifyAllPackagesHaveContentType(contentType, { requireRows })` — no row with another value in the Content type column; `requireRows: false` also accepts an empty list
-- `verifyPackageShownInList(packageName, isShown)`
 - `openPackageFromList(packageName)` — click the package name link in its row of the "Packages" accordion list (the list has no row click handler)
 - `verifyPackageStatusInList(packageName, { status, isHidden })` — "Status" cell of the package row: status text (default "Selected"), hidden (eye) indicator shown/absent, no "Hidden" label
 - `verifyHiddenIndicatorTooltipInPackagesList({ packageName, pf, ftf, marc })` — hover the hidden indicator in the "Status" cell, verify the "Package is set to hide/exclude in …" tooltip
 - `verifyPackagesFilterBadgeTooltip(count)` — hover the applied-filter badge, verify tooltip "1 applied filter" / "<N> applied filters"
 - `verifyAllPackagesContainSearchTerm(term)` — every package row in the list contains the term (case-insensitive)
+- `selectPackagesSearchField(searchField)` — choose the field in the Packages accordion search select and check it is selected
+- `selectPackagesSearchMode(searchMode)` — choose the search mode in the Packages accordion search select and check it is selected
+- `waitForProviderPackageSearchableViaApi(providerId, query, packageId)` — poll the provider packages search (up to 3 min) until the package is found by the query
+- `verifyPackagesListEmpty()` — no rows in the Packages accordion (an empty result does not render the list)
+- `verifyPackageShownInList(packageName, isShown)` — a row with the name is (not) in the Packages accordion; searched in the whole section, so it also works when the list is not rendered
