@@ -90,3 +90,5 @@ Exported functions:
 - `filterTitlesBySelectionStatus(status)`
 - `assertAgreementLinesList(rows)`
 - `verifySelectedPackageDetailView(name)` assert the package detail pane and holding status accordion for the selected package
+- `verifyCustomDescriptionFormatting(formatting)` — formatting of "Custom description" in Package settings (keys as in `verifyFormattedDescription` of eHoldingsNewCustomPackage)
+- `verifyCustomDescriptionLinkOpensInNewTab(url, linkText)` — the link in "Custom description" has `target="_blank"`

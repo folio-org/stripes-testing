@@ -11,6 +11,7 @@ import {
   Pane,
   RichEditor,
   Label,
+  or,
 } from '../../../../interactors';
 
 const packageAccessFieldSet = FieldSet('Package access');
@@ -37,6 +38,77 @@ const packageAccessInfoPopoverText =
   'Indicate whether the package is Public (free access) or Controlled (paid access).';
 const customDescriptionInfoPopoverText =
   'Add a custom description to help staff identify and manage packages.';
+// "Custom description" is the stripes-components tiptap Editor: typing and selection go through its
+// contenteditable element; setting innerHTML (RichEditor.fillIn) does not update the form value
+const customDescriptionContent = '#customDescription [contenteditable="true"]';
+// Toolbar IconButtons; the accessible name falls back to the icon name if the label is not applied
+const customDescriptionToolbarButtons = {
+  bold: ['Bold', 'bold'],
+  italic: ['Italic', 'italic'],
+  underline: ['Underline', 'underline'],
+  alignLeft: ['Align left', 'align-left'],
+  alignCenter: ['Align center', 'align-center'],
+  alignRight: ['Align right', 'align-right'],
+  bulletList: ['Bullet list', 'list'],
+  orderedList: ['Ordered list', 'ordered-list'],
+  link: ['Insert link', 'link'],
+};
+// The "Text style" select of the toolbar is not matched by the Select interactor (its root class
+// differs); it is the only <select> of the editor
+const customDescriptionTextStyleSelect = '#customDescription select';
+// Link popover of the toolbar: not matched by the Popover interactor (its root class differs);
+// its URL field and "Apply" button are the only ones with this placeholder/label on the form
+const linkUrlField = TextField({ placeholder: 'https://' });
+const applyLinkButton = Button('Apply');
+
+/**
+ * Verifies the markup of a formatted "Custom description" inside the given element
+ * (the editor of the form, or the read-only editor of the detail view).
+ * @param {Function} getRoot - returns a Cypress chain yielding the element with the description
+ * @param {Object} formatting - texts expected with each format; omitted keys are not checked
+ */
+export const verifyFormattedDescription = (
+  getRoot,
+  {
+    bold,
+    italic,
+    underline,
+    allFormats,
+    numberedItems = [],
+    bulletedItems = [],
+    indentedItem,
+    heading,
+    headingLevel = 1,
+    alignment,
+    link,
+  } = {},
+) => {
+  if (bold) getRoot().find('strong').should('contain.text', bold);
+  if (italic) getRoot().find('em').should('contain.text', italic);
+  if (underline) getRoot().find('u').should('contain.text', underline);
+  if (allFormats) {
+    getRoot()
+      .contains(allFormats)
+      .should(($el) => {
+        ['strong', 'em', 'u'].forEach((tag) => {
+          expect($el.closest(tag).length, `"${allFormats}" inside <${tag}>`).to.be.greaterThan(0);
+        });
+      });
+  }
+  numberedItems.forEach((item) => getRoot().find('ol > li').should('contain.text', item));
+  if (numberedItems.length) getRoot().find('ol > li').should('have.length', numberedItems.length);
+  bulletedItems.forEach((item) => getRoot().find('ul > li').should('contain.text', item));
+  if (indentedItem) getRoot().find('ul > li ul > li').should('contain.text', indentedItem);
+  if (heading) {
+    getRoot()
+      .find(`h${headingLevel}`)
+      .should('contain.text', heading)
+      .then(($heading) => {
+        if (alignment) expect($heading.attr('style') || '').to.include(`text-align: ${alignment}`);
+      });
+  }
+  if (link) getRoot().find(`a[href="${link.url}"]`).should('have.text', link.text);
+};
 
 export default {
   waitLoading: () => {
@@ -101,6 +173,104 @@ export default {
   fillCustomDescription: (description) => {
     cy.do(customDescriptionEditor.fillIn(description));
     cy.expect(customDescriptionEditor.has({ value: including(description) }));
+  },
+
+  // Types at the current cursor position of the "Custom description" editor (at the end when the
+  // editor is not focused yet). "{enter}" in the text presses Enter.
+  // Real key events (cypress-real-events) are used: cy.type inserts text into the DOM bypassing the
+  // ProseMirror keymap, so Enter does not create list items and text lands in the wrong block
+  typeInCustomDescription(text) {
+    cy.get(customDescriptionContent).then(($editor) => {
+      if ($editor[0].ownerDocument.activeElement !== $editor[0]) {
+        this.placeCursorAtEndOfCustomDescription();
+      }
+    });
+    text.split('{enter}').forEach((part, index) => {
+      if (index > 0) cy.realPress('Enter');
+      if (part) cy.realType(part, { delay: 0 });
+    });
+  },
+
+  // Puts the cursor at the end of the last block of the editor (DOM selection, picked up by ProseMirror)
+  placeCursorAtEndOfCustomDescription() {
+    cy.get(customDescriptionContent).then(($editor) => {
+      const editor = $editor[0];
+      const doc = editor.ownerDocument;
+      let block = editor.lastElementChild;
+      while (block?.lastElementChild && block.lastElementChild.tagName !== 'BR') {
+        block = block.lastElementChild;
+      }
+      const lastText = [...block.childNodes].filter((child) => child.nodeType === 3).pop();
+      const range = doc.createRange();
+      if (lastText) range.setStart(lastText, lastText.textContent.length);
+      else range.setStart(block, 0);
+      range.collapse(true);
+      editor.focus();
+      const selection = doc.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      doc.dispatchEvent(new Event('selectionchange'));
+    });
+  },
+
+  // Selects the first occurrence of the text in the editor (DOM selection, picked up by ProseMirror)
+  selectTextInCustomDescription(text) {
+    cy.get(customDescriptionContent).then(($editor) => {
+      const editor = $editor[0];
+      const doc = editor.ownerDocument;
+      const walker = doc.createTreeWalker(editor, doc.defaultView.NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node && !node.textContent.includes(text)) node = walker.nextNode();
+      if (!node) throw new Error(`"${text}" not found in "Custom description"`);
+
+      const start = node.textContent.indexOf(text);
+      const range = doc.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, start + text.length);
+      editor.focus();
+      const selection = doc.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      doc.dispatchEvent(new Event('selectionchange'));
+    });
+    cy.window().its('document').invoke('getSelection').invoke('toString').should('eq', text);
+  },
+
+  // button: a key of customDescriptionToolbarButtons (bold, italic, underline, alignLeft, ...)
+  clickCustomDescriptionToolbarButton(button) {
+    cy.do(
+      customDescriptionEditor
+        .find(IconButton({ ariaLabel: or(...customDescriptionToolbarButtons[button]) }))
+        .click(),
+    );
+  },
+
+  // Selects the text and applies each toolbar format to it, e.g. ['bold', 'italic']
+  formatTextInCustomDescription(text, buttons) {
+    this.selectTextInCustomDescription(text);
+    buttons.forEach((button) => this.clickCustomDescriptionToolbarButton(button));
+  },
+
+  // "Text style" select of the toolbar: Paragraph, Heading 1, Heading 2, Heading 3
+  chooseCustomDescriptionTextStyle(textStyle) {
+    cy.get(customDescriptionTextStyleSelect).should('have.length', 1).select(textStyle);
+    cy.get(customDescriptionTextStyleSelect).find('option:checked').should('have.text', textStyle);
+  },
+
+  // The text must be selected first. The link is applied only by "Apply" (Enter does nothing).
+  // The "Link URL" field is auto-focused; it is typed into with real key events, because fillIn
+  // blurs the field at the end and the popover closes when the focus leaves it
+  insertLinkInCustomDescription(url) {
+    this.clickCustomDescriptionToolbarButton('link');
+    cy.expect(linkUrlField.has({ focused: true }));
+    cy.realType(url, { delay: 0 });
+    cy.expect(linkUrlField.has({ value: url }));
+    cy.do(applyLinkButton.click());
+    cy.expect(linkUrlField.absent());
+  },
+
+  verifyCustomDescriptionFormatting(formatting) {
+    verifyFormattedDescription(() => cy.get(customDescriptionContent), formatting);
   },
 
   verifyNewCustomPackageFormFields: () => {
