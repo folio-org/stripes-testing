@@ -24,10 +24,14 @@ import {
   Badge,
   KeyValue,
   matching,
+  Icon,
+  Tooltip,
+  Link,
 } from '../../../../interactors';
 import eHoldingsProviderView from './eHoldingsProviderView';
 import { FILTER_STATUSES } from './eholdingsConstants';
 import getRandomPostfix from '../../utils/stringTools';
+import EHoldingsPackages from './eHoldingsPackages';
 
 // eslint-disable-next-line import/no-cycle
 const resultSection = Section({ id: 'search-results' });
@@ -37,6 +41,7 @@ const packagesAccordion = Button({
   id: 'accordion-toggle-button-providerShowProviderList',
 });
 const packagesList = MultiColumnList({ id: 'provider-package-list' });
+const hiddenIcon = Icon({ eyeClosed: true });
 const tagsAccordion = Button({ id: 'accordion-toggle-button-providerShowTags' });
 const providerAccordion = Button({
   id: 'accordion-toggle-button-providerShowProviderSettings',
@@ -407,6 +412,8 @@ export default {
     // choose() only dispatches change events; focus the select first, as a user click would
     cy.do(DropdownMenu().find(Select()).focus());
     cy.do(DropdownMenu().find(Select()).choose(contentType));
+    // Check the value only after the list reloads: a re-render can reset what the select shows
+    cy.expect(packagesSection.find(Spinner()).absent());
     this.verifyContentTypeFilterSelected(contentType);
   },
 
@@ -440,6 +447,33 @@ export default {
     else cy.expect(packagesSection.find(Badge()).has({ value: String(count) }));
   },
 
+  // Hover the applied-filter badge: tooltip "1 applied filter" / "<N> applied filters".
+  // Stripes Tooltip shows on "mouseover" caught (capture phase) by the wrapper of the badge
+  verifyPackagesFilterBadgeTooltip(count) {
+    const badge = packagesSection.find(Badge());
+
+    cy.do(badge.perform((el) => el.dispatchEvent(new Event('mouseover'))));
+    cy.expect(Tooltip({ text: `${count} applied ${count === 1 ? 'filter' : 'filters'}` }).exists());
+    cy.do(badge.perform((el) => el.dispatchEvent(new Event('mouseout'))));
+  },
+
+  // Every package row shown in the list contains the search term (case-insensitive)
+  verifyAllPackagesContainSearchTerm(term) {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    cy.expect([
+      packagesList.find(MultiColumnListRow({ index: 0 })).exists(),
+      packagesList
+        .find(
+          MultiColumnListRow({
+            content: matching(new RegExp(`^(?![\\s\\S]*${escaped})`, 'i')),
+            isContainer: false,
+          }),
+        )
+        .absent(),
+    ]);
+  },
+
   closeActionsMenuInPackagesSection() {
     cy.do(packagesActionsButton.click());
     cy.expect(DropdownMenu().absent());
@@ -455,12 +489,14 @@ export default {
     ]);
   },
 
-  // Every package shown in the list has this content type
-  verifyAllPackagesHaveContentType(contentType) {
+  // Every package shown in the list has this content type.
+  // requireRows: false also accepts an empty list (when the filters may legitimately match nothing)
+  verifyAllPackagesHaveContentType(contentType, { requireRows = true } = {}) {
     const escaped = contentType.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+    if (requireRows) cy.expect(packagesList.find(MultiColumnListRow({ index: 0 })).exists());
     cy.expect([
-      packagesList.find(MultiColumnListRow({ index: 0 })).exists(),
+      packagesSection.find(Spinner()).absent(),
       packagesList
         .find(
           MultiColumnListCell({
@@ -478,5 +514,47 @@ export default {
     );
 
     cy.expect(isShown ? targetRow.exists() : targetRow.absent());
+  },
+
+  // The list has no row click handler: the package opens only via the name link (/eholdings/packages/<id>)
+  openPackageFromList(packageName) {
+    cy.do(
+      packagesList
+        .find(MultiColumnListRow({ content: including(packageName), isContainer: false }))
+        .find(Link({ href: including('/eholdings/packages/'), text: packageName }))
+        .click(),
+    );
+  },
+
+  // "Status" cell of the package row: status text, and the hidden (eye) indicator with no "Hidden" label
+  verifyPackageStatusInList(packageName, { status = 'Selected', isHidden = false } = {}) {
+    const statusCell = packagesList
+      .find(MultiColumnListRow({ content: including(packageName), isContainer: false }))
+      .find(MultiColumnListCell({ column: 'Status' }));
+
+    cy.expect([
+      statusCell.has({ content: matching(new RegExp(`^${status}(?![\\s\\S]*Hidden)`)) }),
+      isHidden ? statusCell.find(hiddenIcon).exists() : statusCell.find(hiddenIcon).absent(),
+    ]);
+  },
+
+  verifyHiddenIndicatorTooltipInPackagesList({
+    packageName,
+    pf = true,
+    ftf = true,
+    marc = true,
+  } = {}) {
+    const icon = packagesList
+      .find(MultiColumnListRow({ content: including(packageName), isContainer: false }))
+      .find(MultiColumnListCell({ column: 'Status' }))
+      .find(hiddenIcon);
+
+    cy.do(icon.hoverMouse());
+    cy.expect(
+      Tooltip({
+        text: EHoldingsPackages.getHiddenIndicatorTooltipText({ pf, ftf, marc }),
+      }).exists(),
+    );
+    cy.do(icon.unhoverMouse());
   },
 };

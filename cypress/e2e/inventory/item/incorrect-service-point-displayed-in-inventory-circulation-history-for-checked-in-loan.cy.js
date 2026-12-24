@@ -5,7 +5,6 @@ import { Permissions } from '../../../support/dictionary';
 import CheckInActions from '../../../support/fragments/check-in-actions/checkInActions';
 import ConfirmItemInModal from '../../../support/fragments/check-in-actions/confirmItemInModal';
 import Checkout from '../../../support/fragments/checkout/checkout';
-import FilterItems from '../../../support/fragments/inventory/filterItems';
 import InventoryHoldings from '../../../support/fragments/inventory/holdings/inventoryHoldings';
 import InventoryInstance from '../../../support/fragments/inventory/inventoryInstance';
 import InventoryInstances from '../../../support/fragments/inventory/inventoryInstances';
@@ -30,7 +29,6 @@ describe('Inventory', () => {
     },
     () => {
       let user;
-      const itemStatus = 'Checked out';
       let todayDate;
       let itemData;
       const holdingsPermanentLocation = LOCATION_NAMES.ONLINE_UI;
@@ -142,21 +140,20 @@ describe('Inventory', () => {
         'C399075 Incorrect service point displayed in Inventory Circulation history for checked in loan (promin)',
         { tags: ['criticalPath', 'promin', 'C399075', 'shiftLeft'] },
         () => {
-          InventorySearchAndFilter.waitLoading();
-          InventorySearchAndFilter.switchToItem();
-          cy.wait(1000);
-          FilterItems.toggleItemStatusAccordion();
-          cy.wait(1000);
-          FilterItems.toggleStatus(itemStatus);
-          InventorySearchAndFilter.resetAllAndVerifyNoResultsAppear();
-
           TopMenuNavigation.navigateToApp(APPLICATION_NAMES.CHECK_IN);
           CheckInActions.waitLoading();
           CheckInActions.checkInItemGui(itemData.barcode);
           ConfirmItemInModal.confirmInTransitModal();
           TopMenuNavigation.navigateToApp(APPLICATION_NAMES.INVENTORY);
           InventorySearchAndFilter.waitLoading();
-          InventorySearchAndFilter.byKeywords(itemData.instanceTitle);
+          // search on the Instance tab: an Item tab search with one result opens the item view
+          // full screen instead of the instance details with the holdings accordion
+          InventorySearchAndFilter.switchToInstance();
+          InventorySearchAndFilter.instanceTabIsDefault();
+          InventoryInstances.searchByTitle(itemData.testInstanceIds.instanceId);
+          InventoryInstances.selectInstanceById(itemData.testInstanceIds.instanceId);
+          InventoryInstance.waitLoading();
+          InventoryInstance.waitInstanceRecordViewOpened();
           InventoryHoldings.checkIfExpanded(`${holdingsPermanentLocation} >`, true);
           InventoryInstance.openItemByBarcode(itemData.barcode);
           ItemRecordView.waitLoading();
@@ -166,6 +163,9 @@ describe('Inventory', () => {
             `${user.lastName}, ${user.firstName}`,
           );
           ItemRecordView.closeDetailView();
+          InventoryInstance.waitLoading();
+          InventoryInstance.waitInstanceRecordViewOpened();
+          InventorySearchAndFilter.resetAllAndVerifyNoResultsAppear();
 
           TopMenuNavigation.navigateToApp(APPLICATION_NAMES.CHECK_IN);
           CheckInActions.waitLoading();
@@ -174,8 +174,10 @@ describe('Inventory', () => {
           ConfirmItemInModal.confirmInTransitModal();
           TopMenuNavigation.navigateToApp(APPLICATION_NAMES.INVENTORY);
           InventorySearchAndFilter.waitLoading();
-          InventorySearchAndFilter.byKeywords(itemData.instanceTitle);
-          InventoryInstances.selectInstanceByTitle(itemData.instanceTitle);
+          InventoryInstances.searchByTitle(itemData.testInstanceIds.instanceId);
+          InventoryInstances.selectInstanceById(itemData.testInstanceIds.instanceId);
+          InventoryInstance.waitLoading();
+          InventoryInstance.waitInstanceRecordViewOpened();
           InventoryHoldings.checkIfExpanded(`${holdingsPermanentLocation} >`, true);
           InventoryInstance.openItemByBarcode(itemData.barcode);
           ItemRecordView.waitLoading();
