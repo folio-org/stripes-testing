@@ -280,10 +280,9 @@ describe('Finance', () => {
           errorMessage: ROLLOVER_ERROR_MESSAGES.INSUFFICIENT_FUNDS,
           amount: 10,
           fundId: testData.fund.id,
-          // uncomment after MODFIN-260 will be resolved
-          // fundCode: testData.fund.code,
+          fundCode: testData.fund.code,
           orderId: testData.order.id,
-          // uncomment after MODFIN-260 will be resolved
+          // uncomment after MODFIN-469 will be resolved
           // orderLineNumber: testData.orderLine.poLineNumber,
           orderLineId: testData.orderLine.id,
         });
