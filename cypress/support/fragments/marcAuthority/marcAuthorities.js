@@ -459,6 +459,23 @@ export default {
     );
   },
 
+  // The "Number of titles" link opens Inventory in a new browser tab (target="_blank"): the link is
+  // only checked here, clickOnNumberOfTitlesForRowWithValue opens its destination in the same tab
+  verifyNumberOfTitlesLinkOpensInNewTab(value, itemCount) {
+    const numberOfTitlesLink = MultiColumnListRow({
+      isContainer: true,
+      content: including(value),
+    })
+      .find(MultiColumnListCell({ column: 'Number of titles', content: itemCount.toString() }))
+      .find(Link());
+    cy.expect(numberOfTitlesLink.exists());
+    cy.do(
+      numberOfTitlesLink.perform((element) => {
+        expect(element.target).to.equal('_blank');
+      }),
+    );
+  },
+
   verifyFirstValueSaveSuccess(successMsg, txt) {
     cy.expect([
       Callout(successMsg).exists(),

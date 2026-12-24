@@ -113,6 +113,10 @@ Functions:
 - verifyAdministrativeNote(note)
 - verifyNatureOfContentSelected(nature)
 - verifyLanguage(language)
+- expandDescriptiveDataAccordion() expand the collapsed "Descriptive data" accordion of the edit form and assert it is open
+- verifyNoLanguageRows() assert there is no "Language" select (only "Add language") in the Languages fieldset
+- verifyLanguageNotChosen() assert the required "Language" select shows "Select language"
+- chooseLanguage(language) choose the language in the "Language" select
 - verifyParentInstance(title, hrid)
 - verifyChildInstance(title, hrid)
 - verifyShareParentLinkingError()
@@ -127,3 +131,4 @@ Functions:
 - checkDefaultScrollFocusState()
 - verifyInstancePaneheader({ ... })
 - `clickCancelButton()` click Cancel and assert the instance edit pane is closed
+- `clickCancelButtonAndCloseWithoutSaving()` click Cancel of the form with unsaved changes, close the confirmation modal with "Close without saving" and assert the instance edit pane is closed
