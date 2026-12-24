@@ -389,21 +389,25 @@ const waitInstanceRecordViewOpened = () => {
   cy.expect(Spinner().absent());
 };
 
-const checkElectronicAccessValues = (relationshipValue, uriValue, linkText) => {
-  cy.expect(
-    electronicAccessAccordion
-      .find(MultiColumnListCell({ row: 0, columnIndex: 0, content: relationshipValue }))
-      .exists(),
-  );
-  cy.expect(
-    electronicAccessAccordion
-      .find(MultiColumnListCell({ row: 0, columnIndex: 1, content: uriValue }))
-      .exists(),
-  );
-  cy.expect(
-    electronicAccessAccordion
-      .find(MultiColumnListCell({ row: 0, columnIndex: 2, content: linkText }))
-      .exists(),
+const checkElectronicAccessValues = (
+  relationshipValue,
+  uriValue,
+  linkText,
+  materialsSpecified,
+  urlPublicNote,
+  rowIndex = 0,
+) => {
+  [relationshipValue, uriValue, linkText, materialsSpecified, urlPublicNote].forEach(
+    (content, columnIndex) => {
+      // the last two columns are checked only when their values are given
+      if (content !== undefined) {
+        cy.expect(
+          electronicAccessAccordion
+            .find(MultiColumnListCell({ row: rowIndex, columnIndex, content }))
+            .exists(),
+        );
+      }
+    },
   );
 };
 
