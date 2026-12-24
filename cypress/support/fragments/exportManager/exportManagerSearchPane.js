@@ -297,6 +297,14 @@ export default {
     this.filterByCheckboxes(EXPORT_MANAGER_JOBS_FILTER_LABELS.INTEGRATION_TYPE, types);
   },
 
+  filterBySelection(filterLabel, checkboxLabels) {
+    FiltersPaneHelper.filterBySelection(searchPane, filterLabel, checkboxLabels);
+  },
+
+  filterByExportMethod(exportMethod) {
+    this.filterBySelection(EXPORT_MANAGER_JOBS_FILTER_LABELS.EXPORT_METHOD, exportMethod);
+  },
+
   checkFilterOption({ filterName, resetAll = false }) {
     if (resetAll) {
       cy.do(exportFilters['Reset all'].click());

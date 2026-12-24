@@ -33,6 +33,10 @@ export const INVENTORY_SETTINGS_TABS = {
 };
 
 export default {
+  waitLoading() {
+    cy.expect(inventoryPane.exists());
+  },
+
   selectSettingsTab(settingsTab) {
     cy.do(NavListItem(settingsTab).click());
 

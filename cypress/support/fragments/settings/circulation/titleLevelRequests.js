@@ -209,15 +209,19 @@ export default {
     });
   },
 
+  // Yields true only if "Consortium title level requests (TLR)" is enabled.
+  // Some environments don't have this setting (the endpoint is missing), which means it is off.
   getConsortiumTitleLevelRequestsStatus() {
     return cy
       .okapiRequest({
         method: 'GET',
         path: 'tlr/settings',
         isDefaultSearchParamsRequired: false,
+        failOnStatusCode: false,
       })
-      .then(({ body }) => {
-        return body.ecsTlrFeatureEnabled;
+      .then(({ status, body }) => {
+        if (status >= 300) return false;
+        return body?.ecsTlrFeatureEnabled === true;
       });
   },
 };

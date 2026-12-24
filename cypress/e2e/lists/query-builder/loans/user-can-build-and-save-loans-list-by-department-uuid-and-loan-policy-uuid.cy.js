@@ -312,6 +312,7 @@ describe('Lists', () => {
         }
       });
 
+      // Known issue UIPQB-295
       it(
         "C1563918 User can build and save a Loans list queried by a user's department UUID and by loan policy UUID (athena)",
         { tags: ['extendedPath', 'athena', 'C1563918'] },

@@ -30,6 +30,7 @@ import FileManager from '../../../utils/fileManager';
 import InteractorsTools from '../../../utils/interactorsTools';
 import getRandomPostfix from '../../../utils/stringTools';
 import FinanceHelper from '../financeHelper';
+import FiltersPaneHelper from '../../filtersPane';
 import LedgerDetails from './ledgerDetails';
 import LedgerEditForm from './ledgerEditForm';
 
@@ -96,6 +97,22 @@ export default {
 
   clickOnFundTab: () => {
     cy.do([ledgersFiltersSection.find(Button('Fund')).click()]);
+  },
+
+  fillSearchInput(value) {
+    cy.do(searchField.fillIn(value));
+  },
+
+  clickSearchButton() {
+    cy.do(searchButton.click());
+  },
+
+  clearFilter(filterLabel) {
+    FiltersPaneHelper.clearFilter(ledgersFiltersSection, filterLabel);
+  },
+
+  clearStatusFilter() {
+    this.clearFilter('Status');
   },
 
   rollover() {

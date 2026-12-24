@@ -4,6 +4,7 @@ import FiscalYears from '../../support/fragments/finance/fiscalYears/fiscalYears
 import Funds from '../../support/fragments/finance/funds/funds';
 import InteractorsTools from '../../support/utils/interactorsTools';
 import InventoryInstance from '../../support/fragments/inventory/inventoryInstance';
+import InventoryInstances from '../../support/fragments/inventory/inventoryInstances';
 import Ledgers from '../../support/fragments/finance/ledgers/ledgers';
 import NewLocation from '../../support/fragments/settings/tenant/locations/newLocation';
 import NewOrder from '../../support/fragments/orders/newOrder';
@@ -282,33 +283,26 @@ describe('Orders', () => {
   });
 
   after('Delete test data', () => {
-    cy.getAdminToken().then(() => {
-      Promise.all(
-        Object.values({ order1: testData.order1, order2: testData.order2 }).map((order) => Orders.updateOrderViaApi(
-          {
-            ...order,
-            workflowStatus: ORDER_STATUSES.PENDING,
-          },
-          true,
-        )),
-      ).then(() => {
-        Object.values({ order1: testData.order1, order2: testData.order2 }).forEach((order) => Orders.deleteOrderViaApi(order.id));
-        Object.values(testData.locations).forEach((location) => {
-          NewLocation.deleteInstitutionCampusLibraryLocationViaApi(
-            location.institutionId,
-            location.campusId,
-            location.libraryId,
-            location.id,
-          );
-        });
-        Object.values(testData.budgets).forEach((budget) => Budgets.deleteViaApi(budget.id));
-        Object.values(testData.funds).forEach((fund) => Funds.deleteFundViaApi(fund.id));
-        Ledgers.deleteLedgerViaApi(testData.ledger.id);
-        FiscalYears.deleteFiscalYearViaApi(testData.fiscalYear.id);
-        Users.deleteViaApi(testData.user.userId);
-        Organizations.deleteOrganizationViaApi(testData.organization.id);
-      });
+    cy.getAdminToken();
+    [testData.order1, testData.order2].forEach((order) => {
+      Orders.updateOrderViaApi({ ...order, workflowStatus: ORDER_STATUSES.PENDING }, true);
+      Orders.deleteOrderViaApi(order.id);
     });
+    InventoryInstances.deleteInstanceAndItsHoldingsAndItemsViaApi(testData.instance.instanceId);
+    Object.values(testData.locations).forEach((location) => {
+      NewLocation.deleteInstitutionCampusLibraryLocationViaApi(
+        location.institutionId,
+        location.campusId,
+        location.libraryId,
+        location.id,
+      );
+    });
+    Object.values(testData.budgets).forEach((budget) => Budgets.deleteViaApi(budget.id));
+    Object.values(testData.funds).forEach((fund) => Funds.deleteFundViaApi(fund.id));
+    Ledgers.deleteLedgerViaApi(testData.ledger.id);
+    FiscalYears.deleteFiscalYearViaApi(testData.fiscalYear.id);
+    Users.deleteViaApi(testData.user.userId);
+    Organizations.deleteOrganizationViaApi(testData.organization.id);
   });
 
   it(

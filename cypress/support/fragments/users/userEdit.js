@@ -1956,7 +1956,7 @@ export default {
         disabled: fulfillmentPreferenceDisabled,
       }),
       defaultDeliveryAddress &&
-      defaultDeliveryAddressField.checkedOptionText(defaultDeliveryAddress),
+        defaultDeliveryAddressField.checkedOptionText(defaultDeliveryAddress),
       defaultDeliveryAddressField.has({ disabled: defaultDeliveryAddressDisabled }),
     ]);
 
@@ -1971,5 +1971,17 @@ export default {
     // Fourth row
     const _usernameField = row(3).find(usernameField);
     cy.expect([username ? _usernameField.has({ value: username }) : _usernameField.exists()]);
+  },
+
+  assertNativeValidationMessage(field, expectedMessage) {
+    cy.expect(field.has({ nativeValidationMessage: expectedMessage }));
+  },
+
+  assertTextFieldNativeValidationMessage(fieldLabel, expectedMessage) {
+    this.assertNativeValidationMessage(TextField(fieldLabel), expectedMessage);
+  },
+
+  assertUsernameFieldNativeValidationMessage(expectedMessage) {
+    this.assertTextFieldNativeValidationMessage(including('Username'), expectedMessage);
   },
 };

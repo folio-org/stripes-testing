@@ -52,6 +52,7 @@ describe('Lists', () => {
       if (user?.userId) Users.deleteViaApi(user.userId);
     });
 
+    // Deffered in trillium UIPQB-286
     it(
       'C740213 Verify that it is possible to select organization codes and names using "Organization look-up" plugin (athena)',
       { tags: ['criticalPath', 'athena', 'C740213'] },

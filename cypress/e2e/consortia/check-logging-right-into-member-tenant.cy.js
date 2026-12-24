@@ -41,6 +41,8 @@ describe('Consortia', () => {
         waiter: Users.waitLoading,
       });
       ConsortiumManager.checkCurrentTenantInTopMenu(tenantNames.college);
+      cy.logout();
+      cy.wait(5000);
 
       cy.login(user2.username, user2.password, {
         path: TopMenu.usersPath,

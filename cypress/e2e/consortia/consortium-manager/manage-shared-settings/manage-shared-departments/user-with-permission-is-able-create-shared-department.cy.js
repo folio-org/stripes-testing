@@ -168,6 +168,7 @@ describe('Consortia', () => {
           });
         });
 
+        // Known issue UIU-3571
         it(
           'C409514 User with all "Consortium manager" permissions (view, create, share) is able to create shared department via "Consortium manager" app (consortia) (thunderjet)',
           { tags: ['edgeCases', 'thunderjet', 'C409514'] },

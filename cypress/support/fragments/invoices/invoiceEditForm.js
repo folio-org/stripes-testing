@@ -21,6 +21,7 @@ import {
   MultiSelect,
   MultiSelectOption,
   Pane,
+  ValueChipRoot,
 } from '../../../../interactors';
 import { COMMON_BUTTON_LABELS, DEFAULT_WAIT_TIME, INVOICE_VIEW_FIELDS } from '../../constants';
 import { getLongDelay } from '../../utils/cypressTools';
@@ -30,6 +31,9 @@ import InvoiceStates from './invoiceStates';
 import areYouSureModal from '../settings/bulk-edit/areYouSureModal';
 
 const invoiceEditFormRoot = Section({ id: 'pane-invoice-form' });
+const invoiceAcqUnitsMultiSelect = invoiceEditFormRoot.find(
+  MultiSelect({ id: 'invoice-acq-units' }),
+);
 const informationSection = invoiceEditFormRoot.find(Section({ id: 'invoiceForm-information' }));
 const vendorInformationSection = invoiceEditFormRoot.find(
   Section({ id: 'invoiceForm-vendorDetails' }),
@@ -364,6 +368,7 @@ export default {
   },
 
   clickSaveButton({ invoiceCreated = true, invoiceLineCreated = false } = {}) {
+    cy.wait(1000);
     cy.expect(saveButton.has({ disabled: false }));
     cy.do(saveButton.click());
 
@@ -478,6 +483,18 @@ export default {
         .find(Button({ id: `adjustments[${index}].fundDistributions[0].fundId` }))
         .absent(),
     );
+  },
+
+  verifyAcqUnitSelectionDisabled(isDisabled = true) {
+    cy.expect(
+      invoiceAcqUnitsMultiSelect
+        .find(Button({ className: including('multiSelectToggleButton') }))
+        .has({ disabled: isDisabled }),
+    );
+  },
+
+  verifyAcqUnitSelected(auName) {
+    cy.expect(invoiceAcqUnitsMultiSelect.find(ValueChipRoot(auName)).exists());
   },
 
   clearField(fieldName) {

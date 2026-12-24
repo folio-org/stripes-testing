@@ -26,6 +26,7 @@ import InteractorsTools from '../../utils/interactorsTools';
 import ExportDetails from '../exportManager/exportDetails';
 import TransactionDetails from '../finance/transactions/transactionDetails';
 import InventoryInstance from '../inventory/inventoryInstance';
+import MCLHelper from '../multiColumnList';
 import TagsPane from '../tagsPane';
 import CancelConfirmationModal from './modals/cancelConfirmationModal';
 import SelectInstanceModal from './modals/selectInstanceModal';
@@ -63,12 +64,29 @@ const addRoutingListButton = Button('Add routing list');
 const relatedInvoiceLinesSection = orderLineDetailsSection.find(
   Section({ id: 'relatedInvoiceLines' }),
 );
+const compareDateStrings = (left, right) => new Date(left) - new Date(right);
+const relatedInvoiceLinesList = relatedInvoiceLinesSection.find(MultiColumnList());
 const customFieldsAccordion = orderLineDetailsSection.find(Section({ id: 'customFieldsPOLine' }));
 
 export default {
   waitLoading(ms = DEFAULT_WAIT_TIME) {
     cy.wait(ms);
     cy.expect(orderLineDetailsSection.exists());
+  },
+  sortRelatedInvoiceLinesBy(columnName) {
+    MCLHelper.sortListBy(relatedInvoiceLinesList, columnName);
+  },
+  assertRelatedInvoiceLinesSorted(columnName, direction) {
+    MCLHelper.assertColumnValuesSorted(relatedInvoiceLinesList, columnName, {
+      direction,
+      comparator: compareDateStrings,
+    });
+  },
+  assertRelatedInvoiceLinesSortDirection(columnName, direction) {
+    MCLHelper.assertColumnSortDirection(relatedInvoiceLinesList, columnName, direction);
+  },
+  assertRelatedInvoiceLinesRowCount(rowCount) {
+    MCLHelper.assertRowCount(relatedInvoiceLinesList, rowCount);
   },
   backToOrderDetails() {
     cy.do(backToOrderButton.click());

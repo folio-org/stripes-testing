@@ -24,6 +24,7 @@ import InteractorsTools from '../../utils/interactorsTools';
 import ExportDetails from '../exportManager/exportDetails';
 import TagsPane from '../tagsPane';
 import InventoryInstance from '../inventory/inventoryInstance';
+import MCLHelper from '../multiColumnList';
 import Receivings from '../receiving/receiving';
 import CloseConfirmationModal from './modals/closeConfirmationModal';
 import CreateInvoiceModal from './modals/createInvoiceModal';
@@ -49,6 +50,8 @@ const customFieldsAccordion = Section({ id: 'customFieldsPO' });
 
 const exportDetailsSection = orderDetailsPane.find(Section({ id: 'exportDetails' }));
 const relatedInvoicesSection = orderDetailsPane.find(Section({ id: 'relatedInvoices' }));
+const compareDateStrings = (left, right) => new Date(left) - new Date(right);
+const relatedInvoicesList = relatedInvoicesSection.find(MultiColumnList());
 const headerDetail = orderDetailsPane.find(PaneHeader({ id: 'paneHeaderorder-details' }));
 
 const iconTimes = Button({ icon: 'times' });
@@ -69,6 +72,18 @@ export default {
     cy.expect(orderDetailsPane.exists());
   },
   openPolDetails,
+  sortRelatedInvoicesBy(columnName) {
+    MCLHelper.sortListBy(relatedInvoicesList, columnName);
+  },
+  assertRelatedInvoicesSorted(columnName, direction) {
+    MCLHelper.assertColumnValuesSorted(relatedInvoicesList, columnName, {
+      direction,
+      comparator: compareDateStrings,
+    });
+  },
+  assertRelatedInvoicesSortDirection(columnName, direction) {
+    MCLHelper.assertColumnSortDirection(relatedInvoicesList, columnName, direction);
+  },
   checkOrderStatus(orderStatus) {
     cy.expect(poSummarySection.find(KeyValue('Workflow status')).has({ value: orderStatus }));
   },

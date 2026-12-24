@@ -5,6 +5,7 @@ const usersPane = Pane('Users');
 
 export const SETTINGS_TABS = {
   PATRON_GROUPS: 'Patron groups',
+  DEPARTMENTS: 'Departments',
 };
 
 export default {

@@ -118,11 +118,14 @@ describe('Orders', () => {
       Orders.openOrder();
       cy.visit(TopMenu.invoicesPath);
       Invoices.createRolloverInvoice(firstInvoice, organization.name);
+      cy.wait(3000);
       Invoices.createInvoiceLineFromPol(orderNumber);
+      cy.wait(3000);
       // Need to wait, while data will be loaded
       cy.wait(4000);
       Invoices.approveInvoice();
       Invoices.payInvoice();
+      cy.wait(3000);
     });
     cy.createTempUser([
       permissions.uiInvoicesApproveInvoices.gui,

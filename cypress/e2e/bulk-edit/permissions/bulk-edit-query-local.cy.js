@@ -112,6 +112,7 @@ describe('Bulk-edit', () => {
         AuthorizationRoles.checkAfterSaveEdit(testData.roleName);
         AuthorizationRoles.clickOnCapabilitySetsAccordion();
         AuthorizationRoles.verifyCapabilitySetCheckboxChecked(capabSetToSelect);
+        cy.wait(10_000);
 
         // Step 6: Relog into FOLIO with updated capability sets and navigate to Bulk edit
         cy.login(user.username, user.password, {

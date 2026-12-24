@@ -51,7 +51,7 @@ export default {
   },
 
   choose() {
-    ConsortiumManagerApp.chooseSecondMenuItem('Material types');
+    ConsortiumManagerApp.chooseSecondMenuItem(INVENTORY_SETTINGS_TABS.MATERIAL_TYPES);
     ['Name', 'Source', 'Last updated', 'Member libraries', 'Actions'].forEach((header) => {
       cy.expect(MultiColumnListHeader(header).exists());
     });

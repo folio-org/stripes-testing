@@ -87,6 +87,7 @@ const orderDetailsViews = {
   orderLocationDetails: detailsSection.find(Section({ id: 'view-order-location' })),
   pResourceDetails: detailsSection.find(Section({ id: 'view-physical-resource-details' })),
   eResourceDetails: detailsSection.find(Section({ id: 'view-e-resources-details' })),
+  donorDetails: detailsSection.find(Section({ id: 'view-order-donors' })),
 };
 
 const closeViewMode = (profileName) => {

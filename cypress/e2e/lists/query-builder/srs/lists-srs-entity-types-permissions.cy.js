@@ -42,20 +42,16 @@ describe('Lists', () => {
           const { entityTypes } = response.body;
 
           // #4 Search for the entity type "Simple SRS record"
-          const simpleSrsRecord = entityTypes.find(
-            (et) => et.label === 'Simple SRS record',
-          );
+          const simpleSrsRecord = entityTypes.find((et) => et.label === 'Simple SRS record');
           expect(simpleSrsRecord.label).to.equal('Simple SRS record');
           expect(simpleSrsRecord.crossTenantQueriesEnabled).to.equal(false);
-          expect(simpleSrsRecord.missingPermissions).to.be.equal(null);
+          expect(simpleSrsRecord.missingPermissions).to.deep.equal([]);
 
           // #5 Search for the entity type "SRS Bib"
-          const srsBib = entityTypes.find(
-            (et) => et.label === 'SRS Bib',
-          );
+          const srsBib = entityTypes.find((et) => et.label === 'SRS Bib');
           expect(srsBib.label).to.equal('SRS Bib');
           expect(srsBib.crossTenantQueriesEnabled).to.equal(false);
-          expect(srsBib.missingPermissions).to.be.equal(null);
+          expect(srsBib.missingPermissions).to.deep.equal([]);
         });
       },
     );

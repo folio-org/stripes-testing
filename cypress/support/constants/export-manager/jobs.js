@@ -1,4 +1,5 @@
 export const EXPORT_MANAGER_JOBS_FILTER_LABELS = {
+  EXPORT_METHOD: 'Export method',
   INTEGRATION_TYPE: 'Integration type',
 };
 

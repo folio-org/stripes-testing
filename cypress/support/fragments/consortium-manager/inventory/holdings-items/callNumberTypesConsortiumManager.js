@@ -18,7 +18,7 @@ const Actions = {
   },
 
   choose() {
-    ConsortiumManagerApp.chooseSecondMenuItem('Call number types');
+    ConsortiumManagerApp.chooseSecondMenuItem(INVENTORY_SETTINGS_TABS.CALL_NUMBER_TYPES);
     ['Name', 'Source', 'Last updated', 'Member libraries', 'Actions'].forEach((header) => {
       cy.expect(MultiColumnListHeader(header).exists());
     });
