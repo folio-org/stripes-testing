@@ -20,7 +20,7 @@ Functions:
 - verifySubjectHeading(value)
 - verifyContributor(indexRow, indexColumn, value)
 - verifyContributorWithMarcAppLink(indexRow, indexColumn, value)
-- checkElectronicAccessValues(relationshipValue, uriValue, linkText)
+- checkElectronicAccessValues(relationshipValue, uriValue, linkText, materialsSpecified, urlPublicNote, rowIndex = 0)
 - waitInventoryLoading()
 - openSubjectAccordion()
 - openInstanceNotesAccordion()
