@@ -1,3 +1,4 @@
+import { FUNDING_INFORMATION_NAMES } from '../../../support/constants';
 import { Permissions } from '../../../support/dictionary';
 import {
   Budgets,
@@ -132,7 +133,7 @@ describe('Finance', () => {
         // Click "Confirm" button
         AddTransferModal.clickConfirmButton({
           transferCreated: false,
-          ammountAllocated: true,
+          amountAllocated: true,
         });
 
         // Close **"Current Budget name"** window by clicking "X" button on the top left corner
@@ -158,7 +159,7 @@ describe('Finance', () => {
         // Click "Confirm" button
         AddTransferModal.clickConfirmButton({
           transferCreated: false,
-          ammountAllocated: true,
+          amountAllocated: true,
         });
 
         // Close **"Current Budget name"** window by clicking "X" button on the top left corner
@@ -175,8 +176,8 @@ describe('Finance', () => {
         LedgerDetails.checkLedgerDetails({
           financialSummary: {
             information: [
-              { key: 'Increase in allocation', value: '$0.00' },
-              { key: 'Decrease in allocation', value: '$0.00' },
+              { key: FUNDING_INFORMATION_NAMES.INCREASE_IN_ALLOCATION, value: '$0.00' },
+              { key: FUNDING_INFORMATION_NAMES.DECREASE_IN_ALLOCATION, value: '$0.00' },
             ],
           },
         });

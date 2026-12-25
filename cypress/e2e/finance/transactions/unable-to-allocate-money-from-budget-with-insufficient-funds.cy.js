@@ -8,6 +8,7 @@ import {
 } from '../../../support/fragments/finance';
 import TopMenu from '../../../support/fragments/topMenu';
 import budgetDetails from '../../../support/fragments/finance/budgets/budgetDetails';
+import States from '../../../support/fragments/finance/states';
 import Users from '../../../support/fragments/users/users';
 import getRandomPostfix from '../../../support/utils/stringTools';
 
@@ -95,7 +96,7 @@ describe('Finance', () => {
         const amount = '100';
         Funds.moveAllocation({ fromFund: fundA, toFund: fundB, amount, isDisabledConfirm: true });
 
-        Funds.checkAmountInputError('Total allocation cannot be less than zero');
+        Funds.checkAmountInputError(States.totalAllocationCannotBeLessThanZero);
 
         Funds.closeTransferModal();
 
