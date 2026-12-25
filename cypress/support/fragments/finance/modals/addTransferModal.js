@@ -13,6 +13,7 @@ import {
   including,
   matching,
 } from '../../../../../interactors';
+import { dispatchFocusout } from '../../../../../interactors/util';
 import { TRANSFER_ACTIONS } from '../transfer/constants';
 import InteractorsTools from '../../../utils/interactorsTools';
 import States from '../states';
@@ -33,7 +34,9 @@ const feedbackErrorSelector = '[class*="feedbackError"]';
 
 export default {
   verifyModalView({ header = TRANSFER_ACTIONS.TRANSFER } = {}) {
-    if (header === TRANSFER_ACTIONS.DECREASE_ALLOCATION) {
+    if (
+      [TRANSFER_ACTIONS.INCREASE_ALLOCATION, TRANSFER_ACTIONS.DECREASE_ALLOCATION].includes(header)
+    ) {
       cy.expect(fundSelection.exists());
     } else {
       cy.expect([fromSelection.exists(), toSelection.exists()]);
@@ -64,7 +67,7 @@ export default {
       ]);
     }
     if (amount) {
-      cy.do(amountTextField.fillIn(amount));
+      cy.do([amountTextField.focus(), amountTextField.fillIn(amount), amountTextField.blur()]);
     }
     if (tag) {
       cy.do([tagsMultiSelect.toggle(), MultiSelectMenu().find(MultiSelectOption(tag)).click()]);
@@ -161,8 +164,25 @@ export default {
     this.verifySelectionFieldValue('toFundId', expectedValue);
   },
 
+  // errors are shown only for the fields that were left, browser doesn't report it in inactive window
+  leaveFromAndToFields() {
+    ['fromFundId', 'toFundId'].forEach((name) => {
+      cy.do(addTransferModal.find(Button({ name })).perform((el) => dispatchFocusout(el)));
+    });
+  },
+
+  verifyFromAndToFieldsError(message) {
+    ['fromFundId', 'toFundId'].forEach((name) => {
+      cy.expect(addTransferModal.find(Selection({ name })).has({ error: including(message) }));
+    });
+  },
+
   verifyAmountFieldValue(expectedValue) {
     cy.expect(amountTextField.has({ value: expectedValue }));
+  },
+
+  verifyDescriptionFieldValue(expectedValue) {
+    cy.expect(descriptionTextArea.has({ value: expectedValue }));
   },
 
   verifyConfirmButtonDisabled(isDisabled = true) {
