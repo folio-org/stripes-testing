@@ -9,12 +9,16 @@ import MarcAuthority from '../../../../../support/fragments/marcAuthority/marcAu
 import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix from '../../../../../support/utils/stringTools';
+import FileManager from '../../../../../support/utils/fileManager';
+import getRandomPostfix, { randomNDigitNumber } from '../../../../../support/utils/stringTools';
 
 describe('MARC', () => {
   describe('MARC Bibliographic', () => {
     describe('Derive MARC bib', () => {
       describe('Automated linking', () => {
+        // field 650 must match only the test's authority: a shared LC record has sh85095291 on member
+        // tenants, so the fixture's natural id gets random digits of the same length per run
+        const naturalId650 = `sh${randomNDigitNumber(8)}`;
         const testData = {
           instanceTitle:
             'C388638 Runaway bride/ produced by Robert W. Cort, Ted Field, Scott Kroopf, Tom Rosenberg; written by Josann McGibbon, Sara Parriott; directed by Garry Marshall.',
@@ -50,7 +54,7 @@ describe('MARC', () => {
           field650: {
             tag650: '650',
             rowIndex: 40,
-            content: '$a Man-woman relationships $v Drama. $0 sh85095291',
+            content: `$a Man-woman relationships $v Drama. $0 ${naturalId650}`,
           },
           field711: {
             tag711: '711',
@@ -91,6 +95,8 @@ describe('MARC', () => {
           },
           {
             marc: 'marcAuthFileForC388638_3.mrc',
+            editedMarc: `marcAuthFileForC388638_3_${getRandomPostfix()}.mrc`,
+            replaceInValues: [{ from: '85095291', to: naturalId650.slice(2) }],
             fileName: `C388638_3 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             propertyName: 'authority',
@@ -118,8 +124,13 @@ describe('MARC', () => {
           MarcAuthorities.deleteMarcAuthorityByTitleViaAPI('C388638*');
 
           marcFiles.forEach((marcFile) => {
+            if (marcFile.editedMarc) {
+              DataImport.editMarcFieldsInAllRecords(marcFile.marc, marcFile.editedMarc, {
+                replaceInValues: marcFile.replaceInValues,
+              });
+            }
             DataImport.uploadFileViaApi(
-              marcFile.marc,
+              marcFile.editedMarc || marcFile.marc,
               marcFile.fileName,
               marcFile.jobProfileToRun,
             ).then((response) => {
@@ -175,6 +186,9 @@ describe('MARC', () => {
           testData.createdRecordIDs.forEach((id, index) => {
             if (index) MarcAuthority.deleteViaAPI(id, true);
           });
+          marcFiles
+            .filter(({ editedMarc }) => editedMarc)
+            .forEach(({ editedMarc }) => FileManager.deleteFile(`cypress/fixtures/${editedMarc}`));
         });
 
         it(

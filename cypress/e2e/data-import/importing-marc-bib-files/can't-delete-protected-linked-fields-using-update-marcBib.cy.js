@@ -276,13 +276,15 @@ describe('Data Import', () => {
 
     after('Delete user and test data', () => {
       cy.getAdminToken();
+      // tenant-wide rules: delete them first, so a failing delete below can't leave them behind
+      // (a leftover 100 $0 / 700 $9 rule breaks other linked-field update imports)
+      if (firstFieldId) MarcFieldProtection.deleteViaApi(firstFieldId, true);
+      if (secondFieldId) MarcFieldProtection.deleteViaApi(secondFieldId, true);
       Users.deleteViaApi(testData.userProperties.userId);
       if (createdAuthorityIDs[0]) InventoryInstance.deleteInstanceViaApi(createdAuthorityIDs[0]);
       createdAuthorityIDs.forEach((id, index) => {
         if (index) MarcAuthority.deleteViaAPI(id);
       });
-      MarcFieldProtection.deleteViaApi(firstFieldId);
-      MarcFieldProtection.deleteViaApi(secondFieldId);
       // clean up generated profiles
       SettingsJobProfiles.deleteJobProfileByNameViaApi(jobProfile.profileName);
       SettingsMatchProfiles.deleteMatchProfileByNameViaApi(matchProfile.profileName);
@@ -296,7 +298,7 @@ describe('Data Import', () => {
 
     it(
       'C380519 Cant delete protected and linked fields using update MARC Bib profile (promin) (TaaS)',
-      { tags: ['extendedPath', 'promin', 'C380519'] },
+      { tags: ['extendedPath', 'promin', 'C380519', 'nonParallel'] },
       () => {
         InventoryInstances.searchByTitle(createdAuthorityIDs[0]);
         InventoryInstances.selectInstance();

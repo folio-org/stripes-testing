@@ -62,6 +62,12 @@ describe('Inventory', () => {
         testData.userProperties = createdUserProperties;
 
         InventoryInstances.deleteInstanceByTitleViaApi('C359596*');
+        // the fixtures have fixed natural ids: a leftover makes the link search return 2 records
+        marcFiles
+          .filter(({ naturalId }) => naturalId)
+          .forEach(({ naturalId }) => {
+            MarcAuthorities.deleteMarcAuthorityByIdentifierViaAPI(naturalId);
+          });
         cy.getUserToken(testData.userProperties.username, testData.userProperties.password);
         marcFiles.forEach((marcFile) => {
           DataImport.uploadFileViaApi(

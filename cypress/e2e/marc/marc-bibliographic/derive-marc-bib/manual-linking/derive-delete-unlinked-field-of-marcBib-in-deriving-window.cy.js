@@ -131,6 +131,9 @@ describe('MARC', () => {
               });
               QuickMarcEditor.pressSaveAndClose();
               QuickMarcEditor.checkAfterSaveAndClose();
+              // log the admin out first: logging in again over the open session can fail to show
+              // the login form
+              cy.logout();
             });
 
             cy.waitForAuthRefresh(() => {

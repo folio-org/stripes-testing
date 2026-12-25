@@ -125,6 +125,11 @@ describe('Inventory', () => {
           );
         });
 
+        // Settings > Locations loads only 100 institutions (sorted by name): force a higher limit,
+        // so the created ones are listed on tenants with many institutions
+        cy.intercept('GET', /location-units\/institutions\?.*limit=\d+/, (req) => {
+          req.url = req.url.replace(/limit=\d+/, 'limit=1000');
+        });
         TopMenuNavigation.openAppFromDropdown(APPLICATION_NAMES.SETTINGS);
         TenantPane.goToTenantTab();
         TenantPane.selectTenant(TENANTS.LOCATIONS);

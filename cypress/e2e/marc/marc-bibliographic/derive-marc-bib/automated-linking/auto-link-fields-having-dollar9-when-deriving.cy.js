@@ -9,12 +9,16 @@ import MarcAuthority from '../../../../../support/fragments/marcAuthority/marcAu
 import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix from '../../../../../support/utils/stringTools';
+import FileManager from '../../../../../support/utils/fileManager';
+import getRandomPostfix, { randomNDigitNumber } from '../../../../../support/utils/stringTools';
 
 describe('MARC', () => {
   describe('MARC Bibliographic', () => {
     describe('Derive MARC bib', () => {
       describe('Automated linking', () => {
+        // field 610 must match only the test's authority: other specs' fixtures (and their leftovers)
+        // also use n93094742, so the bib and Auth2 fixtures get random digits of the same length per run
+        const naturalId610 = `n${randomNDigitNumber(8)}`;
         const testData = {
           createdRecordIDs: [],
 
@@ -45,7 +49,7 @@ describe('MARC', () => {
           field610: {
             tag: '610',
             rowIndex: 40,
-            contentWithDollar9: '$a Radio "Vaticana". $0 n93094742 $9 test',
+            contentWithDollar9: `$a Radio "Vaticana". $0 ${naturalId610} $9 test`,
           },
 
           // Not auto-linked: no matching authority for $0
@@ -76,6 +80,8 @@ describe('MARC', () => {
         const marcFiles = [
           {
             marc: 'C388649MarcBib.mrc',
+            editedMarc: `C388649MarcBib_${getRandomPostfix()}.mrc`,
+            replaceInValues: [{ from: '93094742', to: naturalId610.slice(1) }],
             fileName: `C388649 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_INSTANCE_AND_SRS,
             numOfRecords: 1,
@@ -90,6 +96,8 @@ describe('MARC', () => {
           },
           {
             marc: 'C388649MarcAuth2.mrc',
+            editedMarc: `C388649MarcAuth2_${getRandomPostfix()}.mrc`,
+            replaceInValues: [{ from: '93094742', to: naturalId610.slice(1) }],
             fileName: `C388649_Auth2 testMarcFile${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -120,8 +128,13 @@ describe('MARC', () => {
 
           // Import MARC files
           marcFiles.forEach((marcFile) => {
+            if (marcFile.editedMarc) {
+              DataImport.editMarcFieldsInAllRecords(marcFile.marc, marcFile.editedMarc, {
+                replaceInValues: marcFile.replaceInValues,
+              });
+            }
             DataImport.uploadFileViaApi(
-              marcFile.marc,
+              marcFile.editedMarc || marcFile.marc,
               marcFile.fileName,
               marcFile.jobProfileToRun,
             ).then((response) => {
@@ -185,6 +198,9 @@ describe('MARC', () => {
               MarcAuthority.deleteViaAPI(id);
             }
           });
+          marcFiles
+            .filter(({ editedMarc }) => editedMarc)
+            .forEach(({ editedMarc }) => FileManager.deleteFile(`cypress/fixtures/${editedMarc}`));
         });
 
         it(

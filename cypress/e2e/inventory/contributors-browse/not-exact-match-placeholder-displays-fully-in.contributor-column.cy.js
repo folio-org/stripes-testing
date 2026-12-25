@@ -5,12 +5,14 @@ import InventorySearchAndFilter from '../../../support/fragments/inventory/inven
 import BrowseContributors from '../../../support/fragments/inventory/search/browseContributors';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
-import { randomFourDigitNumber } from '../../../support/utils/stringTools';
+import getRandomPostfix, { randomFourDigitNumber } from '../../../support/utils/stringTools';
 
 describe('Inventory', () => {
   describe('Contributors Browse', () => {
     const testData = {
       instance: {},
+      // Step 3 needs a name that no record has (the created contributor is found once indexed)
+      notExistingContributorName: `AT_C357577_Not_Existing_Contributor_Name_${getRandomPostfix()}`,
     };
 
     before('Create test data', () => {
@@ -56,8 +58,8 @@ describe('Inventory', () => {
 
         // Fill in the input field with the long not-existing contributor name, which will retrieve non-exact match result.
         // Click on the "Search" button.
-        BrowseContributors.searchRecordByName(testData.instance.contributors[0].name);
-        BrowseContributors.checkNonExactSearchResultForARow(testData.instance.contributors[0].name);
+        BrowseContributors.searchRecordByName(testData.notExistingContributorName);
+        BrowseContributors.checkNonExactSearchResultForARow(testData.notExistingContributorName);
       },
     );
   });
