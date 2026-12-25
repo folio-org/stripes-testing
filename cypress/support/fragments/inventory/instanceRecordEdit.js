@@ -765,6 +765,12 @@ export default {
     cy.do(cancelButton.click());
     cy.expect(Pane({ id: 'instance-form' }).absent());
   },
+  // Cancel of the form with unsaved changes: the confirmation modal is closed with "Close without saving"
+  clickCancelButtonAndCloseWithoutSaving() {
+    cy.do(cancelButton.click());
+    this.closeCancelEditingModal();
+    cy.expect(Pane({ id: 'instance-form' }).absent());
+  },
   closeCancelEditingModal: () => {
     cy.do(
       Modal({ id: 'cancel-editing-confirmation' })
@@ -870,6 +876,33 @@ export default {
   verifyLanguage(language) {
     cy.do(descriptiveDataAccordion.clickHeader());
     cy.expect(languageSelect.has({ checkedOptionText: including(language) }));
+  },
+
+  // "Descriptive data" is collapsed when the edit form is opened
+  expandDescriptiveDataAccordion() {
+    cy.do(descriptiveDataAccordion.clickHeader());
+    cy.expect(descriptiveDataAccordion.is({ open: true }));
+  },
+
+  // The "Language" select is shown only for a language of the instance: no languages, no select
+  verifyNoLanguageRows() {
+    const languagesFieldSet = descriptiveDataAccordion.find(FieldSet('Languages'));
+    cy.expect([
+      languagesFieldSet.find(languageSelect).absent(),
+      languagesFieldSet.find(Button('Add language')).exists(),
+    ]);
+  },
+
+  verifyLanguageNotChosen() {
+    cy.expect(
+      descriptiveDataAccordion
+        .find(languageSelect)
+        .has({ checkedOptionText: 'Select language', required: true }),
+    );
+  },
+
+  chooseLanguage(language) {
+    cy.do(descriptiveDataAccordion.find(languageSelect).choose(language));
   },
 
   verifyParentInstance(title, hrid) {
