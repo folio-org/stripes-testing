@@ -1,9 +1,14 @@
 import uuid from 'uuid';
 import {
   ACQUISITION_METHOD_NAMES_IN_PROFILE,
+  ENCUMBRANCE_STATUSES,
+  FINANCIAL_ACTIVITY_OVERRAGES,
+  FUNDING_INFORMATION_NAMES,
   INVOICE_STATUSES,
   ORDER_STATUSES,
   POL_CREATE_INVENTORY_SETTINGS,
+  TRANSACTION_DETAIL_FIELDS,
+  TRANSACTION_TYPES,
 } from '../../../support/constants';
 import permissions from '../../../support/dictionary/permissions';
 import BudgetDetails from '../../../support/fragments/finance/budgets/budgetDetails';
@@ -14,6 +19,8 @@ import FiscalYears from '../../../support/fragments/finance/fiscalYears/fiscalYe
 import Funds from '../../../support/fragments/finance/funds/funds';
 import LedgerDetails from '../../../support/fragments/finance/ledgers/ledgerDetails';
 import Ledgers from '../../../support/fragments/finance/ledgers/ledgers';
+import TransactionDetails from '../../../support/fragments/finance/transactions/transactionDetails';
+import Transfers from '../../../support/fragments/finance/transfer/transfers';
 import Invoices from '../../../support/fragments/invoices/invoices';
 import BasicOrderLine from '../../../support/fragments/orders/basicOrderLine';
 import OrderLines from '../../../support/fragments/orders/orderLines';
@@ -22,7 +29,6 @@ import NewOrganization from '../../../support/fragments/organizations/newOrganiz
 import Organizations from '../../../support/fragments/organizations/organizations';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
-import InteractorsTools from '../../../support/utils/interactorsTools';
 import getRandomPostfix from '../../../support/utils/stringTools';
 
 describe('Finance: Transactions', () => {
@@ -95,17 +101,14 @@ describe('Finance: Transactions', () => {
             secondFund.id = secondFundResponse.fund.id;
             secondBudget.fundId = secondFundResponse.fund.id;
             Budgets.createViaApi(secondBudget);
-            cy.loginAsAdmin({ path: TopMenu.fundPath, waiter: Funds.waitLoading });
-            FinanceHelp.searchByName(secondFund.name);
-            Funds.selectFund(secondFund.name);
-            Funds.selectBudgetDetails();
-            Funds.transfer(secondFund, firstFund);
-            InteractorsTools.checkCalloutMessage(
-              `$10.00 was successfully transferred to the budget ${secondBudget.name}.`,
+            Transfers.createTransferViaApi(
+              Transfers.getDefaultTransfer({
+                amount: 10,
+                fromFundId: firstFund.id,
+                toFundId: secondFund.id,
+                fiscalYearId: defaultFiscalYear.id,
+              }),
             );
-            Funds.closeBudgetDetails();
-            cy.logout();
-            cy.getAdminToken();
 
             cy.getLocations({ limit: 1 }).then((res) => {
               location = res;
@@ -249,31 +252,33 @@ describe('Finance: Transactions', () => {
       Orders.openOrder();
       OrderLines.selectPOLInOrder();
       OrderLines.openPageCurrentEncumbrance('$116.00');
-      Funds.verifyDetailsInTransaction(
-        defaultFiscalYear.code,
-        '$105.00',
-        `${secondOrderNumber}-1`,
-        'Encumbrance',
-        `${secondFund.name} (${secondFund.code})`,
-      );
-      Funds.checkStatusInTransactionDetails('Unreleased');
+      TransactionDetails.checkTransactionDetails({
+        information: [
+          { key: TRANSACTION_DETAIL_FIELDS.FISCAL_YEAR, value: defaultFiscalYear.code },
+          { key: TRANSACTION_DETAIL_FIELDS.AMOUNT, value: '$116.00' },
+          { key: TRANSACTION_DETAIL_FIELDS.SOURCE, value: `${secondOrderNumber}-1` },
+          { key: TRANSACTION_DETAIL_FIELDS.TYPE, value: TRANSACTION_TYPES.ENCUMBRANCE },
+          { key: TRANSACTION_DETAIL_FIELDS.FROM, value: `${secondFund.name} (${secondFund.code})` },
+          { key: TRANSACTION_DETAIL_FIELDS.STATUS, value: ENCUMBRANCE_STATUSES.UNRELEASED },
+        ],
+      });
       Funds.closeTransactionDetails();
       Funds.closePaneHeader();
       BudgetDetails.checkBudgetDetails({
         summary: [
-          { key: 'Initial allocation', value: '$100.00' },
-          { key: 'Increase in allocation', value: '$0.00' },
-          { key: 'Decrease in allocation', value: '$0.00' },
-          { key: 'Total allocated', value: '$100.00' },
-          { key: 'Net transfers', value: '$10.00' },
-          { key: 'Total funding', value: '$110.00' },
-          { key: 'Encumbered', value: '$126.00' },
-          { key: 'Awaiting payment', value: '$15.00' },
-          { key: 'Expended', value: '$0.00' },
-          { key: 'Credited', value: '$20.00' },
-          { key: 'Unavailable', value: '$121.00' },
-          { key: 'Over encumbrance', value: '$11.00' },
-          { key: 'Over expended', value: '$0.00' },
+          { key: FUNDING_INFORMATION_NAMES.INITIAL_ALLOCATION, value: '$100.00' },
+          { key: FUNDING_INFORMATION_NAMES.INCREASE_IN_ALLOCATION, value: '$0.00' },
+          { key: FUNDING_INFORMATION_NAMES.DECREASE_IN_ALLOCATION, value: '$0.00' },
+          { key: FUNDING_INFORMATION_NAMES.TOTAL_ALLOCATED, value: '$100.00' },
+          { key: FUNDING_INFORMATION_NAMES.NET_TRANSFERS, value: '$10.00' },
+          { key: FUNDING_INFORMATION_NAMES.TOTAL_FUNDING, value: '$110.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.ENCUMBERED, value: '$126.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.AWAITING_PAYMENT, value: '$15.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.EXPENDED, value: '$0.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.CREDITED, value: '$20.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.UNAVAILABLE, value: '$121.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.OVER_ENCUMBRANCE, value: '$11.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.OVER_EXPENDED, value: '$0.00' },
         ],
         balance: { cash: '$130.00', available: '($11.00)' },
       });
@@ -282,17 +287,17 @@ describe('Finance: Transactions', () => {
       FinanceHelp.searchByName(defaultFiscalYear.name);
       FiscalYears.selectFiscalYear(defaultFiscalYear.name);
       FiscalYearDetails.checkFinancialSummary({
-        summary: [
-          { key: 'Initial allocation', value: '$200.00' },
-          { key: 'Total allocated', value: '$200.00' },
-          { key: 'Total funding', value: '$200.00' },
-          { key: 'Encumbered', value: '$126.00' },
-          { key: 'Awaiting payment', value: '$15.00' },
-          { key: 'Expended', value: '$0.00' },
-          { key: 'Credited', value: '$20.00' },
-          { key: 'Unavailable', value: '$121.00' },
-          { key: 'Over encumbrance', value: '$11.00' },
-          { key: 'Over expended', value: '$0.00' },
+        information: [
+          { key: FUNDING_INFORMATION_NAMES.INITIAL_ALLOCATION, value: '$200.00' },
+          { key: FUNDING_INFORMATION_NAMES.TOTAL_ALLOCATED, value: '$200.00' },
+          { key: FUNDING_INFORMATION_NAMES.TOTAL_FUNDING, value: '$200.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.ENCUMBERED, value: '$126.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.AWAITING_PAYMENT, value: '$15.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.EXPENDED, value: '$0.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.CREDITED, value: '$20.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.UNAVAILABLE, value: '$121.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.OVER_ENCUMBRANCE, value: '$11.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.OVER_EXPENDED, value: '$0.00' },
         ],
         balance: { cash: '$220.00', available: '$79.00' },
       });
@@ -300,20 +305,20 @@ describe('Finance: Transactions', () => {
       FinanceHelp.searchByName(firstLedger.name);
       Ledgers.selectLedger(firstLedger.name);
       LedgerDetails.checkFinancialSummary({
-        summary: [
-          { key: 'Initial allocation', value: '$200.00' },
-          { key: 'Increase in allocation', value: '$0.00' },
-          { key: 'Decrease in allocation', value: '$0.00' },
-          { key: 'Total allocated', value: '$200.00' },
-          { key: 'Net transfers', value: '$0.00' },
-          { key: 'Total funding', value: '$200.00' },
-          { key: 'Encumbered', value: '$126.00' },
-          { key: 'Awaiting payment', value: '$15.00' },
-          { key: 'Expended', value: '$0.00' },
-          { key: 'Credited', value: '$20.00' },
-          { key: 'Unavailable', value: '$121.00' },
-          { key: 'Over encumbrance', value: '$.00' },
-          { key: 'Over expended', value: '$0.00' },
+        information: [
+          { key: FUNDING_INFORMATION_NAMES.INITIAL_ALLOCATION, value: '$200.00' },
+          { key: FUNDING_INFORMATION_NAMES.INCREASE_IN_ALLOCATION, value: '$0.00' },
+          { key: FUNDING_INFORMATION_NAMES.DECREASE_IN_ALLOCATION, value: '$0.00' },
+          { key: FUNDING_INFORMATION_NAMES.TOTAL_ALLOCATED, value: '$200.00' },
+          { key: FUNDING_INFORMATION_NAMES.NET_TRANSFERS, value: '$0.00' },
+          { key: FUNDING_INFORMATION_NAMES.TOTAL_FUNDING, value: '$200.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.ENCUMBERED, value: '$126.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.AWAITING_PAYMENT, value: '$15.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.EXPENDED, value: '$0.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.CREDITED, value: '$20.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.UNAVAILABLE, value: '$121.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.OVER_ENCUMBRANCE, value: '$0.00' },
+          { key: FINANCIAL_ACTIVITY_OVERRAGES.OVER_EXPENDED, value: '$0.00' },
         ],
         balance: { cash: '$220.00', available: '$79.00' },
       });
