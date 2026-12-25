@@ -9,12 +9,16 @@ import MarcAuthorities from '../../../../../support/fragments/marcAuthority/marc
 import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix from '../../../../../support/utils/stringTools';
+import FileManager from '../../../../../support/utils/fileManager';
+import getRandomPostfix, { randomNDigitNumber } from '../../../../../support/utils/stringTools';
 
 describe('MARC', () => {
   describe('MARC Bibliographic', () => {
     describe('Create new MARC bib', () => {
       describe('Automated linking', () => {
+        // field 650 must match only the test's authority: a shared LC record has sh85095299 on member
+        // tenants, so the fixture's natural id gets random digits of the same length per run
+        const naturalId650 = `sh${randomNDigitNumber(8)}`;
         const testData = {
           tags: {
             tag100: '100',
@@ -24,7 +28,7 @@ describe('MARC', () => {
           fieldContents: {
             tag245Content: 'C422153 New title',
             tag100Content: '$a someone $0 3052328889 $0 3052044 $0 971255',
-            tag650Content: '$0 sh85095299 $0 y022024 $0 y022025',
+            tag650Content: `$0 ${naturalId650} $0 y022024 $0 y022025`,
           },
           errorMessage:
             'Field 100 must be set manually by selecting the link icon. There are multiple authority records that can be matched to this bibliographic field.',
@@ -34,6 +38,8 @@ describe('MARC', () => {
         const marcFiles = [
           {
             marc: 'C422153MarcAuth1.mrc',
+            editedMarc: `C422153MarcAuth1_${getRandomPostfix()}.mrc`,
+            replaceInValues: [{ from: '85095299', to: naturalId650.slice(2) }],
             fileName: `C422153_testMarcAuth1_${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -73,8 +79,13 @@ describe('MARC', () => {
           MarcAuthorities.deleteMarcAuthorityByTitleViaAPI('AT_C422153*');
 
           marcFiles.forEach((marcFile) => {
+            if (marcFile.editedMarc) {
+              DataImport.editMarcFieldsInAllRecords(marcFile.marc, marcFile.editedMarc, {
+                replaceInValues: marcFile.replaceInValues,
+              });
+            }
             DataImport.uploadFileViaApi(
-              marcFile.marc,
+              marcFile.editedMarc || marcFile.marc,
               marcFile.fileName,
               marcFile.jobProfileToRun,
             ).then((response) => {
@@ -114,6 +125,9 @@ describe('MARC', () => {
           if (createdInstanceId) {
             InventoryInstance.deleteInstanceViaApi(createdInstanceId);
           }
+          marcFiles
+            .filter(({ editedMarc }) => editedMarc)
+            .forEach(({ editedMarc }) => FileManager.deleteFile(`cypress/fixtures/${editedMarc}`));
         });
 
         it(
@@ -200,7 +214,7 @@ describe('MARC', () => {
             // Verify content is preserved
             InventoryViewSource.contains('someone');
             InventoryViewSource.contains('3052328889');
-            InventoryViewSource.contains('sh85095299');
+            InventoryViewSource.contains(naturalId650);
           },
         );
       });

@@ -223,6 +223,8 @@ describe('MARC', () => {
           cy.getAdminToken();
           Users.deleteViaApi(testData.user.userId);
           InventoryInstance.deleteInstanceViaApi(testData.createdRecordIDs[0]);
+          // the derived record (its series matches other specs' searches, e.g. C375258)
+          InventoryInstances.deleteInstanceByTitleViaApi('C388646*');
           testData.createdRecordIDs.forEach((id, index) => {
             if (index) MarcAuthority.deleteViaAPI(id, true);
           });

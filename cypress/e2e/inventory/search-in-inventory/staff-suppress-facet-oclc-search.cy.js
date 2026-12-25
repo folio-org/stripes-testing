@@ -6,14 +6,16 @@ import InventorySearchAndFilter from '../../../support/fragments/inventory/inven
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
 import InventoryInstance from '../../../support/fragments/inventory/inventoryInstance';
-import getRandomPostfix from '../../../support/utils/stringTools';
+import getRandomPostfix, { randomNDigitNumber } from '../../../support/utils/stringTools';
 import QuickMarcEditor from '../../../support/fragments/quickMarcEditor';
 
 describe('Inventory', () => {
   describe('Search in Inventory', () => {
     describe('Filters', () => {
       const randomPostfix = getRandomPostfix();
-      const identifier = `AT_C446028_Identifier_${randomPostfix}`;
+      // OCLC normalization keeps only the first digit group: lead with random digits, not the case id
+      // (a shared record has OCLC 446028)
+      const identifier = `AT_${randomNDigitNumber(12)}_C446028_Identifier`;
       const instanceTitlePrefix = `AT_C446028_Instance_${randomPostfix}`;
       const accordionName = 'Staff suppress';
       const searchOption = searchInstancesOptions[8]; // OCLC number, normalized

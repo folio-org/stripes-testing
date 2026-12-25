@@ -162,6 +162,14 @@ describe('MARC', () => {
             );
             MarcAuthorities.clickSearchButton();
             MarcAuthorities.checkAdvancedSearchModalAbsence();
+            // on a member tenant shared records (e.g. 1600+ "gf201*" LC genre/form ids) push the test's
+            // records off the first page: show local records only (set once, the filter stays for the next steps)
+            if (index === 0) {
+              cy.ifConsortia(true, () => {
+                MarcAuthorities.clickAccordionByName('Shared');
+                MarcAuthorities.actionsSelectCheckbox('No');
+              });
+            }
 
             step.expectedResults.forEach((result) => {
               MarcAuthorities.checkAfterSearch(result.type, result.searchRecordName);

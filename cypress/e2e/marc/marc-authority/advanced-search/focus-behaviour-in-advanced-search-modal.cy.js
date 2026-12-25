@@ -100,6 +100,12 @@ describe('MARC', () => {
           );
           MarcAuthorities.clickSearchButton();
           MarcAuthorities.checkAdvancedSearchModalAbsence();
+          // "Contains any" matches each word of the heading ("AT", "2", ...): on a member tenant that is
+          // thousands of shared records, so the test's records are not on the first page - show local ones only
+          cy.ifConsortia(true, () => {
+            MarcAuthorities.clickAccordionByName('Shared');
+            MarcAuthorities.actionsSelectCheckbox('No');
+          });
           MarcAuthorities.checkResultList([
             testData.authorityRecords[0].heading,
             testData.authorityRecords[1].heading,

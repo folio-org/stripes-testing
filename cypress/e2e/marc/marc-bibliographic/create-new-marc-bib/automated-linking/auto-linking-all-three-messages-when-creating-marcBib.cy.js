@@ -9,12 +9,16 @@ import MarcAuthorities from '../../../../../support/fragments/marcAuthority/marc
 import QuickMarcEditor from '../../../../../support/fragments/quickMarcEditor';
 import TopMenu from '../../../../../support/fragments/topMenu';
 import Users from '../../../../../support/fragments/users/users';
-import getRandomPostfix from '../../../../../support/utils/stringTools';
+import FileManager from '../../../../../support/utils/fileManager';
+import getRandomPostfix, { randomNDigitNumber } from '../../../../../support/utils/stringTools';
 
 describe('MARC', () => {
   describe('MARC Bibliographic', () => {
     describe('Create new MARC bib', () => {
       describe('Automated linking', () => {
+        // field 100 must match only the test's authority: a shared LC record has n80036674 on member
+        // tenants, so the fixture's natural id gets random digits of the same length per run
+        const naturalId100 = `n${randomNDigitNumber(8)}`;
         const testData = {
           tags: {
             tag100: '100',
@@ -24,7 +28,7 @@ describe('MARC', () => {
           },
           fieldContents: {
             tag245Content: 'AT_C389480_New title',
-            tag100Content: '$a AT_C389480_Kerouac, Jack, $d 1922-1969 $0 n80036674',
+            tag100Content: `$a AT_C389480_Kerouac, Jack, $d 1922-1969 $0 ${naturalId100}`,
             tag650Content: '$a C389480 smth $0 n00000010',
             tag800Content: '$a C389480 smth2 $0 n0255869',
           },
@@ -37,6 +41,8 @@ describe('MARC', () => {
         const marcFiles = [
           {
             marc: 'C389480MarcAuth1.mrc',
+            editedMarc: `C389480MarcAuth1_${getRandomPostfix()}.mrc`,
+            replaceInValues: [{ from: '80036674', to: naturalId100.slice(1) }],
             fileName: `C389480_testMarcAuth1_${getRandomPostfix()}.mrc`,
             jobProfileToRun: DEFAULT_JOB_PROFILE_NAMES.CREATE_AUTHORITY,
             numOfRecords: 1,
@@ -69,8 +75,13 @@ describe('MARC', () => {
           MarcAuthorities.deleteMarcAuthorityByTitleViaAPI('AT_C389480*');
 
           marcFiles.forEach((marcFile) => {
+            if (marcFile.editedMarc) {
+              DataImport.editMarcFieldsInAllRecords(marcFile.marc, marcFile.editedMarc, {
+                replaceInValues: marcFile.replaceInValues,
+              });
+            }
             DataImport.uploadFileViaApi(
-              marcFile.marc,
+              marcFile.editedMarc || marcFile.marc,
               marcFile.fileName,
               marcFile.jobProfileToRun,
             ).then((response) => {
@@ -110,6 +121,9 @@ describe('MARC', () => {
           if (createdInstanceId) {
             InventoryInstance.deleteInstanceViaApi(createdInstanceId);
           }
+          marcFiles
+            .filter(({ editedMarc }) => editedMarc)
+            .forEach(({ editedMarc }) => FileManager.deleteFile(`cypress/fixtures/${editedMarc}`));
         });
 
         it(
@@ -170,7 +184,7 @@ describe('MARC', () => {
               '\\',
               '$a AT_C389480_Kerouac, Jack, $d 1922-1969',
               '',
-              '$0 http://id.loc.gov/authorities/names/n80036674',
+              `$0 http://id.loc.gov/authorities/names/${naturalId100}`,
               '',
             );
 
@@ -219,7 +233,7 @@ describe('MARC', () => {
             // Field 100 should be linked (index 5 in source view)
             InventoryViewSource.verifyLinkedToAuthorityIcon(5, true);
             InventoryViewSource.contains('AT_C389480_Kerouac, Jack');
-            InventoryViewSource.contains('$0 http://id.loc.gov/authorities/names/n80036674');
+            InventoryViewSource.contains(`$0 http://id.loc.gov/authorities/names/${naturalId100}`);
 
             // Fields 650 and 800 should NOT be linked
             InventoryViewSource.verifyLinkedToAuthorityIcon(6, false);
