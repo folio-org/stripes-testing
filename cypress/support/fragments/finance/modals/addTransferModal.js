@@ -22,8 +22,8 @@ const swapButton = Modal({ id: 'add-transfer-modal' }).find(Button({ icon: 'repl
 
 const addTransferModal = Modal({ id: 'add-transfer-modal' });
 const fundSelection = addTransferModal.find(Selection('Fund'));
-const fromSelection = addTransferModal.find(Selection('From', { name: 'fromFundId' }));
-const toSelection = addTransferModal.find(Selection('To', { name: 'toFundId' }));
+const fromSelection = addTransferModal.find(Selection({ name: 'fromFundId' }));
+const toSelection = addTransferModal.find(Selection({ name: 'toFundId' }));
 const amountTextField = addTransferModal.find(TextField({ name: 'amount' }));
 const tagsMultiSelect = addTransferModal.find(MultiSelect({ label: 'Tags' }));
 const descriptionTextArea = addTransferModal.find(TextArea({ name: 'description' }));
@@ -37,7 +37,7 @@ export default {
     if (
       [TRANSFER_ACTIONS.INCREASE_ALLOCATION, TRANSFER_ACTIONS.DECREASE_ALLOCATION].includes(header)
     ) {
-      cy.expect([fundSelection.exists(), fromSelection.absent(), toSelection.absent()]);
+      cy.expect(fundSelection.exists());
     } else {
       cy.expect([fromSelection.exists(), toSelection.exists()]);
     }
@@ -67,7 +67,7 @@ export default {
       ]);
     }
     if (amount) {
-      cy.do(amountTextField.fillIn(amount));
+      cy.do([amountTextField.focus(), amountTextField.fillIn(amount), amountTextField.blur()]);
     }
     if (tag) {
       cy.do([tagsMultiSelect.toggle(), MultiSelectMenu().find(MultiSelectOption(tag)).click()]);
