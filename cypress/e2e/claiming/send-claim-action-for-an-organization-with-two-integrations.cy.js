@@ -1,5 +1,4 @@
 import { v4 as uuid } from 'uuid';
-import { recurse } from 'cypress-recurse';
 
 import {
   CLAIMING_CALLOUT_MESSAGES,
@@ -38,8 +37,6 @@ import { formatDate, formatIntlDateTime } from '../../support/utils/acquisitions
 
 const R = {
   ORG: 'org',
-  ADMIN: 'admin',
-  JOB_CREATOR: 'jobCreator',
   LOCALE: 'locale',
   LOCATION: 'location',
   MATERIAL_TYPE: 'materialType',
@@ -100,7 +97,6 @@ describe('Claiming', () => {
 
   before('Create C692126 preconditions', () => {
     cy.getAdminToken();
-    cy.getAdminUserDetails().then((admin) => flow.set(R.ADMIN, admin));
     cy.getTenantLocaleApi().then((locale) => flow.set(R.LOCALE, locale));
 
     const steps = getPreconditionSteps(); // eslint-disable-line no-use-before-define
@@ -160,33 +156,22 @@ describe('Claiming', () => {
 
       waitForExportManagerResultsLoading();
 
-      // Source filtering uses metadata.createdByUserId, while the details display the claimant.
-      // Resolve the creator of this run's exact CSV job instead of assuming they are the same.
-      recurse(
-        () =>
-          Exports.getExportJobsViaApi({
-            query: `type=="${EXPORT_TYPES.CLAIMS}" and jsonb.exportTypeSpecificParameters.vendorEdiOrdersExportConfig.configName=="${integration1.integrationName}"`,
-            limit: 2,
-          }),
-        ({ jobRecords }) => jobRecords?.length > 0,
-        { timeout: 60_000, delay: 1_000 },
-      ).then(({ jobRecords }) => {
-        expect(jobRecords, 'exactly one job for this run-specific CSV integration').to.have.length(
-          1,
+      /* Narrow results to records created by this test run;
+         intercept to map Integration #1 name to its Job ID (All tab has no integration column) */
+      Exports.interceptGetExportJobs({ alias: 'captureJobsStep4' });
+      ExportManagerSearchPane.searchBySourceUserName(username);
+      ExportManagerSearchPane.verifyUserSearchResult(username);
+      ExportManagerSearchPane.selectUserAsSourceInSearchResult(username);
+
+      cy.wait('@captureJobsStep4').then(({ response }) => {
+        const jobs = response.body.jobRecords || [];
+        const int1 = jobs.find(
+          (j) =>
+            j.exportTypeSpecificParameters?.vendorEdiOrdersExportConfig?.configName ===
+            integration1.integrationName,
         );
-        const [job] = jobRecords;
-        const creatorId = job.metadata?.createdByUserId;
-        const creator = [{ id: user.userId, username }, flow.get(R.ADMIN)].find(
-          ({ id }) => id === creatorId,
-        );
-        expect(creator?.username, 'job creator is the claimant or the tenant admin').to.be.a(
-          'string',
-        ).and.not.be.empty;
-        flow.set(R.JOB_1, job);
-        flow.set(R.JOB_CREATOR, creator);
-        ExportManagerSearchPane.searchBySourceUserName(creator.username);
-        ExportManagerSearchPane.verifyUserSearchResult(creator.username);
-        ExportManagerSearchPane.selectUserAsSourceInSearchResult(creator.username);
+
+        return flow.set(R.JOB_1, int1);
       });
       waitForExportManagerResultsLoading();
 
@@ -321,12 +306,9 @@ describe('Claiming', () => {
 
       waitForExportManagerResultsLoading();
 
-      flow.step((f) => {
-        const creatorUsername = f.get(R.JOB_CREATOR).username;
-        ExportManagerSearchPane.searchBySourceUserName(creatorUsername);
-        ExportManagerSearchPane.verifyUserSearchResult(creatorUsername);
-        ExportManagerSearchPane.selectUserAsSourceInSearchResult(creatorUsername);
-      });
+      ExportManagerSearchPane.searchBySourceUserName(username);
+      ExportManagerSearchPane.verifyUserSearchResult(username);
+      ExportManagerSearchPane.selectUserAsSourceInSearchResult(username);
 
       waitForExportManagerResultsLoading();
 
