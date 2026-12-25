@@ -20,7 +20,7 @@ Exported functions:
 - `getElementByTextAndVerify(content, amount, index)`
 - `searchById(id)`
 - `selectSearchResultItem(indexRow)`
-- `selectJobByIntegrationInList(integrationName)`
+- `selectJobByIntegrationInList(integrationName, { waitMs })`
 - `clickJobLinkByIntegrationInList(integrationName, { isEdiJobsList })`
 - `closeExportJobPane()`
 - `resetAll()`
@@ -48,7 +48,7 @@ Exported functions:
 - `verifyResult(content)`
 - `verifyNoResultsFound()`
 - `verifyThirdPaneExportJobExist({...})`
-- `clickJobIdInThirdPane()`
+- `clickJobIdInThirdPane({ waitMs, downloadWaitMs })`
 - `verifyJobIdInThirdPaneHasNoLink()`
 - `enterStartTime(fromDate, toDate)`
 - `resetStartTime()`
@@ -89,3 +89,6 @@ Exported functions:
 - `openExportMethodDropdown()`
 - `verifyExportMethodDropdownContainsIntegrations(integrationNames)`
 - `verifyOrganizationAccordion()`
+
+- interceptClaimingJobsList(alias) — observes the real Claiming integration filter request, without modifying it.
+- verifyClaimingJobsForVendors(alias, username, vendors) — validates the actual job source, exact per-vendor counts and UI rows instead of using the integration creator ID filter.
