@@ -197,8 +197,8 @@ export default {
     return cy.do(this.getSearchResult(indexRow, 0).click());
   },
 
-  selectJobByIntegrationInList(integrationName) {
-    cy.wait(6000);
+  selectJobByIntegrationInList(integrationName, { waitMs = 6_000 } = {}) {
+    if (waitMs) cy.wait(waitMs);
     cy.do(exportEdiJobsList.find(MultiColumnListCell(integrationName)).click());
 
     ExportDetails.waitLoading();
@@ -363,11 +363,15 @@ export default {
     cy.expect(PaneHeader('Export job ').exists());
   },
 
-  clickJobIdInThirdPane() {
-    this.verifyThirdPaneExportJobExist();
+  /**
+   * Downloads the file through the Job ID text link. Callers polling the resulting file may
+   * explicitly suppress the legacy fixed waits without changing existing tests.
+   */
+  clickJobIdInThirdPane({ waitMs = 10_000, downloadWaitMs = 5_000 } = {}) {
+    if (waitMs) this.verifyThirdPaneExportJobExist({ waitMs });
+    else ExportDetails.waitLoading();
     cy.do(KeyValue('Job ID').clickLink());
-    // Wait for the file to download
-    cy.wait(5000);
+    if (downloadWaitMs) cy.wait(downloadWaitMs);
   },
 
   verifyJobIdInThirdPaneHasNoLink() {
@@ -485,6 +489,58 @@ export default {
 
   verifyNoPermissionWarning() {
     cy.expect(HTML("You don't have permission to view this app/record").exists());
+  },
+
+  /**
+   * Assert the actual CLAIMS list response and rendered rows for this run's unique vendors.
+   * The Source filter queries createdByUserId, which is the integration creator on ECS, rather
+   * than the staff member who submitted the claim. Use the actual source and exact vendor IDs
+   * from the job record instead; unrelated historical jobs must not affect the assertion.
+   * @param {string} alias - Alias of the real Claims-filter GET request.
+   * @param {string} username - Claim submitter expected on each job.
+   * @param {Array<{vendorId: string, integrationName: string, expectedCount: number}>} vendors - Exact run scope.
+   */
+  verifyClaimingJobsForVendors(alias, username, vendors) {
+    cy.wait(`@${alias}`).then(({ response }) => {
+      expect(response.statusCode, 'real Claims list response').to.equal(200);
+      const records = response.body.jobRecords;
+      expect(records, 'Claims jobs response').to.be.an('array');
+      vendors.forEach(({ vendorId, integrationName, expectedCount }) => {
+        const matching = records.filter((job) => {
+          const config = job.exportTypeSpecificParameters?.vendorEdiOrdersExportConfig;
+          // Integration provisioning can create a scheduled placeholder. Every submitted
+          // or terminal job for the generated vendor must be accounted for, even if its source is wrong.
+          return (
+            config?.vendorId === vendorId && (job.status !== 'SCHEDULED' || job.source === username)
+          );
+        });
+        expect(matching, `exact submitted claims for ${integrationName}`).to.have.lengthOf(
+          expectedCount,
+        );
+        matching.forEach((job) => {
+          expect(job.type).to.equal('CLAIMS');
+          expect(job.source, 'claim submitter').to.equal(username);
+          expect(job.status).to.equal('SUCCESSFUL');
+          expect(job.exportTypeSpecificParameters.vendorEdiOrdersExportConfig.configName).to.equal(
+            integrationName,
+          );
+          this.verifyJobDataInResults([job.name, integrationName, 'Successful'], true);
+        });
+      });
+    });
+  },
+
+  /** Observe the real Claims filter query, excluding unrelated initial-list requests. */
+  interceptClaimingJobsList(alias) {
+    cy.intercept('GET', '**/data-export-spring/jobs?*', (request) => {
+      const query = new URL(request.url).searchParams.get('query') || '';
+      if (
+        query.includes('CLAIMS') &&
+        query.includes('integrationType') &&
+        query.includes('Claiming')
+      )
+        request.alias = alias;
+    });
   },
 
   verifyJobDataInResults(expectedValuesArray, useEdiJobsList = false) {

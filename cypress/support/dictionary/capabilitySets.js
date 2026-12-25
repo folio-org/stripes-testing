@@ -57,6 +57,16 @@ export default {
     resource: 'UI-Developer Settings UserLocale Execute',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiFinanceSettingsManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Finance Settings',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
+  uiFinanceSettingsExchangeRateSourceManage: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Finance Settings Exchange Rate Source',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
   uiInventorySettingsHoldingsSourcesView: {
     type: CAPABILITY_TYPES.SETTINGS,
     resource: 'UI-Inventory Settings Holdings-Sources',
