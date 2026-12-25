@@ -24,7 +24,7 @@ const UNSUPPORTED_CURRENCY =
   'The selected currency cannot be converted. Please configure an exchange rate provider that supports this currency.';
 // Use the message element itself; parent text can also include accessible icon/button labels.
 const unsupportedCurrencyMessage = () => cy.contains(UNSUPPORTED_CURRENCY);
-const CALLOUT_SELECTOR = '[data-test-callout-element], [class*="calloutBase"], [role="alert"]';
+const CALLOUT_SELECTOR = '[class^="calloutBase-"], [class^="toast-"]';
 const CLOSE_CALLOUT_SELECTOR =
   '[data-test-callout-element-close-button], [data-testid="toast-close-btn"], button[icon="times"]';
 
@@ -249,6 +249,8 @@ describe('Invoices', () => {
         provider,
       } = flow.ctx();
 
+      const expectedTitle = `Vendor invoice number - ${invoice.vendorInvoiceNo}`;
+
       ExchangeRateSource.hideCredentialRequestLogs();
 
       log('Step 1. Open the invoice with ECB enabled and verify the informative conversion error');
@@ -269,19 +271,22 @@ describe('Invoices', () => {
         expect(response.statusCode).to.equal(404);
       });
 
-      // The failed batch leaves the details pane in its loading state without a header.
-      cy.expect(DETAILS.exists());
-
       unsupportedCurrencyMessage()
         .should('be.visible')
         .should(($message) => {
           expect($message.text().trim(), 'visible ECB error text').to.equal(UNSUPPORTED_CURRENCY);
         })
         .closest(CALLOUT_SELECTOR)
+        .should(($callout) => {
+          expect($callout.attr('class'), 'ECB notification severity').to.match(
+            /(?:^|\s)error(?:-|\s|$)/,
+          );
+        })
         .find(CLOSE_CALLOUT_SELECTOR)
         .click();
 
       unsupportedCurrencyMessage().should('not.exist');
+      cy.expect(DETAILS.has({ title: expectedTitle }));
 
       log('Step 2. Enable the saved external provider in Finance settings and verify the save');
       ExchangeRateSource.open();
@@ -321,7 +326,7 @@ describe('Invoices', () => {
         expect(response.body.exchangeRateCalculations).to.have.lengthOf(1);
         expect(response.body.exchangeRateCalculations[0].calculation).to.be.greaterThan(0);
       });
-      cy.expect(DETAILS.has({ title: `Vendor invoice number - ${invoice.vendorInvoiceNo}` }));
+      cy.expect(DETAILS.has({ title: expectedTitle }));
       cy.wait('@providerExchangeRate').then(({ response }) => {
         expect(response.statusCode).to.equal(200);
         expect(response.body.exchangeRate).to.be.greaterThan(0);
