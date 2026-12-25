@@ -35,3 +35,8 @@ Exported functions:
 - `chooseCustomDescriptionTextStyle(textStyle)` — "Text style" select: Paragraph, Heading 1/2/3
 - `insertLinkInCustomDescription(url)` — text selected first: "Insert link" → type the URL into the auto-focused "Link URL" (real key events, no blur) → "Apply"
 - `verifyCustomDescriptionFormatting(formatting)` — `verifyFormattedDescription` for the form editor
+- `addFormattedTextFragmentsToCustomDescription({ bold, italic, underline, allFormats })` — types the fragments on separate lines, formats each (Bold / Italic / Underline / all three) and verifies the markup
+- `addListsToCustomDescription({ numberedItems, bulletedItems, indentedItem })` — numbered + bulleted list at the end, last bulleted item indented with Tab; verifies the markup
+- `addHeadingWithAlignmentsToCustomDescription(text, { heading, headingLevel })` — adds the text, applies "Heading N" to the paragraph with `heading`, clicks Align left/center/right; verifies h-level and `text-align: right`
+- `addLinkToCustomDescription({ text, url })` — selects the text, inserts the link, verifies it
+- Note: the "Custom description" methods also work in the edit form of a package (same editor id)
