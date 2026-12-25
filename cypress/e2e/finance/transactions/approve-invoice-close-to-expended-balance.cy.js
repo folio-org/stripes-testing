@@ -3,24 +3,25 @@ import {
   INVOICE_STATUSES,
   ORDER_STATUSES,
   POL_CREATE_INVENTORY_SETTINGS,
+  TRANSACTION_TYPES,
 } from '../../../support/constants';
 import Permissions from '../../../support/dictionary/permissions';
 import Budgets from '../../../support/fragments/finance/budgets/budgets';
 import FiscalYears from '../../../support/fragments/finance/fiscalYears/fiscalYears';
 import Funds from '../../../support/fragments/finance/funds/funds';
 import Ledgers from '../../../support/fragments/finance/ledgers/ledgers';
+import Transfers from '../../../support/fragments/finance/transfer/transfers';
 import InvoiceLineDetails from '../../../support/fragments/invoices/invoiceLineDetails';
 import Invoices from '../../../support/fragments/invoices/invoices';
-import SettingsInvoices from '../../../support/fragments/invoices/settingsInvoices';
 import BasicOrderLine from '../../../support/fragments/orders/basicOrderLine';
 import NewOrder from '../../../support/fragments/orders/newOrder';
 import OrderLines from '../../../support/fragments/orders/orderLines';
 import Orders from '../../../support/fragments/orders/orders';
 import NewOrganization from '../../../support/fragments/organizations/newOrganization';
 import Organizations from '../../../support/fragments/organizations/organizations';
+import Approvals from '../../../support/fragments/settings/invoices/approvals';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
-import InteractorsTools from '../../../support/utils/interactorsTools';
 import getRandomPostfix from '../../../support/utils/stringTools';
 
 describe('Finance', () => {
@@ -56,10 +57,8 @@ describe('Finance', () => {
     let thirdInvoice;
 
     before('Setup data', () => {
-      cy.loginAsAdmin({
-        path: TopMenu.fundPath,
-        waiter: Funds.waitLoading,
-      });
+      cy.getAdminToken();
+      Approvals.setApprovePayValueViaApi(false);
 
       FiscalYears.createViaApi(fiscalYear).then((fy) => {
         fiscalYear.id = fy.id;
@@ -81,6 +80,14 @@ describe('Finance', () => {
               fundB.id = fundResponseB.fund.id;
               budgetB.fundId = fundResponseB.fund.id;
               Budgets.createViaApi(budgetB);
+              Transfers.createTransferViaApi(
+                Transfers.getDefaultTransfer({
+                  amount: 10,
+                  fromFundId: fundB.id,
+                  toFundId: fundA.id,
+                  fiscalYearId: fiscalYear.id,
+                }),
+              );
 
               cy.getLocations({ limit: 1 }).then((res) => {
                 location = res;
@@ -191,13 +198,6 @@ describe('Finance', () => {
                               }).then((firstInvoiceResponse) => {
                                 thirdInvoice = firstInvoiceResponse;
                               });
-                              Funds.searchByName(fundA.name);
-                              Funds.selectFund(fundA.name);
-                              Funds.selectBudgetDetails();
-                              Funds.transferAmount('10', fundB, fundA);
-                              InteractorsTools.checkCalloutMessage(
-                                `$10.00 was successfully transferred to the budget ${budget.name}.`,
-                              );
                             });
                           });
                         });
@@ -210,8 +210,6 @@ describe('Finance', () => {
           });
         });
       });
-      cy.visit(TopMenu.settingsInvoiveApprovalPath);
-      SettingsInvoices.uncheckApproveAndPayCheckboxIfChecked();
 
       cy.createTempUser([
         Permissions.uiFinanceViewFundAndBudget.gui,
@@ -244,10 +242,10 @@ describe('Finance', () => {
         InvoiceLineDetails.openFundDetailsPane(fundA.name);
         Funds.selectBudgetDetails();
         Funds.viewTransactions();
-        Funds.verifyTransactionWithAmountExist('Pending payment', '($85.00)');
-        Funds.verifyTransactionWithAmountExist('Payment', '($20.00)');
-        Funds.verifyTransactionWithAmountExist('Pending payment', '($15.00)');
-        Funds.verifyTransactionWithAmountExist('Encumbrance', '($10.00)');
+        Funds.verifyTransactionWithAmountExist(TRANSACTION_TYPES.PENDING_PAYMENT, '($85.00)');
+        Funds.verifyTransactionWithAmountExist(TRANSACTION_TYPES.PAYMENT, '($20.00)');
+        Funds.verifyTransactionWithAmountExist(TRANSACTION_TYPES.PENDING_PAYMENT, '($15.00)');
+        Funds.verifyTransactionWithAmountExist(TRANSACTION_TYPES.ENCUMBRANCE, '($10.00)');
       },
     );
   });
