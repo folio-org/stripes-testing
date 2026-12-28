@@ -946,6 +946,11 @@ export default {
     resource: 'UI-Eholdings Package-Title Select-Unselect',
     action: CAPABILITY_ACTIONS.EXECUTE,
   },
+  uiEholdingsTitlesPackagesCreateDeleteManage: {
+    type: CAPABILITY_TYPES.DATA,
+    resource: 'UI-Eholdings Titles-Packages Create-Delete',
+    action: CAPABILITY_ACTIONS.MANAGE,
+  },
   uiEholdingsAppView: {
     type: CAPABILITY_TYPES.DATA,
     resource: 'UI-Eholdings App',
