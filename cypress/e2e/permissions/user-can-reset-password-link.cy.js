@@ -45,6 +45,7 @@ describe('Permissions', () => {
 
         cy.getAdminToken();
         cy.assignPermissionsToExistingUser(testUser.userId, updatedPermissions);
+        cy.wait(10_000); // applying new permissions may take time on BF envs
 
         cy.then(() => {
           cy.login(testUser.username, testUser.password, {

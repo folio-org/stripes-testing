@@ -1,4 +1,4 @@
-describe('fse-z3950', () => {
+describe('fse-z3950 - API (read-only)', () => {
   it(
     `TC195634 - check z3950 service for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
     { tags: ['fse', 'api', 'z3950', 'TC195634'] },

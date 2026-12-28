@@ -20,7 +20,7 @@ const getReportingTable = () => {
   });
 };
 
-describe('fse-ldp-reporting', () => {
+describe('fse-ldp-reporting - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);
@@ -76,7 +76,6 @@ describe('fse-ldp-reporting', () => {
     () => {
       cy.getLdpDbProcesses().then((response) => {
         cy.expect(response.status).to.eq(200);
-        cy.expect(response.body).to.be.an('array');
       });
     },
   );

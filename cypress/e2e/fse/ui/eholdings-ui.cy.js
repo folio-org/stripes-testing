@@ -40,7 +40,7 @@ describe('fse-eholdings - UI (no data manipulation)', () => {
   );
 });
 
-describe('fse-eholdings - UI (data manipulation)', () => {
+describe('fse-eholdings - UI (data manipulation)', { retries: { runMode: 0 } }, () => {
   let agreementId;
   const defaultAgreement = { ...Agreements.defaultAgreement };
 
@@ -106,17 +106,14 @@ describe('fse-eholdings - UI (data manipulation)', () => {
       };
       // search by package
       EHoldingsSearch.switchToPackages();
-      cy.wait(1000);
       EHoldingsPackagesSearch.byName('abc-clio');
-      EHoldingsPackages.openPackage();
-      cy.wait(3000);
+      EHoldingsPackages.openPackage().then((selectedPackage) => {
+        EHoldingsPackage.waitLoading(selectedPackage);
+      });
       EHoldingsPackage.removeFromHoldings();
-      cy.wait(1000);
       EHoldingsPackage.checkEmptyTitlesList();
-      cy.wait(1000);
       // reset test data
       EHoldingsPackage.addToHoldings();
-      cy.wait(1000);
       // add note
       EHoldingsPackage.addNote();
       NewNote.chooseSelectTypeByTitle('General note');
@@ -143,10 +140,10 @@ describe('fse-eholdings - UI (data manipulation)', () => {
     () => {
       // search by package
       EHoldingsSearch.switchToPackages();
-      cy.wait(1000);
       EHoldingsPackagesSearch.byName('abc-clio');
-      EHoldingsPackages.openPackage();
-      cy.wait(3000);
+      EHoldingsPackages.openPackage().then((selectedPackage) => {
+        EHoldingsPackage.waitLoading(selectedPackage);
+      });
       EHoldingsPackageView.addExistingAgreement();
       EHoldingsPackageView.searchForExistingAgreement(defaultAgreement.name);
       EHoldingsPackageView.clickOnFoundAgreementInModal(defaultAgreement.name);
@@ -155,7 +152,6 @@ describe('fse-eholdings - UI (data manipulation)', () => {
       EHoldingsPackageView.clickOnAgreementInAgreementSection(defaultAgreement.name);
       AgreementViewDetails.verifyAgreementDetailsIsDisplayedByTitle(defaultAgreement.name);
       AgreementViewDetails.openAgreementLinesSection();
-      cy.wait(3000);
       AgreementViewDetails.deletionOfAgreementLine();
     },
   );

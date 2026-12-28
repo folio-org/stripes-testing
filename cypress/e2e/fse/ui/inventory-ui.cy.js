@@ -1,15 +1,20 @@
 import TopMenu from '../../../support/fragments/topMenu';
 import InventorySearchAndFilter from '../../../support/fragments/inventory/inventorySearchAndFilter';
-import { MultiColumnList } from '../../../../interactors';
+import { Accordion, including, MultiColumnList } from '../../../../interactors';
 import {
   BROWSE_CLASSIFICATION_OPTIONS,
   BROWSE_CALL_NUMBER_OPTIONS,
+  APPLICATION_NAMES,
 } from '../../../support/constants';
 import BrowseClassifications from '../../../support/fragments/inventory/search/browseClassifications';
 import BrowseCallNumber from '../../../support/fragments/inventory/search/browseCallNumber';
 import BrowseContributors from '../../../support/fragments/inventory/search/browseContributors';
 import BrowseSubjects from '../../../support/fragments/inventory/search/browseSubjects';
 import Modals from '../../../support/fragments/modals';
+import InventoryInstances from '../../../support/fragments/inventory/inventoryInstances';
+import InstanceRecordView from '../../../support/fragments/inventory/instanceRecordView';
+import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
+import { loginAsAdminWithEnglishLocale } from '../../../support/fse/loginHelpers';
 
 describe('fse-inventory - UI (no data manipulation)', () => {
   beforeEach(() => {
@@ -43,7 +48,7 @@ describe('fse-inventory - UI (no data manipulation)', () => {
 
   it(
     `TC195766 - check inventory classifications ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['ramsons', 'fse', 'ui', 'inventory', 'TC195766'] },
+    { tags: ['fse', 'ui', 'inventory', 'TC195766'] },
     () => {
       InventorySearchAndFilter.switchToBrowseTab();
       // check classification
@@ -63,6 +68,31 @@ describe('fse-inventory - UI (no data manipulation)', () => {
       InventorySearchAndFilter.selectBrowseOption('Subjects');
       InventorySearchAndFilter.browseSearch('test subject');
       BrowseSubjects.checkSearchResultsTable();
+    },
+  );
+});
+
+describe('fse-inventory instance record view - UI (no data manipulation)', () => {
+  beforeEach(() => {
+    loginAsAdminWithEnglishLocale();
+  });
+
+  it(
+    `FDOPS-7737 - Verify an instance record view renders title, Holdings and Administrative data for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
+    { tags: ['sanity', 'fse', 'ui', 'inventory', 'FDOPS-7737'] },
+    () => {
+      TopMenuNavigation.openApp(APPLICATION_NAMES.INVENTORY);
+      InventorySearchAndFilter.byKeywords();
+      InventoryInstances.selectInstance();
+      InstanceRecordView.waitLoading();
+      cy.expect(Accordion('Administrative data').exists());
+      cy.get('body').then(($body) => {
+        if ($body.find('button:contains("Holdings:")').length) {
+          cy.expect(Accordion({ label: including('Holdings:') }).exists());
+        } else {
+          cy.log('Selected instance has no holdings, skipping Holdings accordion check');
+        }
+      });
     },
   );
 });

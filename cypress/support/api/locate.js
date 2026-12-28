@@ -1,4 +1,5 @@
 Cypress.Commands.add('getLocateRtac', (instanceId) => {
+  cy.log(`Locate edge API call: GET /opac-rtac/rtac?instanceIds=${instanceId}`);
   cy.request({
     method: 'GET',
     url: `${Cypress.env('LOCATE_EDGE_HOST')}/opac-rtac/rtac?instanceIds=${
@@ -7,16 +8,19 @@ Cypress.Commands.add('getLocateRtac', (instanceId) => {
     headers: {
       'Content-type': 'application/json',
     },
+    log: false,
   });
 });
 
 Cypress.Commands.add('getLocatePatron', (externalSystemId) => {
+  cy.log(`Locate edge API call: GET /opac-patron/account/${externalSystemId}`);
   cy.request({
     method: 'GET',
     url: `${Cypress.env('LOCATE_EDGE_HOST')}/opac-patron/account/${externalSystemId}?&apiKey=${Cypress.env('LOCATE_EDGE_API_KEY')}&type=FOLIO`,
     headers: {
       'Content-type': 'application/json',
     },
+    log: false,
   });
 });
 

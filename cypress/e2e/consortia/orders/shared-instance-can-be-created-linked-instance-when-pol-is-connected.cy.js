@@ -6,11 +6,10 @@ import InventoryInstances from '../../../support/fragments/inventory/inventoryIn
 import InventoryInstance from '../../../support/fragments/inventory/inventoryInstance';
 import ConsortiumManager from '../../../support/fragments/settings/consortium-manager/consortium-manager';
 import getRandomPostfix from '../../../support/utils/stringTools';
-import ServicePoints from '../../../support/fragments/settings/tenant/servicePoints/servicePoints';
 import { NewOrder, Orders } from '../../../support/fragments/orders';
 import { NewOrganization, Organizations } from '../../../support/fragments/organizations';
 import OrderLines from '../../../support/fragments/orders/orderLines';
-import NewLocation from '../../../support/fragments/settings/tenant/locations/newLocation';
+import Locations from '../../../support/fragments/settings/tenant/location-setup/locations';
 
 describe('Orders', () => {
   describe('Consortium (Orders)', () => {
@@ -31,7 +30,6 @@ describe('Orders', () => {
       user: {},
     };
     let location;
-    let servicePointId;
     let instanceHRID;
 
     before('Create user, data', () => {
@@ -47,11 +45,8 @@ describe('Orders', () => {
             Permissions.uiOrdersApprovePurchaseOrders.gui,
             Permissions.uiOrdersCreate.gui,
           ]);
-          ServicePoints.getViaApi().then((servicePoint) => {
-            servicePointId = servicePoint[0].id;
-            NewLocation.createViaApi(NewLocation.getDefaultLocation(servicePointId)).then((res) => {
-              location = res;
-            });
+          Locations.getViaApiAnyDefault().then((locations) => {
+            [location] = locations;
           });
           Organizations.createOrganizationViaApi(testData.organization).then(() => {
             testData.order = NewOrder.getDefaultOngoingOrder({
@@ -97,12 +92,6 @@ describe('Orders', () => {
       Orders.updateOrderViaApi({ ...testData.order, workflowStatus: 'Pending' });
       Orders.deleteOrderViaApi(testData.order.id);
       Organizations.deleteOrganizationViaApi(testData.organization.id);
-      NewLocation.deleteInstitutionCampusLibraryLocationViaApi(
-        location.institutionId,
-        location.campusId,
-        location.libraryId,
-        location.id,
-      );
       cy.resetTenant();
       InventoryInstance.deleteInstanceViaApi(testData.sharedInstance.id);
     });
@@ -115,7 +104,7 @@ describe('Orders', () => {
         Orders.selectFromResultsList(testData.order.poNumber);
         OrderLines.addPOLine();
         OrderLines.selectRandomInstanceInTitleLookUP(testData.sharedInstance.title, 0);
-        OrderLines.fillInPOLineInfoForExportWithLocation('Purchase', location.institutionId);
+        OrderLines.fillInPOLineInfoForExportWithLocation('Purchase', location.name);
         OrderLines.backToEditingOrder();
         Orders.openOrder();
         OrderLines.selectPOLInOrder();

@@ -12,6 +12,8 @@ describe('Eureka', () => {
       invalidUsername: 'nonexistentusername123',
       notFoundErrorMessage: 'Failed to find user by name: username = ',
       noUsernameErrorMessage: 'User without username cannot be created in Keycloak',
+      wrongOldPassword: 'WrongOldPassword123!',
+      wrongPasswordErrorMessage: 'Current password is incorrect',
     };
 
     before('Create data', () => {
@@ -44,6 +46,16 @@ describe('Eureka', () => {
               userIds.push(user.id);
             });
           }
+        });
+      });
+      // /authn/update requires the current password to be valid, so credentials must exist first
+      cy.then(() => {
+        [0, 1, 3].forEach((index) => {
+          cy.setUserPassword({
+            username: userBodies[index].username,
+            userId: userIds[index],
+            password: testData.oldPassword,
+          });
         });
       });
     });
@@ -101,6 +113,17 @@ describe('Eureka', () => {
           ).then(({ status, body }) => {
             expect(status).to.eq(500);
             expect(body.errors[0].message).to.include(testData.noUsernameErrorMessage);
+          });
+
+          // wrong current password is rejected and the password is not changed
+          cy.updateCredentials(
+            userBodies[3].username,
+            testData.wrongOldPassword,
+            testData.newPassword,
+            userIds[3],
+          ).then(({ status, body }) => {
+            expect(status).to.eq(400);
+            expect(body.errors[0].message).to.include(testData.wrongPasswordErrorMessage);
           });
 
           cy.updateCredentials(

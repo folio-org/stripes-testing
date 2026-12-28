@@ -2,6 +2,8 @@ import { Permissions } from '../../../support/dictionary';
 import EHoldingsPackage from '../../../support/fragments/eholdings/eHoldingsPackage';
 import EHoldingsPackages from '../../../support/fragments/eholdings/eHoldingsPackages';
 import EHoldingsPackagesSearch from '../../../support/fragments/eholdings/eHoldingsPackagesSearch';
+import EHoldingsProviderEdit from '../../../support/fragments/eholdings/eHoldingsProviderEdit';
+import EHoldingsResourceEdit from '../../../support/fragments/eholdings/eHoldingsResourceEdit';
 import EHoldingSearch from '../../../support/fragments/eholdings/eHoldingsSearch';
 import Users from '../../../support/fragments/users/users';
 import TopMenu from '../../../support/fragments/topMenu';
@@ -16,6 +18,43 @@ describe('eHoldings', () => {
 
     before('Create user and login', () => {
       cy.getAdminToken();
+      // The case needs a resource with a proxy other than "None" (proxiedUrl is returned only then):
+      // if the resource has no proxiedUrl, set a resource-level proxy that has a URL mask
+      EHoldingsPackages.getPackageViaApi(testData.packageName)
+        .then(({ body }) => {
+          const packageId = body.data.find(
+            (packageData) => packageData.attributes.name === testData.packageName,
+          ).id;
+          cy.okapiRequest({
+            path: `eholdings/packages/${packageId}/resources`,
+            searchParams: { q: testData.titleName },
+            isDefaultSearchParamsRequired: false,
+          });
+        })
+        .then(({ body }) => {
+          testData.resourceId = body.data.find(
+            (resource) => resource.attributes.name === testData.titleName,
+          ).id;
+          cy.okapiRequest({
+            path: `eholdings/resources/${testData.resourceId}`,
+            isDefaultSearchParamsRequired: false,
+          });
+        })
+        .then(({ body }) => {
+          const { proxy } = body.data.attributes;
+          if (!proxy?.proxiedUrl) {
+            testData.originalProxy = { id: proxy.id, inherited: proxy.inherited };
+            EHoldingsProviderEdit.getProxyTypesByApi().then((proxyTypes) => {
+              const proxyTypeWithUrlMask = proxyTypes.find(
+                (proxyType) => proxyType.attributes.urlMask,
+              );
+              EHoldingsResourceEdit.updateResourceAttributesViaApi(testData.resourceId, {
+                proxy: { id: proxyTypeWithUrlMask.id, inherited: false },
+              });
+            });
+          }
+        });
+
       cy.createTempUser([Permissions.moduleeHoldingsEnabled.gui]).then((userProperties) => {
         testData.user = userProperties;
 
@@ -28,6 +67,11 @@ describe('eHoldings', () => {
 
     after('Delete user', () => {
       cy.getAdminToken();
+      if (testData.originalProxy) {
+        EHoldingsResourceEdit.updateResourceAttributesViaApi(testData.resourceId, {
+          proxy: testData.originalProxy,
+        });
+      }
       Users.deleteViaApi(testData.user.userId);
     });
 

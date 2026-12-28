@@ -140,6 +140,10 @@ export default {
     cy.do(NavListItem('Authorization roles').click());
   },
 
+  selectMenuOption(option) {
+    cy.do(NavListItem(option).click());
+  },
+
   verifyConsortiumManagerOptionAbsent() {
     cy.expect(NavListItem('Acquisition units').exists());
     cy.expect(NavListItem('Consortium manager').absent());

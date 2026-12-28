@@ -51,3 +51,4 @@ import './mediated-requests';
 import './circulation-bff';
 import './linkedDataEditor';
 import './oa';
+import './panorama';

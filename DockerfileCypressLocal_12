@@ -1,0 +1,12 @@
+ARG NODE_VERSION='24.24.0'
+ARG YARN_VERSION='1.22.22'
+ARG CHROME_VERSION='157.0.8103.38-1'
+ARG CYPRESS_VERSION='12.0.0'
+
+FROM cypress/factory:8.6.2
+
+COPY . /opt/app
+WORKDIR /opt/app
+RUN yarn config set @folio:registry https://repository.folio.org/repository/npm-folioci/ && \
+    yarn install --frozen-lockfile
+RUN npx cypress install

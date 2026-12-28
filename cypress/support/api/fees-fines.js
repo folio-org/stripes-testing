@@ -31,3 +31,27 @@ Cypress.Commands.add('deleteFeesFinesTypeApi', (feesFinesTypeId) => {
     path: `feefines/${feesFinesTypeId}`,
   });
 });
+
+Cypress.Commands.add('getFeeFineOwnersViaApi', (searchParams = { limit: 1 }) => {
+  return cy.okapiRequest({
+    method: 'GET',
+    path: 'owners',
+    searchParams,
+  });
+});
+
+Cypress.Commands.add('getFeeFineTypesViaApi', (searchParams = { limit: 1 }) => {
+  return cy.okapiRequest({
+    method: 'GET',
+    path: 'feefines',
+    searchParams,
+  });
+});
+
+Cypress.Commands.add('getAccountsViaApi', (searchParams = { limit: 1 }) => {
+  return cy.okapiRequest({
+    method: 'GET',
+    path: 'accounts',
+    searchParams,
+  });
+});

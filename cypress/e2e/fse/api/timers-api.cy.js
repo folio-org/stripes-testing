@@ -5,7 +5,7 @@ const tenantIds =
     ? ecsTenantIds.split(',').map((id) => id.trim())
     : [Cypress.env('OKAPI_TENANT')];
 
-describe('fse-timers', () => {
+describe('fse-timers - API (read-only)', () => {
   // Get token once for all tests
   before(() => {
     cy.allure().logCommandSteps(false);

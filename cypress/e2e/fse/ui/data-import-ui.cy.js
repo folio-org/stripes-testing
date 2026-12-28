@@ -38,7 +38,7 @@ describe('fse-data-import - UI (no data manipulation)', () => {
     { tags: ['fse', 'ui', 'data-import', 'fse-user-journey', 'nonProd', 'TC195767'] },
     () => {
       Logs.openViewAllLogs();
-      cy.wait(8000);
+      Logs.waitLogsListLoaded();
       Logs.openFileDetailsByRowNumber();
       DataImport.checkJobSummaryTableExists();
     },

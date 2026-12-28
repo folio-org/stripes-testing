@@ -1,10 +1,8 @@
 import TopMenu from '../../../support/fragments/topMenu';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
-import SettingsMenu from '../../../support/fragments/settingsMenu';
-import Modals from '../../../support/fragments/modals';
-import { Localization } from '../../../support/fragments/settings/tenant/general';
 import Reporting, { REPORTING_NAV_ITEMS } from '../../../support/fragments/reporting/reporting';
 import { APPLICATION_NAMES } from '../../../support/constants';
+import { loginAsAdminWithEnglishLocale } from '../../../support/fse/loginHelpers';
 
 // Tables preferred for query checks: MetaDB first, then LDP Classic. Falls back to the first table returned.
 const PREFERRED_TABLES = [
@@ -14,19 +12,7 @@ const PREFERRED_TABLES = [
 
 describe('fse-ldp-reporting - UI (no data manipulation)', () => {
   beforeEach(() => {
-    // hide sensitive data from the report
-    cy.allure().logCommandSteps(false);
-    cy.loginAsAdmin({
-      path: SettingsMenu.sessionLocalePath,
-      waiter: Localization.americanEnglishButtonWaitLoading,
-    });
-    cy.allure().logCommandSteps();
-    // close service point modal if it appears after login
-    Modals.closeModalWithEscapeIfAny();
-    // change session locale to English (temporary action, won't affect tenant settings)
-    Localization.selectAmericanEnglish();
-    // close service point modal if it appears switching locale
-    Modals.closeModalWithEscapeIfAny();
+    loginAsAdminWithEnglishLocale();
   });
 
   it(
@@ -54,7 +40,7 @@ describe('fse-ldp-reporting - UI (no data manipulation)', () => {
   );
 });
 
-describe('fse-ldp-reporting - UI (data manipulation)', () => {
+describe('fse-ldp-reporting - UI (data manipulation)', { retries: { runMode: 0 } }, () => {
   let reportingTable = null;
 
   before('Find a reporting table to query', () => {

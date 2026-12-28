@@ -1,4 +1,4 @@
-describe('fse-mosaic', { retries: { runMode: 1 } }, () => {
+describe('fse-mosaic - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);

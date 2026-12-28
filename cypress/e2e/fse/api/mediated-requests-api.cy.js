@@ -1,4 +1,4 @@
-describe('fse-mediated-requests', { retries: { runMode: 1 } }, () => {
+describe('fse-mediated-requests - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the allure report
     cy.allure().logCommandSteps(false);

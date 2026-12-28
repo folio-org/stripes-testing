@@ -1,4 +1,4 @@
-describe('fse-bulk-edit', { retries: { runMode: 1 } }, () => {
+describe('fse-bulk-edit - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the allure report
     cy.allure().logCommandSteps(false);
@@ -12,6 +12,8 @@ describe('fse-bulk-edit', { retries: { runMode: 1 } }, () => {
     () => {
       cy.getBulkEditLogsUsers().then((response) => {
         cy.expect(response.status).to.eq(200);
+        cy.expect(response.body).to.be.an('object');
+        cy.expect(Object.keys(response.body).length).to.be.greaterThan(0);
       });
     },
   );

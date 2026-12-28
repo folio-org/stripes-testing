@@ -36,7 +36,7 @@ describe('fse-settings - UI (no data manipulation)', () => {
 
   it(
     `TC195765 - verify ECS settings options for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
-    { tags: ['ramsons', 'fse', 'ui', 'settings', 'consortia', 'TC195765'] },
+    { tags: ['fse', 'ui', 'settings', 'consortia', 'TC195765'] },
     () => {
       cy.visit(SettingsMenu.consortiumManagerPath);
       ConsortiumManager.waitLoading();

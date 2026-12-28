@@ -1,4 +1,4 @@
-describe('fse-oa', { retries: { runMode: 1 } }, () => {
+describe('fse-oa - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);
@@ -14,6 +14,8 @@ describe('fse-oa', { retries: { runMode: 1 } }, () => {
         query: '&match=identifiers.publicationIdentifier&term=*',
       }).then((response) => {
         cy.expect(response.status).to.eq(200);
+        cy.expect(response.body).to.be.an('object');
+        cy.expect(Object.keys(response.body).length).to.be.greaterThan(0);
       });
     },
   );

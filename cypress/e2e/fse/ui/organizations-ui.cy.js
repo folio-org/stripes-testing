@@ -7,23 +7,33 @@ import SearchAgreements from '../../../support/fragments/agreements/searchAndFil
 import EditAgreement from '../../../support/fragments/agreements/editAgreement';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
 import AgreementViewDetails from '../../../support/fragments/agreements/agreementViewDetails';
+import OrganizationDetails from '../../../support/fragments/organizations/organizationDetails';
+import { loginAsAdminWithEnglishLocale } from '../../../support/fse/loginHelpers';
 
-describe('fse-organizations - UI (no data manipulation)', () => {
+describe('fse-organizations - UI (no data manipulation)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
-    // hide sensitive data from the report
-    cy.allure().logCommandSteps(false);
-    cy.loginAsAdmin({
-      path: TopMenu.organizationsPath,
-      waiter: Organizations.waitLoading,
-    });
-    cy.allure().logCommandSteps();
+    loginAsAdminWithEnglishLocale();
   });
 
   it(
     `TC195376 - verify that organizations page is displayed for ${Cypress.config('baseUrl')} - ${Cypress.env('OKAPI_TENANT')}`,
     { tags: ['sanity', 'fse', 'ui', 'organizations', 'TC195376'] },
     () => {
+      TopMenuNavigation.openApp(APPLICATION_NAMES.ORGANIZATIONS);
       Organizations.waitLoading();
+      cy.intercept('GET', '**/organizations/organizations**').as('orgSearch');
+      Organizations.searchByParameters('Name', 'a');
+      cy.wait('@orgSearch').then((interception) => {
+        const totalRecords = interception.response.body.totalRecords;
+
+        if (!totalRecords) {
+          cy.log('No organizations matched the search, skipping UI details verification');
+          return;
+        }
+
+        cy.get('#organizations-list a[data-test-text-link="true"]').first().click();
+        OrganizationDetails.waitLoading();
+      });
     },
   );
 });
@@ -104,10 +114,8 @@ describe('fse-organizations - UI (data manipulation)', () => {
       Agreements.waitLoading();
       SearchAgreements.search(defaultAgreement.name);
       Agreements.selectRecord(defaultAgreement.name);
-      cy.wait(1000);
       Agreements.editAgreement();
       EditAgreement.waitLoading();
-      cy.wait(1000);
       EditAgreement.addOrganization(organization.name, 'Content Provider');
       EditAgreement.waitLoading();
       EditAgreement.saveAndClose();

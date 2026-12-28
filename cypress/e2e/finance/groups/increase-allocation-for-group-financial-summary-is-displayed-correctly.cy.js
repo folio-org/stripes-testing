@@ -61,6 +61,7 @@ describe('Finance: Groups', () => {
             FinanceHelp.searchByName(secondFund.name);
             Funds.selectFund(secondFund.name);
             Funds.addGroupToFund(defaultGroup.name);
+            cy.wait(5000);
           });
         });
       });

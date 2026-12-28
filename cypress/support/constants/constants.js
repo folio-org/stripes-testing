@@ -29,6 +29,7 @@ export const APPLICATION_NAMES = {
   LISTS: 'Lists',
   REPORTING: 'Reporting',
   MY_PROFILE: 'My profile',
+  LOCAL_KB_ADMIN: 'Local KB admin',
 };
 
 export const REQUEST_METHOD = {

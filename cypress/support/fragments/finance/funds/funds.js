@@ -1052,23 +1052,21 @@ export default {
       fiscalYearOneId: '',
     };
     cy.getAdminToken();
-    FiscalYears.getViaApi({ limit: 1, query: `code=="FY${new Date().getFullYear()}"` }).then(
-      (fiscalYearResponse) => {
-        ledger.fiscalYearOneId = fiscalYearResponse.fiscalYears[0].id;
-        cy.createLedgerApi({
-          ...ledger,
-        });
-        fund.ledgerName = ledger.name;
-        cy.loginAsAdmin({
-          path: TopMenu.fundPath,
-          waiter: this.waitLoading,
-        });
-        this.createFund(fund);
-        this.checkCreatedFund(fund.name);
-        cy.wrap(ledger).as('createdLedger');
-        return cy.get('@createdLedger');
-      },
-    );
+    FiscalYears.getCurrentFiscalYearOrCreateViaApi().then((fiscalYear) => {
+      ledger.fiscalYearOneId = fiscalYear.id;
+      cy.createLedgerApi({
+        ...ledger,
+      });
+      fund.ledgerName = ledger.name;
+      cy.loginAsAdmin({
+        path: TopMenu.fundPath,
+        waiter: this.waitLoading,
+      });
+      this.createFund(fund);
+      this.checkCreatedFund(fund.name);
+      cy.wrap(ledger).as('createdLedger');
+      return cy.get('@createdLedger');
+    });
     return cy.get('@createdLedger');
   },
 

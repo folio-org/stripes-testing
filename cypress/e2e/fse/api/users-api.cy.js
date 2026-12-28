@@ -1,4 +1,4 @@
-describe('fse-users - eureka', { retries: { runMode: 1 } }, () => {
+describe('fse-users - eureka - API (read-only)', { retries: { runMode: 1 } }, () => {
   beforeEach(() => {
     // hide sensitive data from the report
     cy.allure().logCommandSteps(false);

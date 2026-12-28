@@ -2,6 +2,7 @@ import TopMenu from '../../../support/fragments/topMenu';
 import ReadingRoom from '../../../support/fragments/reading-room/readingRoom';
 import ServicePoints from '../../../support/fragments/settings/tenant/servicePoints/servicePoints';
 import UserEdit from '../../../support/fragments/users/userEdit';
+import Modals from '../../../support/fragments/modals';
 
 describe('fse-reading-room-access - UI (no data manipulation)', () => {
   before(() => {
@@ -12,7 +13,13 @@ describe('fse-reading-room-access - UI (no data manipulation)', () => {
           cy.getUserServicePoints(adminUserId).then((servicePointsUsers) => {
             const existing = servicePointsUsers[0];
             if (existing) {
-              if (existing.servicePointsIds.includes(servicePointId)) {
+              // a default service point must be set, otherwise the "Select service
+              // point" modal keeps appearing on login even if servicePointId is
+              // already in servicePointsIds
+              if (
+                existing.servicePointsIds.includes(servicePointId) &&
+                existing.defaultServicePointId
+              ) {
                 return;
               }
               UserEdit.changeServicePointPreferenceViaApi(
@@ -34,7 +41,12 @@ describe('fse-reading-room-access - UI (no data manipulation)', () => {
     cy.allure().logCommandSteps(false);
     cy.loginAsAdmin({
       path: TopMenu.readingRoom,
-      waiter: ReadingRoom.waitLoading,
+      waiter: () => {
+        // close service point modal if it appears after login, before
+        // waiting for the reading-room pane, since the modal blocks it
+        Modals.closeModalWithEscapeIfAny();
+        ReadingRoom.waitLoading();
+      },
     });
     cy.allure().logCommandSteps();
   });
