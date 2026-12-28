@@ -31,10 +31,12 @@ describe('Inventory', () => {
       // exact-match row/query, but still found by a fuzzy, word-based search for the bare base
       // name - only used for the Central-tenant field search (Steps 9-10)
       const contributorNearMissValue = `${contributorBaseName} Jr`;
-      const querySearchOption = searchInstancesOptions[1]; // Contributor
+      const contributorSearchOption = searchInstancesOptions[1]; // Contributor
+      // browse -> search redirect searches by the unique id of the clicked browse item
+      const redirectSearchOption = 'Query search';
       const staffSuppressAccordionName = 'Staff suppress';
       const resourceTypeAccordionName = 'Resource type';
-      const exactOperatorText = 'contributors.name==/string';
+      const exactOperatorText = 'contributorId==';
       const fuzzyOperatorText = 'contributors.name="';
       const testData = {};
 
@@ -188,15 +190,14 @@ describe('Inventory', () => {
             3,
           );
 
-          // Step 2-4: clicking the exact match redirects to Query search - all 3 Shared
-          // instances are displayed, request carries the "==/string" operator
+          // Step 2-4: clicking the exact match redirects to Query search by the unique id of the
+          // clicked browse item - all 3 Shared instances are displayed, request carries the
+          // "contributorId==" operator
           const browseSearchAlias = InventorySearchAndFilter.interceptInstancesSearch();
+          BrowseContributors.storeContributorBrowseId(contributorExactValue);
           BrowseSubjects.selectRecordByTitle(contributorExactValue);
           InventorySearchAndFilter.validateSearchTabIsDefault();
-          InventorySearchAndFilter.verifySearchOptionAndQuery(
-            querySearchOption,
-            contributorExactValue,
-          );
+          BrowseContributors.verifyRedirectQueryUsesClickedContributorId(redirectSearchOption);
           InventorySearchAndFilter.verifyNumberOfSearchResults(3);
           InventoryInstances.checkSearchResultCount(/3 records found/);
           InventorySearchAndFilter.verifyInstanceDisplayed(sharedInstance1Title);
@@ -249,8 +250,8 @@ describe('Inventory', () => {
           // word-based match - it finds all 4 Shared instances (the near-miss text still
           // contains the base name as its own word), request carries the "=" operator
           const fieldSearchAlias = InventorySearchAndFilter.interceptInstancesSearch();
-          InventorySearchAndFilter.searchByParameter(querySearchOption, contributorBaseName);
-          InventorySearchAndFilter.verifyDefaultSearchOptionSelected(querySearchOption);
+          InventorySearchAndFilter.searchByParameter(contributorSearchOption, contributorBaseName);
+          InventorySearchAndFilter.verifyDefaultSearchOptionSelected(contributorSearchOption);
           InventorySearchAndFilter.checkSearchQueryText(contributorBaseName);
           InventorySearchAndFilter.verifyNumberOfSearchResults(4);
           InventoryInstances.checkSearchResultCount(/4 records found/);
@@ -318,12 +319,10 @@ describe('Inventory', () => {
 
           // Step 16: clicking the exact match redirects to Query search - Shared and Local
           // instances are all displayed
+          BrowseContributors.storeContributorBrowseId(contributorExactValue);
           BrowseSubjects.selectRecordByTitle(contributorExactValue);
           InventorySearchAndFilter.validateSearchTabIsDefault();
-          InventorySearchAndFilter.verifySearchOptionAndQuery(
-            querySearchOption,
-            contributorExactValue,
-          );
+          BrowseContributors.verifyRedirectQueryUsesClickedContributorId(redirectSearchOption);
           InventorySearchAndFilter.verifyNumberOfSearchResults(4);
           InventoryInstances.checkSearchResultCount(/4 records found/);
           InventorySearchAndFilter.verifyInstanceDisplayed(sharedInstance1Title);
