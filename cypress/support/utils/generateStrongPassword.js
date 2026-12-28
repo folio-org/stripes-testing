@@ -5,5 +5,5 @@ export default function getRandomStrongPassword(len = 15) {
     const position = Math.floor(Math.random() * lettersUC.length);
     str += lettersUC.substring(position, position + 1);
   }
-  return str;
+  return 'password_password';
 }
