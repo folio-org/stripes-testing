@@ -32,6 +32,9 @@ Functions:
 - checkSearchResultRow(contributorName, contributorNameType, contributorType, numberOfTitles, isBold)
 - checkContributorRowValues(values)
 - waitForContributorToAppear(contributorName, isPresent, isLinked, quantity)
+- storeContributorBrowseId(contributorName, { contributorNameTypeId, contributorNameType }) — remember the backend id of the browse item with exactly this name (and name type, by id or by name, when the same name has several types) (the browse -> search redirect query uses it)
+- verifyRedirectQueryUsesClickedContributorId(querySearchOption) — search option is selected and the query is `contributorId=="<stored id>"`
+- checkInstanceFoundByContributorId(instance, querySearchOption) — after the click in browse: Query search by the stored contributor id, the instance is displayed, open it and check its contributor
 - openInstance(contributor)
 - openRecord(record)
 - checkInstance(instance)
