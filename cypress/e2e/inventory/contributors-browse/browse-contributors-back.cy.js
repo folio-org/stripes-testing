@@ -101,9 +101,10 @@ describe('Inventory', () => {
         BrowseContributors.waitForContributorToAppear(testData.contributor.name);
         BrowseContributors.browse(testData.contributor.namePrefix);
         BrowseContributors.checkNonExactSearchResultForARow(testData.contributor.namePrefix);
+        BrowseContributors.storeContributorBrowseId(testData.contributor.name);
         BrowseContributors.openRecord(testData.contributor.name);
         InventorySearchAndFilter.verifyInstanceDetailsView();
-        InventorySearchAndFilter.checkSearchQueryText(testData.contributor.name);
+        BrowseContributors.verifyRedirectQueryUsesClickedContributorId();
         InventoryInstances.verifyInventorySearchPaneheader();
         InventoryInstances.checkActionsButtonInSecondPane();
         InventorySearchAndFilter.switchToBrowseTab();

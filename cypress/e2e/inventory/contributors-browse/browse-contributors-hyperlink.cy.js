@@ -1,8 +1,6 @@
 import Permissions from '../../../support/dictionary/permissions';
 import InventoryInstance from '../../../support/fragments/inventory/inventoryInstance';
-import InventoryInstances, {
-  searchInstancesOptions,
-} from '../../../support/fragments/inventory/inventoryInstances';
+import InventoryInstances from '../../../support/fragments/inventory/inventoryInstances';
 import InventorySearchAndFilter from '../../../support/fragments/inventory/inventorySearchAndFilter';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
@@ -15,7 +13,6 @@ describe('Inventory', () => {
     const randomPostfix = getRandomPostfix();
     const testData = {
       instanceTitlePrefix: `AT_C374702_FolioInstance_${randomPostfix}`,
-      searchOption: searchInstancesOptions[1],
       contributorPrefix: `AT_C374702_Contributor_${randomPostfix}`,
     };
     const instanceTitles = [
@@ -120,35 +117,35 @@ describe('Inventory', () => {
         InventorySearchAndFilter.verifyEveryRowContainsLinkButtonInBrowse();
 
         cy.intercept('GET', '/search/instances*').as('getInstances1');
+        BrowseContributors.storeContributorBrowseId(contributors[0]);
         BrowseSubjects.selectRecordByTitle(contributors[0]);
         InventorySearchAndFilter.validateSearchTabIsDefault();
         InventorySearchAndFilter.instanceTabIsDefault();
         InventorySearchAndFilter.checkRowsCount(1);
         InventorySearchAndFilter.verifySearchResult(instanceTitles[0]);
-        InventorySearchAndFilter.verifyDefaultSearchOptionSelected(testData.searchOption);
-        InventorySearchAndFilter.checkSearchQueryText(contributors[0]);
+        BrowseContributors.verifyRedirectQueryUsesClickedContributorId();
         cy.wait('@getInstances1').then(({ request }) => {
           const url = new URL(request.url);
           const query = decodeURIComponent(url.searchParams.get('query'));
-          expect(query).to.include('==/string');
+          expect(query).to.include('contributorId==');
         });
 
         InventorySearchAndFilter.switchToBrowseTab();
         BrowseSubjects.verifyNumberOfTitlesForRowWithValueAndNoAuthorityIcon(contributors[1], 2);
 
         cy.intercept('GET', '/search/instances*').as('getInstances2');
+        BrowseContributors.storeContributorBrowseId(contributors[1]);
         BrowseSubjects.selectRecordByTitle(contributors[1]);
         InventorySearchAndFilter.validateSearchTabIsDefault();
         InventorySearchAndFilter.instanceTabIsDefault();
         InventorySearchAndFilter.checkRowsCount(2);
         InventorySearchAndFilter.verifySearchResult(instanceTitles[0]);
         InventorySearchAndFilter.verifySearchResult(instanceTitles[1]);
-        InventorySearchAndFilter.verifyDefaultSearchOptionSelected(testData.searchOption);
-        InventorySearchAndFilter.checkSearchQueryText(contributors[1]);
+        BrowseContributors.verifyRedirectQueryUsesClickedContributorId();
         cy.wait('@getInstances2').then(({ request }) => {
           const url = new URL(request.url);
           const query = decodeURIComponent(url.searchParams.get('query'));
-          expect(query).to.include('==/string');
+          expect(query).to.include('contributorId==');
         });
       },
     );

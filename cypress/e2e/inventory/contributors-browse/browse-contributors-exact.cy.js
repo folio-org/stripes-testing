@@ -76,8 +76,9 @@ describe('Inventory', () => {
           instanceA.contributors[0],
           instanceZ.contributors[0],
         );
+        BrowseContributors.storeContributorBrowseId(instanceA.contributors[0].name);
         BrowseContributors.openInstance(instanceA.contributors[0]);
-        BrowseContributors.checkInstance(instanceA);
+        BrowseContributors.checkInstanceFoundByContributorId(instanceA);
       },
     );
   });
