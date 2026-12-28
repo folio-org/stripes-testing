@@ -4,6 +4,9 @@ import FinanceHelp from '../../../support/fragments/finance/financeHelper';
 import FiscalYears from '../../../support/fragments/finance/fiscalYears/fiscalYears';
 import Funds from '../../../support/fragments/finance/funds/funds';
 import Ledgers from '../../../support/fragments/finance/ledgers/ledgers';
+import AddTransferModal from '../../../support/fragments/finance/modals/addTransferModal';
+import States from '../../../support/fragments/finance/states';
+import { TRANSFER_ACTIONS } from '../../../support/fragments/finance/transfer/constants';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
 import InteractorsTools from '../../../support/utils/interactorsTools';
@@ -17,6 +20,7 @@ describe('Finance', () => {
       ...Budgets.getDefaultBudget(),
       allocated: 50,
     };
+    const increaseAmount = '50';
     let user;
 
     before(() => {
@@ -46,15 +50,8 @@ describe('Finance', () => {
     });
 
     after(() => {
-      cy.loginAsAdmin({ path: TopMenu.fundPath, waiter: Funds.waitLoading });
-      FinanceHelp.searchByName(defaultFund.name);
-      Funds.selectFund(defaultFund.name);
-      Funds.selectBudgetDetails();
-      Funds.deleteBudgetViaActions();
-      InteractorsTools.checkCalloutMessage('Budget has been deleted');
-      Funds.checkIsBudgetDeleted();
-
       cy.getAdminToken();
+      Budgets.deleteViaApi(defaultBudget.id);
       Funds.deleteFundViaApi(defaultFund.id);
 
       Ledgers.deleteLedgerViaApi(defaultLedger.id);
@@ -71,10 +68,16 @@ describe('Finance', () => {
         FinanceHelp.searchByName(defaultFund.name);
         Funds.selectFund(defaultFund.name);
         Funds.selectBudgetDetails();
-        Funds.increaseAllocation();
+        Funds.openIncreaseAllocationModal();
+        AddTransferModal.verifyModalView({ header: TRANSFER_ACTIONS.INCREASE_ALLOCATION });
+        AddTransferModal.closeModal();
+        Funds.increaseAllocation(increaseAmount);
         InteractorsTools.checkCalloutMessage(
-          `$50.00 was successfully allocated to the budget ${defaultBudget.name}.`,
+          States.amountAllocatedToBudgetSuccessfully(increaseAmount, defaultBudget.name),
         );
+        Funds.openDecreaseAllocationModal();
+        AddTransferModal.verifyModalView({ header: TRANSFER_ACTIONS.DECREASE_ALLOCATION });
+        AddTransferModal.closeModal();
         Funds.viewTransactions();
         Funds.checkTransactionList(defaultFund.code);
       },

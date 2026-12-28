@@ -6,6 +6,7 @@ import {
   Funds,
   Ledgers,
 } from '../../../support/fragments/finance';
+import States from '../../../support/fragments/finance/states';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
 import InteractorsTools from '../../../support/utils/interactorsTools';
@@ -87,7 +88,7 @@ describe('Finance', () => {
         const amount = '10';
         Funds.moveAllocation({ toFund, fromFund, amount });
         InteractorsTools.checkCalloutErrorMessage(
-          `$10.00 was not successfully allocated to the budget ${toBudget.name}.`,
+          States.amountNotAllocatedToBudget(amount, toBudget.name),
         );
       },
     );

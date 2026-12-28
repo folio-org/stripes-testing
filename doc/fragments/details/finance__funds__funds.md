@@ -70,7 +70,6 @@ Comprehensive fragment for the Fund list/search page covering UI creation, budge
 - `increaseAllocation(ammount)`
 - `decreaseAllocation(ammount)`
 - `openIncreaseAllocationModal()`
-- `checkIncreaseAllocationModal()`
 - `cancelIncreaseAllocationModal()`
 - `openDecreaseAllocationModal()`
 - `cancelDecreaseAllocationModal()`

@@ -12,6 +12,7 @@ import {
   Ledgers,
 } from '../../../support/fragments/finance';
 import BudgetDetails from '../../../support/fragments/finance/budgets/budgetDetails';
+import States from '../../../support/fragments/finance/states';
 import TopMenuNavigation from '../../../support/fragments/topMenuNavigation';
 import Users from '../../../support/fragments/users/users';
 import getRandomPostfix from '../../../support/utils/stringTools';
@@ -97,7 +98,7 @@ describe('Finance', () => {
         addTransferModal.verifyToFieldValue(fundA.name);
 
         addTransferModal.fillTransferDetails({ fromFund: fundB.name, amount: '200' });
-        addTransferModal.expectErrorPresent('Total allocation cannot be less than zero');
+        addTransferModal.expectErrorPresent(States.totalAllocationCannotBeLessThanZero);
         addTransferModal.verifyConfirmButtonDisabled(true);
         addTransferModal.verifyCancelButtonDisabled(false);
 
@@ -109,11 +110,11 @@ describe('Finance', () => {
         addTransferModal.clickSwapButton();
         addTransferModal.verifyFromFieldValue(fundB.name);
         addTransferModal.verifyToFieldValue(fundA.name);
-        addTransferModal.expectErrorPresent('Total allocation cannot be less than zero');
+        addTransferModal.expectErrorPresent(States.totalAllocationCannotBeLessThanZero);
         addTransferModal.verifyConfirmButtonDisabled(true);
 
         addTransferModal.fillTransferDetails({ amount: '100' });
-        addTransferModal.clickConfirmButton({ ammountAllocated: true, transferCreated: false });
+        addTransferModal.clickConfirmButton({ amountAllocated: true, transferCreated: false });
         BudgetDetails.checkBudgetDetails({
           summary: [{ key: FUNDING_INFORMATION_NAMES.TOTAL_ALLOCATED, value: '$300.00' }],
         });

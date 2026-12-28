@@ -389,10 +389,10 @@ export default {
     cy.do(editPieceModal.find(Accordion(label)).clickHeader());
     cy.expect(editPieceModal.find(Accordion(label)).has({ open: true }));
   },
-  checkStatusLogContent(records = []) {
+  checkStatusLogContent(records = [], { exactCount = true } = {}) {
     const { DATE, INTERVAL, STATUS_CHANGE, UPDATED_BY } = RECEIVING_PIECE_STATUS_LOG_COLUMN_HEADERS;
 
-    cy.expect(statusLogList.has({ rowCount: records.length }));
+    if (exactCount) cy.expect(statusLogList.has({ rowCount: records.length }));
 
     records.forEach((record, row) => {
       if (record.status) {

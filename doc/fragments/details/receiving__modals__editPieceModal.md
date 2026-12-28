@@ -35,7 +35,7 @@ Functions:
 - `checkAccordionsConditions(accordions)` asserts conditions on named accordions
 - `verifyMetadataAccordionState(isOpen)` asserts the metadata section's open state
 - `expandAccordion(label)` opens the named accordion and asserts it's open
-- `checkStatusLogContent(records)` asserts piece status-change-log rows (status, date, interval, updated by)
+- `checkStatusLogContent(records, { exactCount })` asserts piece status-change-log rows (status, date, interval, updated by), optionally limiting assertions to the latest rows
 - `verifyUnreceiveOptionState({disabled})` opens the actions menu and asserts the Unreceive option's disabled state
 - `clearSelectedLocation()` clear the location field
 - `clickLocationLookUpButton()` click the location lookup and wait for the Select location modal

@@ -13,6 +13,7 @@ import {
   including,
   matching,
 } from '../../../../../interactors';
+import { dispatchFocusout } from '../../../../../interactors/util';
 import { TRANSFER_ACTIONS } from '../transfer/constants';
 import InteractorsTools from '../../../utils/interactorsTools';
 import States from '../states';
@@ -21,8 +22,8 @@ const swapButton = Modal({ id: 'add-transfer-modal' }).find(Button({ icon: 'repl
 
 const addTransferModal = Modal({ id: 'add-transfer-modal' });
 const fundSelection = addTransferModal.find(Selection('Fund'));
-const fromSelection = addTransferModal.find(Selection({ name: 'fromFundId' }));
-const toSelection = addTransferModal.find(Selection({ name: 'toFundId' }));
+const fromSelection = addTransferModal.find(Selection('From', { name: 'fromFundId' }));
+const toSelection = addTransferModal.find(Selection('To', { name: 'toFundId' }));
 const amountTextField = addTransferModal.find(TextField({ name: 'amount' }));
 const tagsMultiSelect = addTransferModal.find(MultiSelect({ label: 'Tags' }));
 const descriptionTextArea = addTransferModal.find(TextArea({ name: 'description' }));
@@ -33,8 +34,10 @@ const feedbackErrorSelector = '[class*="feedbackError"]';
 
 export default {
   verifyModalView({ header = TRANSFER_ACTIONS.TRANSFER } = {}) {
-    if (header === TRANSFER_ACTIONS.DECREASE_ALLOCATION) {
-      cy.expect(fundSelection.exists());
+    if (
+      [TRANSFER_ACTIONS.INCREASE_ALLOCATION, TRANSFER_ACTIONS.DECREASE_ALLOCATION].includes(header)
+    ) {
+      cy.expect([fundSelection.exists(), fromSelection.absent(), toSelection.absent()]);
     } else {
       cy.expect([fromSelection.exists(), toSelection.exists()]);
     }
@@ -161,8 +164,25 @@ export default {
     this.verifySelectionFieldValue('toFundId', expectedValue);
   },
 
+  // errors are shown only for the fields that were left, browser doesn't report it in inactive window
+  leaveFromAndToFields() {
+    ['fromFundId', 'toFundId'].forEach((name) => {
+      cy.do(addTransferModal.find(Button({ name })).perform((el) => dispatchFocusout(el)));
+    });
+  },
+
+  verifyFromAndToFieldsError(message) {
+    ['fromFundId', 'toFundId'].forEach((name) => {
+      cy.expect(addTransferModal.find(Selection({ name })).has({ error: including(message) }));
+    });
+  },
+
   verifyAmountFieldValue(expectedValue) {
     cy.expect(amountTextField.has({ value: expectedValue }));
+  },
+
+  verifyDescriptionFieldValue(expectedValue) {
+    cy.expect(descriptionTextArea.has({ value: expectedValue }));
   },
 
   verifyConfirmButtonDisabled(isDisabled = true) {

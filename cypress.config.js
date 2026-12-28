@@ -135,18 +135,22 @@ module.exports = defineConfig({
           return null;
         },
 
-        async findFiles(mask) {
+        async findFiles(search) {
+          const { mask, cwd } = typeof search === 'string' ? { mask: search } : search || {};
           if (!mask) {
             throw new Error('Missing a file mask to search');
           }
 
-          const list = await globby(mask);
+          // Keep the directory out of the glob so its separators and special characters stay literal.
+          const list = cwd
+            ? await globby(mask, { cwd: path.resolve(config.projectRoot, cwd) })
+            : await globby(mask);
 
           if (!list.length) {
             return null;
           }
 
-          return list;
+          return cwd ? list.map((file) => `${cwd}/${file}`) : list;
         },
 
         convertCsvToJson(data) {

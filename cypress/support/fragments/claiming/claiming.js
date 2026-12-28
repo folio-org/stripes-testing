@@ -1,26 +1,32 @@
 import {
   Button,
+  Callout,
   Checkbox,
   Datepicker,
   HTML,
   Modal,
   MultiColumnList,
+  MultiColumnListCell,
   MultiColumnListRow,
+  MultiSelect,
   Pane,
   PaneHeader,
   TextField,
   including,
   SearchField,
+  Section,
   TextArea,
 } from '../../../../interactors';
 import {
   CLAIMING_ACTIONS_MENU_LABELS,
   CLAIMING_FILTER_LABELS,
   CLAIMING_MODAL_TITLES,
+  CLAIMING_RESULTS_LIST_COLUMNS,
   COMMON_BUTTON_LABELS,
   ORDER_LINE_FILTER_LABELS,
   ORGANIZATION_LOOKUP_LABELS,
   RECEIVING_PIECE_FORM_ACTIONS_LABELS,
+  RECEIVING_PIECE_STATUSES,
   RESULTS_PANE_NOT_FOUND_MESSAGE,
 } from '../../constants';
 import DateTools from '../../utils/dateTools';
@@ -45,6 +51,8 @@ const internalNoteField = TextArea('Internal note');
 const externalNoteField = TextArea('External note');
 const cancelButton = Button(COMMON_BUTTON_LABELS.CANCEL);
 const saveAndCloseButton = Button(COMMON_BUTTON_LABELS.SAVE_AND_CLOSE);
+const pieceRow = (displaySummary) =>
+  claimingList.find(MultiColumnListRow({ isContainer: true, content: including(displaySummary) }));
 
 export default {
   waitLoading() {
@@ -75,6 +83,14 @@ export default {
 
   fillClaimExpiryDate(date) {
     cy.do(sendClaimModal.find(claimingDateField).fillIn(date));
+  },
+
+  /** Fills both optional notes in the real multi-piece Send claim dialog. */
+  fillClaimNotes(internalNote, externalNote) {
+    cy.do([
+      sendClaimModal.find(internalNoteField).fillIn(internalNote),
+      sendClaimModal.find(externalNoteField).fillIn(externalNote),
+    ]);
   },
 
   clickSaveAndCloseInSendClaimModal() {
@@ -231,6 +247,97 @@ export default {
     SelectOrganizationModal.verifyNoResultsFound(organizationName, organizationName);
   },
 
+  /**
+   * Selects or deselects a unique display-summary row, independently of server sorting.
+   * Check both states so a failed claim cannot accidentally select a different row.
+   */
+  selectPieceBySummary(displaySummary, checked = true) {
+    const checkbox = pieceRow(displaySummary).find(Checkbox());
+    cy.expect(checkbox.has({ checked: !checked, disabled: false }));
+    cy.do(checkbox.click());
+    cy.expect(checkbox.has({ checked }));
+  },
+
+  /** Selects exactly the requested receiving status; existing persisted filters are normalized. */
+  setReceivingStatusFilter(status) {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, CLAIMING_FILTER_LABELS.RECEIVING_STATUS);
+    const section = filtersPane.find(Section({ label: CLAIMING_FILTER_LABELS.RECEIVING_STATUS }));
+    cy.do(section.find(Checkbox(status)).checkIfNotSelected());
+    Object.values(RECEIVING_PIECE_STATUSES)
+      .filter((value) => value !== status)
+      .forEach((value) => {
+        cy.do(section.find(Checkbox(value)).uncheckIfSelected());
+        cy.expect(section.find(Checkbox(value)).has({ checked: false }));
+      });
+    cy.expect(section.find(Checkbox(status)).has({ checked: true }));
+  },
+
+  /**
+   * Limits the UI to the run-specific tag without toggling it off when returning from another app.
+   */
+  setTagsFilter(tags) {
+    FiltersPaneHelper.expandFilterAccordion(filtersPane, CLAIMING_FILTER_LABELS.TAGS);
+    const multiSelect = filtersPane
+      .find(Section({ label: CLAIMING_FILTER_LABELS.TAGS }))
+      .find(MultiSelect());
+    cy.do(multiSelect.set(tags));
+    cy.expect(multiSelect.has({ selected: tags }));
+  },
+
+  /**
+   * Checks the exact visible fixture rows and their status/selection, including the masked or
+   * accessible organization cells when supplied. No row ordering is assumed.
+   */
+  assertPiecesBySummary(pieces) {
+    cy.expect(claimingList.exists());
+    MultiColumnListHelper.waitLoadingComplete(claimingList);
+    MultiColumnListHelper.assertRowCount(claimingList, pieces.length);
+    pieces.forEach(({ displaySummary, status, checked, organizationCode, organizationName }) => {
+      const row = pieceRow(displaySummary);
+      cy.expect([
+        row
+          .find(MultiColumnListCell({ column: CLAIMING_RESULTS_LIST_COLUMNS.DISPLAY_SUMMARY }))
+          .has({ content: displaySummary }),
+        row
+          .find(MultiColumnListCell({ column: CLAIMING_RESULTS_LIST_COLUMNS.STATUS }))
+          .has({ content: status }),
+        row.find(Checkbox()).has({ checked }),
+      ]);
+      if (organizationCode !== undefined) {
+        cy.expect([
+          row
+            .find(MultiColumnListCell({ column: CLAIMING_RESULTS_LIST_COLUMNS.ORGANIZATION_CODE }))
+            .has({ content: organizationCode }),
+          row
+            .find(MultiColumnListCell({ column: CLAIMING_RESULTS_LIST_COLUMNS.ORGANIZATION_NAME }))
+            .has({ content: organizationName }),
+        ]);
+      }
+    });
+  },
+
+  /**
+   * Verifies the two vendor groups are contiguous, regardless of which vendor id sorts first.
+   * The case uses one PO line per vendor, so the PO line numbers identify both groups.
+   */
+  assertGroupedByOrganization(firstGroup, secondGroup) {
+    return MultiColumnListHelper.getColumnValues(
+      claimingList,
+      CLAIMING_RESULTS_LIST_COLUMNS.POL_NUMBER,
+    ).then((values) => {
+      expect(values.join('|'), 'contiguous vendor groups').to.be.oneOf(
+        [
+          [...firstGroup, ...secondGroup],
+          [...secondGroup, ...firstGroup],
+        ].map((order) => order.join('|')),
+      );
+    });
+  },
+
+  verifyNoErrorCallout() {
+    cy.expect(Callout({ type: 'error' }).absent());
+  },
+
   /* Assertions */
 
   assertClaimingResults(rowsConfig) {
@@ -246,13 +353,11 @@ export default {
     FiltersPaneHelper.buildMultiSelectFilterValuesAssertion(filtersPane),
 
   verifyPiecesWithTitleDisplayed(title, expectedCount) {
-    cy.expect(claimingList.find(HTML(including(title))).exists());
-    cy.then(() => claimingList.rowCount()).then((actualCount) => {
-      expect(actualCount).to.equal(
-        expectedCount,
-        `Expected ${expectedCount} pieces after searching for "${title}", but found ${actualCount}`,
-      );
-    });
+    // The list can retain the previous rows while it applies the search response.
+    cy.expect([
+      claimingList.has({ loading: false, rowCount: expectedCount }),
+      claimingList.find(HTML(including(title))).exists(),
+    ]);
   },
 
   assertPiecesWithTitlesDisplayed(titles = []) {
@@ -315,8 +420,8 @@ export default {
 
   /*  */
 
-  interceptGetClaimingPieces() {
-    return cy.intercept('GET', '/orders/wrapper-pieces*').as('getClaimingPieces');
+  interceptGetClaimingPieces(alias = 'getClaimingPieces') {
+    return cy.intercept('GET', '/orders/wrapper-pieces*').as(alias);
   },
 
   waitForGetClaimingPiecesQueryCompleted() {

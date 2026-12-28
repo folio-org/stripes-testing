@@ -17,7 +17,10 @@ Fragment for the Transfer/Allocation modal (used from budget and fund detail pan
 - `verifySelectionFieldValue(name, expectedValue)`
 - `verifyFromFieldValue(expectedValue)`
 - `verifyToFieldValue(expectedValue)`
+- `leaveFromAndToFields()`
+- `verifyFromAndToFieldsError(message)`
 - `verifyAmountFieldValue(expectedValue)`
+- `verifyDescriptionFieldValue(expectedValue)`
 - `verifyConfirmButtonDisabled(isDisabled)`
 - `verifyCancelButtonDisabled(isDisabled)`
 - `addNewTag(tagName)`

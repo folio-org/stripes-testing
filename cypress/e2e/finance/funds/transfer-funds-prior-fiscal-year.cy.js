@@ -1,9 +1,17 @@
+import {
+  TRANSACTION_DETAIL_FIELDS,
+  TRANSACTION_SOURCE_TYPES,
+  TRANSACTION_TYPES,
+} from '../../../support/constants';
 import Permissions from '../../../support/dictionary/permissions';
 import Budgets from '../../../support/fragments/finance/budgets/budgets';
-import FinanceHelper from '../../../support/fragments/finance/financeHelper';
 import FiscalYears from '../../../support/fragments/finance/fiscalYears/fiscalYears';
 import Funds from '../../../support/fragments/finance/funds/funds';
 import Ledgers from '../../../support/fragments/finance/ledgers/ledgers';
+import AddTransferModal from '../../../support/fragments/finance/modals/addTransferModal';
+import States from '../../../support/fragments/finance/states';
+import TransactionDetails from '../../../support/fragments/finance/transactions/transactionDetails';
+import { TRANSFER_ACTIONS } from '../../../support/fragments/finance/transfer/constants';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
 import DateTools from '../../../support/utils/dateTools';
@@ -43,16 +51,8 @@ describe('Finance', () => {
       budgetStatus: 'Planned',
     };
 
-    const periodStartForFirstFY = DateTools.getThreePreviousDaysDateForFiscalYearOnUIEdit();
-    const periodEndForFirstFY = DateTools.getTwoPreviousDaysDateForFiscalYearOnUIEdit();
-    const periodStartForSecondFY = DateTools.getPreviousDayDateForFiscalYearOnUIEdit();
-    const periodEndForSecondFY = DateTools.getDayTomorrowDateForFiscalYearOnUIEdit();
-
     before('Setup data', () => {
-      cy.loginAsAdmin({
-        path: TopMenu.fiscalYearPath,
-        waiter: FiscalYears.waitLoading,
-      });
+      cy.getAdminToken();
 
       FiscalYears.createViaApi(fiscalYear1).then((fy1) => {
         fiscalYear1.id = fy1.id;
@@ -87,24 +87,21 @@ describe('Finance', () => {
               Budgets.createViaApi(budgetBPlanned);
               Budgets.createViaApi(budgetBCurrent);
             });
+
+            // Move the first fiscal year to the past and make the second one current
+            FiscalYears.updateFiscalYearViaApi({
+              ...fy1,
+              periodStart: `${DateTools.getThreePreviousDaysDateForFiscalYear()}T00:00:00.000+00:00`,
+              periodEnd: `${DateTools.getTwoPreviousDaysDateForFiscalYear()}T00:00:00.000+00:00`,
+            });
+            FiscalYears.updateFiscalYearViaApi({
+              ...fy2,
+              periodStart: `${DateTools.getPreviousDayDateForFiscalYear()}T00:00:00.000+00:00`,
+              periodEnd: `${DateTools.getDayTomorrowDateForFiscalYear()}T00:00:00.000+00:00`,
+            });
           });
         });
       });
-
-      FinanceHelper.searchByName(fiscalYear1.name);
-      FiscalYears.selectFY(fiscalYear1.name);
-      FiscalYears.editFiscalYearDetails();
-      FiscalYears.fillTheStartAndEndDateOnCalenderStartDateField(
-        periodStartForFirstFY,
-        periodEndForFirstFY,
-      );
-      FinanceHelper.searchByName(fiscalYear2.name);
-      FiscalYears.selectFY(fiscalYear2.name);
-      FiscalYears.editFiscalYearDetails();
-      FiscalYears.fillTheStartAndEndDateOnCalenderStartDateField(
-        periodStartForSecondFY,
-        periodEndForSecondFY,
-      );
 
       cy.createTempUser([
         Permissions.uiFinanceCreateTransfers.gui,
@@ -133,26 +130,29 @@ describe('Finance', () => {
         Funds.selectPreviousBudgetDetails();
         Funds.transfer(fundA, fundB);
         InteractorsTools.checkCalloutMessage(
-          `$10.00 was successfully transferred to the budget ${budgetACurrent.name}.`,
+          States.amountTransferredToBudgetSuccessfully('10', budgetACurrent.name),
         );
         Funds.openIncreaseAllocationModal();
-        Funds.checkIncreaseAllocationModal();
+        AddTransferModal.verifyModalView({ header: TRANSFER_ACTIONS.INCREASE_ALLOCATION });
         Funds.cancelIncreaseAllocationModal();
         Funds.openDecreaseAllocationModal();
+        AddTransferModal.verifyModalView({ header: TRANSFER_ACTIONS.DECREASE_ALLOCATION });
         Funds.cancelDecreaseAllocationModal();
         Funds.closeBudgetDetails();
         Funds.searchByName(fundA.name);
         Funds.selectFund(fundA.name);
         Funds.selectPreviousBudgetDetails();
         Funds.viewTransactions();
-        Funds.selectTransactionInList('Transfer');
-        Funds.verifyDetailsInTransaction(
-          fiscalYear1.code,
-          '$10.00',
-          'User',
-          'Transfer',
-          `${fundB.name} (${fundB.code})`,
-        );
+        Funds.selectTransactionInList(TRANSACTION_TYPES.TRANSFER);
+        TransactionDetails.checkTransactionDetails({
+          information: [
+            { key: TRANSACTION_DETAIL_FIELDS.FISCAL_YEAR, value: fiscalYear1.code },
+            { key: TRANSACTION_DETAIL_FIELDS.AMOUNT, value: '$10.00' },
+            { key: TRANSACTION_DETAIL_FIELDS.SOURCE, value: TRANSACTION_SOURCE_TYPES.USER },
+            { key: TRANSACTION_DETAIL_FIELDS.TYPE, value: TRANSACTION_TYPES.TRANSFER },
+            { key: TRANSACTION_DETAIL_FIELDS.FROM, value: `${fundB.name} (${fundB.code})` },
+          ],
+        });
       },
     );
   });

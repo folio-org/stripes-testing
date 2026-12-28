@@ -1,18 +1,21 @@
 import uuid from 'uuid';
 import {
   ACQUISITION_METHOD_NAMES_IN_PROFILE,
+  ENCUMBRANCE_STATUSES,
   INVOICE_STATUSES,
   ORDER_STATUSES,
   POL_CREATE_INVENTORY_SETTINGS,
+  TRANSACTION_DETAIL_FIELDS,
+  TRANSACTION_TYPES,
 } from '../../../support/constants';
 import permissions from '../../../support/dictionary/permissions';
 import Budgets from '../../../support/fragments/finance/budgets/budgets';
-import FinanceHelp from '../../../support/fragments/finance/financeHelper';
 import FiscalYears from '../../../support/fragments/finance/fiscalYears/fiscalYears';
 import Funds from '../../../support/fragments/finance/funds/funds';
 import Ledgers from '../../../support/fragments/finance/ledgers/ledgers';
+import TransactionDetails from '../../../support/fragments/finance/transactions/transactionDetails';
+import Transfers from '../../../support/fragments/finance/transfer/transfers';
 import Invoices from '../../../support/fragments/invoices/invoices';
-import SettingsInvoices from '../../../support/fragments/invoices/settingsInvoices';
 import BasicOrderLine from '../../../support/fragments/orders/basicOrderLine';
 import OrderLines from '../../../support/fragments/orders/orderLines';
 import Orders from '../../../support/fragments/orders/orders';
@@ -20,7 +23,6 @@ import NewOrganization from '../../../support/fragments/organizations/newOrganiz
 import Organizations from '../../../support/fragments/organizations/organizations';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
-import InteractorsTools from '../../../support/utils/interactorsTools';
 import getRandomPostfix from '../../../support/utils/stringTools';
 import { Approvals } from '../../../support/fragments/settings/invoices';
 
@@ -96,15 +98,14 @@ describe('Finance', () => {
               secondFund.id = secondFundResponse.fund.id;
               secondBudget.fundId = secondFundResponse.fund.id;
               Budgets.createViaApi(secondBudget);
-              cy.loginAsAdmin({ path: TopMenu.fundPath, waiter: Funds.waitLoading });
-              FinanceHelp.searchByName(secondFund.name);
-              Funds.selectFund(secondFund.name);
-              Funds.selectBudgetDetails();
-              Funds.transfer(secondFund, firstFund);
-              InteractorsTools.checkCalloutMessage(
-                `$10.00 was successfully transferred to the budget ${secondBudget.name}.`,
+              Transfers.createTransferViaApi(
+                Transfers.getDefaultTransfer({
+                  amount: 10,
+                  fromFundId: firstFund.id,
+                  toFundId: secondFund.id,
+                  fiscalYearId: defaultFiscalYear.id,
+                }),
               );
-              Funds.closeBudgetDetails();
               cy.getLocations({ limit: 1 }).then((res) => {
                 location = res;
 
@@ -233,8 +234,7 @@ describe('Finance', () => {
                     );
                   });
                 });
-                cy.visit(TopMenu.settingsInvoiveApprovalPath);
-                SettingsInvoices.checkApproveAndPayCheckboxIfNeeded();
+                Approvals.setApprovePayValueViaApi(true);
               });
             });
           });
@@ -271,14 +271,19 @@ describe('Finance', () => {
         Invoices.canNotApproveAndPayInvoice(secondFund);
         Invoices.selectInvoiceLine();
         Invoices.openPageCurrentEncumbrance('$87.00');
-        Funds.verifyDetailsInTransaction(
-          defaultFiscalYear.code,
-          '($87.00)',
-          `${secondOrderNumber}-1`,
-          'Encumbrance',
-          `${secondFund.name} (${secondFund.code})`,
-        );
-        Funds.checkStatusInTransactionDetails('Unreleased');
+        TransactionDetails.checkTransactionDetails({
+          information: [
+            { key: TRANSACTION_DETAIL_FIELDS.FISCAL_YEAR, value: defaultFiscalYear.code },
+            { key: TRANSACTION_DETAIL_FIELDS.AMOUNT, value: '($87.00)' },
+            { key: TRANSACTION_DETAIL_FIELDS.SOURCE, value: `${secondOrderNumber}-1` },
+            { key: TRANSACTION_DETAIL_FIELDS.TYPE, value: TRANSACTION_TYPES.ENCUMBRANCE },
+            {
+              key: TRANSACTION_DETAIL_FIELDS.FROM,
+              value: `${secondFund.name} (${secondFund.code})`,
+            },
+            { key: TRANSACTION_DETAIL_FIELDS.STATUS, value: ENCUMBRANCE_STATUSES.UNRELEASED },
+          ],
+        });
       },
     );
   });

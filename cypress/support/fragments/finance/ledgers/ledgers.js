@@ -719,12 +719,13 @@ export default {
       });
   },
 
-  deleteLedgerViaApi: (ledgerId, failOnStatusCode) => cy.okapiRequest({
-    method: 'DELETE',
-    path: `finance/ledgers/${ledgerId}`,
-    isDefaultSearchParamsRequired: false,
-    failOnStatusCode,
-  }),
+  deleteLedgerViaApi: (ledgerId, failOnStatusCode) =>
+    cy.okapiRequest({
+      method: 'DELETE',
+      path: `finance/ledgers/${ledgerId}`,
+      isDefaultSearchParamsRequired: false,
+      failOnStatusCode,
+    }),
 
   selectLedger: (ledgerName) => {
     cy.wait(4000);
@@ -900,11 +901,11 @@ export default {
       expect(row[3]).to.equal(errorMessage);
       expect(row[4]).to.equal(String(amount));
       expect(row[5]).to.equal(fundId);
-      if (fundCode && row[6]) {
+      if (fundCode) {
         expect(row[6]).to.equal(fundCode);
       }
       expect(row[7]).to.equal(orderId);
-      if (orderLineNumber && row[8]) {
+      if (orderLineNumber) {
         expect(row[8]).to.equal(orderLineNumber);
       }
       expect(row[9]).to.equal(orderLineId);
@@ -917,12 +918,16 @@ export default {
         const [headerLine, ...recordLines] = fileContent
           .split(/\r?\n/)
           .filter((line) => line.trim());
-        const header = this.parseCsvLine(headerLine).map((column) => this.clean(column).replace(/^\uFEFF/, ''));
+        const header = this.parseCsvLine(headerLine).map((column) =>
+          this.clean(column).replace(/^\uFEFF/, ''),
+        );
 
         expect(header, 'CSV file header').to.deep.equal(Object.values(ROLLOVER_ERRORS_CSV_HEADERS));
 
         const fundIdIndex = header.indexOf(ROLLOVER_ERRORS_CSV_HEADERS.FUND_ID);
-        const recordedFundIds = recordLines.map((line) => this.clean(this.parseCsvLine(line)[fundIdIndex]));
+        const recordedFundIds = recordLines.map((line) =>
+          this.clean(this.parseCsvLine(line)[fundIdIndex]),
+        );
 
         fundIds.forEach((fundId) => {
           expect(recordedFundIds, `CSV file contains error record for fund "${fundId}"`).to.include(
@@ -944,7 +949,9 @@ export default {
         const [headerLine, ...recordLines] = fileContent
           .split(/\r?\n/)
           .filter((line) => line.trim());
-        const header = this.parseCsvLine(headerLine).map((column) => this.clean(column).replace(/^\uFEFF/, ''));
+        const header = this.parseCsvLine(headerLine).map((column) =>
+          this.clean(column).replace(/^\uFEFF/, ''),
+        );
 
         expect(header, 'CSV file header').to.deep.equal(Object.values(ROLLOVER_RESULT_CSV_HEADERS));
 
@@ -956,7 +963,8 @@ export default {
 
         funds.forEach(({ name, expenseClassName, columns = {} }) => {
           const record = records.find(
-            (item) => item[EXPORT_FUND_FIELDS.FUND_NAME] === name &&
+            (item) =>
+              item[EXPORT_FUND_FIELDS.FUND_NAME] === name &&
               (!expenseClassName ||
                 item[ROLLOVER_RESULT_CSV_HEADERS.EXPENSE_CLASS_NAME] === expenseClassName),
           );

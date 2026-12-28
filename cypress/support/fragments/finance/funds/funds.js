@@ -1,4 +1,4 @@
-import { Heading, HTML, including } from '@interactors/html';
+import { HTML, including } from '@interactors/html';
 import uuid from 'uuid';
 import {
   Accordion,
@@ -683,12 +683,6 @@ export default {
     cy.do([actionsButton.click(), Button('Increase allocation').click()]);
   },
 
-  checkIncreaseAllocationModal() {
-    cy.do(Heading('Increase allocation').exists());
-    cy.expect(Button('Cancel').is({ disabled: false }));
-    cy.expect(Button('Confirm').is({ disabled: true }));
-  },
-
   cancelIncreaseAllocationModal: () => {
     cy.do(addTransferModal.find(cancelButton).click());
   },
@@ -745,7 +739,10 @@ export default {
       ]);
     }
 
-    cy.do(addTransferModal.find(amountTextField).fillIn(amount));
+    cy.do([
+      addTransferModal.find(amountTextField).fillIn(amount),
+      addTransferModal.find(amountTextField).blur(),
+    ]);
     if (!isDisabledConfirm) {
       cy.do(addTransferModal.find(confirmButton).click());
     } else {

@@ -8,6 +8,7 @@ Functions:
 - clickActionsButton()
 - clickSendClaimOption()
 - fillClaimExpiryDate(date)
+- fillClaimNotes(internalNote, externalNote) — fills the two notes in the actual bulk Send claim modal.
 - clickSaveAndCloseInSendClaimModal()
 - sendClaim()
 - searchByTitle(title)
@@ -27,6 +28,12 @@ Functions:
 - filterByTags(tags)
 - selectLocationInFilters(locationName, options)
 - selectMultipleLocationsInFilters(locationNames)
+- selectPieceBySummary(displaySummary, checked) — toggles the uniquely identified piece and verifies checked state.
+- setReceivingStatusFilter(status) — normalizes persisted status selections to one exact status.
+- setTagsFilter(tags) — idempotently sets the exact run-specific tag filter.
+- assertPiecesBySummary(pieces) — exact row count, piece status, checkbox selection and optional vendor masking.
+- assertGroupedByOrganization(firstGroup, secondGroup) — checks that each vendor's POL number group is contiguous.
+- verifyNoErrorCallout()
 - assertClaimingResults(rowsConfig)
 - assertCheckboxFilterValues(...args)
 - assertMultiSelectFilterValues(...args)
@@ -39,5 +46,5 @@ Functions:
 - assertPiecesCountToClaim(expectedCount)
 - assertSendClaimModalElements({ count })
 - assertNoResultsFound()
-- interceptGetClaimingPieces()
+- interceptGetClaimingPieces(alias)
 - waitForGetClaimingPiecesQueryCompleted()

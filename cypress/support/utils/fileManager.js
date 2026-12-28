@@ -1,6 +1,7 @@
 import { recurse } from 'cypress-recurse';
 
-const downloadsFolder = Cypress.config('downloadsFolder');
+// Read the effective folder at call time so project and CLI overrides are respected.
+const getDownloadPath = (name) => `${Cypress.config('downloadsFolder')}/${name}`;
 
 export default {
   findDownloadedFilesByMask(mask) {
@@ -8,7 +9,7 @@ export default {
     more about masks: https://github.com/isaacs/minimatch#usage
     returns array with all files matched to mask
     */
-    return cy.task('findFiles', `cypress/downloads/${mask}`);
+    return cy.task('findFiles', { mask, cwd: Cypress.config('downloadsFolder') });
   },
 
   deleteFolder(pathToFolder) {
@@ -87,7 +88,7 @@ export default {
 
       this.readFile(lastDownloadedFileName).then((content) => {
         this.createFile(
-          `cypress/downloads/${writeFileName}`,
+          getDownloadPath(writeFileName),
           content
             .split('\n')
             .slice(...lines)
@@ -170,7 +171,9 @@ export default {
       const lastDownloadedFilename = downloadedFilenames.sort()[downloadedFilenames.length - 1];
 
       this.readFile(lastDownloadedFilename).then((actualContent) => {
-        return this.createFile(`${downloadsFolder}/${fileName}`, actualContent).then(() => this.deleteFile(lastDownloadedFilename));
+        return this.createFile(getDownloadPath(fileName), actualContent).then(() =>
+          this.deleteFile(lastDownloadedFilename),
+        );
       });
     });
   },

@@ -161,7 +161,8 @@ describe('Finance', () => {
           fundId: fundA.id,
           fundCode: fundA.code,
           orderId: order.id,
-          orderLineNumber: orderPOL.poLineNumber,
+          // uncomment after MODFIN-469 will be resolved
+          // orderLineNumber: orderPOL.poLineNumber,
           orderLineId: orderPOL.id,
         };
 

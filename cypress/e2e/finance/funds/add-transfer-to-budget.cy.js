@@ -1,12 +1,19 @@
 // TO DO: Now we do not have the ability to delete data, becouse deleting transactions is now impossible.
 // In the future they want to change this.
 // For this reason I have already written a method for cleaning the data and I think it should be kept.
+import {
+  TRANSACTION_DETAIL_FIELDS,
+  TRANSACTION_SOURCE_TYPES,
+  TRANSACTION_TYPES,
+} from '../../../support/constants';
 import permissions from '../../../support/dictionary/permissions';
 import Budgets from '../../../support/fragments/finance/budgets/budgets';
 import FinanceHelp from '../../../support/fragments/finance/financeHelper';
 import FiscalYears from '../../../support/fragments/finance/fiscalYears/fiscalYears';
 import Funds from '../../../support/fragments/finance/funds/funds';
 import Ledgers from '../../../support/fragments/finance/ledgers/ledgers';
+import States from '../../../support/fragments/finance/states';
+import TransactionDetails from '../../../support/fragments/finance/transactions/transactionDetails';
 import TopMenu from '../../../support/fragments/topMenu';
 import Users from '../../../support/fragments/users/users';
 import InteractorsTools from '../../../support/utils/interactorsTools';
@@ -82,17 +89,23 @@ describe('Finance', () => {
         Funds.selectBudgetDetails();
         Funds.transfer(firstFund, secondFund);
         InteractorsTools.checkCalloutMessage(
-          `$10.00 was successfully transferred to the budget ${firstBudget.name}.`,
+          States.amountTransferredToBudgetSuccessfully('10', firstBudget.name),
         );
         Funds.viewTransactions();
-        Funds.selectTransactionInList('Transfer');
-        Funds.verifyDetailsInTransaction(
-          defaultFiscalYear.code,
-          '$10.00',
-          'User',
-          'Transfer',
-          `${firstFund.name} (${firstFund.code})`,
-        );
+        Funds.selectTransactionInList(TRANSACTION_TYPES.TRANSFER);
+        TransactionDetails.checkTransactionDetails({
+          information: [
+            { key: TRANSACTION_DETAIL_FIELDS.FISCAL_YEAR, value: defaultFiscalYear.code },
+            { key: TRANSACTION_DETAIL_FIELDS.AMOUNT, value: '$10.00' },
+            { key: TRANSACTION_DETAIL_FIELDS.SOURCE, value: TRANSACTION_SOURCE_TYPES.USER },
+            { key: TRANSACTION_DETAIL_FIELDS.TYPE, value: TRANSACTION_TYPES.TRANSFER },
+            {
+              key: TRANSACTION_DETAIL_FIELDS.FROM,
+              value: `${secondFund.name} (${secondFund.code})`,
+            },
+            { key: TRANSACTION_DETAIL_FIELDS.TO, value: `${firstFund.name} (${firstFund.code})` },
+          ],
+        });
       },
     );
   });
