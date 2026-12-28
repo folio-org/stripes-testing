@@ -24,6 +24,7 @@ import {
   Spinner,
 } from '../../../../../interactors';
 import getRandomPostfix from '../../../utils/stringTools';
+import InventorySearchAndFilter from '../inventorySearchAndFilter';
 
 const defaultInstanceAWithContributor = {
   source: 'FOLIO',
@@ -49,6 +50,7 @@ const defaultInstanceZWithContributor = {
   id: uuid(),
 };
 
+let clickedContributorId = null;
 const paneIntanceDetails = PaneContent({ id: 'browse-inventory-results-pane-content' });
 const resulstPaneDetails = PaneContent({ id: 'pane-instancedetails-content' });
 const recordSelect = Select({ id: 'input-record-search-qindex' });
@@ -397,6 +399,52 @@ export default {
     );
   },
 
+  // Redirect from browse to search uses the id of the clicked browse item
+  // (query=(contributorId=="<id>")), which only the backend response knows.
+  // Remembers the id of the browse item with exactly this name (and name type, if given)
+  // contributorNameType (the name, e.g. "Corporate name") or contributorNameTypeId select among
+  // browse items with the same contributor name but different name types
+  storeContributorBrowseId(contributorName, { contributorNameTypeId, contributorNameType } = {}) {
+    cy.then(() => {
+      if (!contributorNameType) return cy.wrap(contributorNameTypeId, { log: false });
+      return this.getContributorNameTypes({
+        searchParams: { limit: 100, query: 'cql.allRecords=1' },
+      }).then((nameTypes) => {
+        const nameType = nameTypes.find((type) => type.name === contributorNameType);
+
+        expect(Boolean(nameType), `contributor name type "${contributorNameType}"`).to.equal(true);
+        return nameType.id;
+      });
+    }).then((nameTypeId) => {
+      cy.okapiRequest({
+        path: 'browse/contributors/instances',
+        searchParams: { query: `(name>="${contributorName}")` },
+        isDefaultSearchParamsRequired: false,
+      }).then(({ body }) => {
+        const match = body.items.find(
+          (item) =>
+            item.id &&
+            item.name === contributorName &&
+            (!nameTypeId || item.contributorNameTypeId === nameTypeId),
+        );
+
+        expect(Boolean(match), `browse item with contributor "${contributorName}"`).to.equal(true);
+        clickedContributorId = match.id;
+        cy.log(`Clicked contributor id: ${clickedContributorId}`);
+      });
+    });
+  },
+
+  verifyRedirectQueryUsesClickedContributorId(querySearchOption = 'Query search') {
+    cy.then(() => {
+      expect(clickedContributorId, 'stored contributor id').to.be.a('string');
+      InventorySearchAndFilter.verifySearchOptionAndQuery(
+        querySearchOption,
+        `contributorId=="${clickedContributorId}"`,
+      );
+    });
+  },
+
   openInstance(contributor) {
     cy.do(MultiColumnListCell(contributor.name).hrefClick());
   },
@@ -405,6 +453,19 @@ export default {
     cy.do(Button(record).click());
   },
 
+  // after the click in browse: redirect to Query search by the unique id of the clicked browse
+  // item (see storeContributorBrowseId), the instance is found by it and its details are opened
+  checkInstanceFoundByContributorId(instance, querySearchOption = 'Query search') {
+    this.verifyRedirectQueryUsesClickedContributorId(querySearchOption);
+    InventorySearchAndFilter.verifyInstanceDisplayed(instance.title);
+    cy.do(MultiColumnListCell(instance.contributors[0].name).click());
+    cy.expect([
+      resulstPaneDetails
+        .find(MultiColumnListCell(instance.contributors[0].contributorTypeText))
+        .exists(),
+      resulstPaneDetails.find(MultiColumnListCell(instance.contributors[0].name)).exists(),
+    ]);
+  },
   checkInstance(instance) {
     cy.do([
       inventoryRecordSearch.has({ value: instance.contributors[0].name }),

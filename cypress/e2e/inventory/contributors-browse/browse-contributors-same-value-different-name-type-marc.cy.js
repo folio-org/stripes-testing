@@ -91,26 +91,27 @@ describe('Inventory', () => {
         indicators: ['\\', '\\'],
       },
     ];
-    // After MSEARCH-426 is done, update recordIndexes to include only one index
-    // ...for a record with exactly matching contributor value AND name type
+    // The redirect searches by the unique id of the clicked browse item (contributor value AND
+    // name type), so recordIndexes has only the record with exactly that value and name type:
+    // 700 = Personal name, 710 = Corporate name, 711 = Meeting name
     const searchData = [
       {
         contributor: contributorValues[0],
         nameTypes: ['Personal name', 'Corporate name'],
         nameTypeToSelect: 'Corporate name',
-        recordIndexes: [0, 1],
+        recordIndexes: [1],
       },
       {
         contributor: contributorValues[1],
         nameTypes: ['Personal name', 'Corporate name', 'Meeting name'],
         nameTypeToSelect: 'Meeting name',
-        recordIndexes: [0, 2],
+        recordIndexes: [2],
       },
       {
         contributor: contributorValues[2],
         nameTypes: ['Personal name', 'Meeting name'],
         nameTypeToSelect: 'Personal name',
-        recordIndexes: [0, 2],
+        recordIndexes: [2],
       },
     ];
 
@@ -178,8 +179,12 @@ describe('Inventory', () => {
             BrowseContributors.checkSearchResultRow(contributor, nameType, '', '1', true);
           });
 
+          BrowseContributors.storeContributorBrowseId(contributor, {
+            contributorNameType: nameTypeToSelect,
+          });
           BrowseContributors.openRecordWithValues(contributor, nameTypeToSelect);
           InventorySearchAndFilter.validateSearchTabIsDefault();
+          BrowseContributors.verifyRedirectQueryUsesClickedContributorId();
           InventorySearchAndFilter.checkRowsCount(recordIndexes.length);
           recordIndexes.forEach((recordIndex) => {
             InventorySearchAndFilter.verifySearchResult(instanceTitles[recordIndex]);

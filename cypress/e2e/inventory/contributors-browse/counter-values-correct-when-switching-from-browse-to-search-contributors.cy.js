@@ -26,10 +26,12 @@ describe('Inventory', () => {
     // out of the exact-match row/query, but still found by a fuzzy, word-based search for the
     // bare base name
     const contributorNearMissValue = `${contributorBaseName} Jr`;
-    const querySearchOption = searchInstancesOptions[1]; // Contributor
+    const contributorSearchOption = searchInstancesOptions[1]; // Contributor
+    // browse -> search redirect searches by the unique id of the clicked browse item
+    const redirectSearchOption = 'Query search';
     const staffSuppressAccordionName = 'Staff suppress';
     const resourceTypeAccordionName = 'Resource type';
-    const exactOperatorText = 'contributors.name==/string';
+    const exactOperatorText = 'contributorId==';
     const fuzzyOperatorText = 'contributors.name="';
     const testData = {};
 
@@ -111,16 +113,14 @@ describe('Inventory', () => {
           3,
         );
 
-        // Step 2-4: clicking the exact match redirects to Query search with the Contributor
-        // search option and value - the instances search request carries the "==/string"
-        // operator (exact match), not a looser one
+        // Step 2-4: clicking the exact match redirects to Query search by the unique id of the
+        // clicked browse item - the instances search request carries the "contributorId=="
+        // operator, not a looser one
         const exactSearchAlias = InventorySearchAndFilter.interceptInstancesSearch();
+        BrowseContributors.storeContributorBrowseId(contributorExactValue);
         BrowseSubjects.selectRecordByTitle(contributorExactValue);
         InventorySearchAndFilter.validateSearchTabIsDefault();
-        InventorySearchAndFilter.verifySearchOptionAndQuery(
-          querySearchOption,
-          contributorExactValue,
-        );
+        BrowseContributors.verifyRedirectQueryUsesClickedContributorId(redirectSearchOption);
         InventorySearchAndFilter.verifyNumberOfSearchResults(3);
         InventoryInstances.checkSearchResultCount(/3 records found/);
         InventorySearchAndFilter.verifyInstanceDisplayed(instance1Title);
@@ -132,7 +132,7 @@ describe('Inventory', () => {
 
         // Step 5-6: "Staff suppress" facet on the Search tab - neither option is preselected,
         // so both show with their real counters: 2 not suppressed, 1 suppressed - its own
-        // request also carries the "==/string" operator
+        // request also carries the "contributorId==" operator
         cy.intercept('GET', '/search/instances/facets?facet=staffSuppress*').as(
           'getStaffSuppressFacetExact',
         );
@@ -167,10 +167,10 @@ describe('Inventory', () => {
         // Step 9-10: searching by the bare base name (no trailing comma) on the Contributor
         // field is a fuzzy, word-based match - it finds all 4 instances (the near-miss text in
         // instance 3 still contains the base name as its own word) - its request carries the
-        // "=" operator, not "==/string"
+        // "=" operator, not the "contributorId==" one of the browse redirect
         const fuzzySearchAlias = InventorySearchAndFilter.interceptInstancesSearch();
-        InventorySearchAndFilter.searchByParameter(querySearchOption, contributorBaseName);
-        InventorySearchAndFilter.verifyDefaultSearchOptionSelected(querySearchOption);
+        InventorySearchAndFilter.searchByParameter(contributorSearchOption, contributorBaseName);
+        InventorySearchAndFilter.verifyDefaultSearchOptionSelected(contributorSearchOption);
         InventorySearchAndFilter.checkSearchQueryText(contributorBaseName);
         InventorySearchAndFilter.verifyNumberOfSearchResults(4);
         InventoryInstances.checkSearchResultCount(/4 records found/);
