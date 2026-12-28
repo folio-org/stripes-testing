@@ -541,6 +541,18 @@ export const STRING_STORES_UUID_OPERATORS = {
   IS_NULL: 'is null/empty',
 };
 
+// Operators of a range of MARC byte positions
+export const MARC_POSITION_RANGE_OPERATORS = {
+  PLACEHOLDER: 'Select operator',
+  EQUAL: 'equals',
+  NOT_EQUAL: 'not equal to',
+  IN: 'in',
+  NOT_IN: 'not in',
+  CONTAINS: 'contains',
+  START_WITH: 'starts with',
+  IS_NULL: 'is null/empty',
+};
+
 export default {
   exists() {
     cy.expect(buildQueryModal.exists());
@@ -2003,5 +2015,110 @@ export default {
 
   verifyOperatorColumnAbsent() {
     cy.get('[class^="col-sm-2"][class*="headerCell"]').should('not.exist');
+  },
+
+  // With many conditions the form fills the modal and the result block is below its visible part
+  testQueryAndWaitForResults() {
+    this.clickTestQuery();
+    cy.contains(/^Query returns/, { timeout: 60000 })
+      .scrollIntoView()
+      .should('be.visible');
+    this.runQueryDisabled(false);
+  },
+
+  // The byte position boxes of the MARC control, shown for the Leader (LDR) and 006/007/008
+  fillInMarcPositionStart(value, row = 0) {
+    cy.do(marcTextField('position-from', row).fillIn(value));
+  },
+
+  fillInMarcPositionEnd(value, row = 0) {
+    cy.do(marcTextField('position-to', row).fillIn(value));
+  },
+
+  verifyMarcPositionFields({ start = '', end = '', startRequired = false } = {}, row = 0) {
+    cy.expect([
+      marcTextField('position-from', row).has({ value: start, required: startRequired }),
+      marcTextField('position-to', row).has({ value: end, required: false }),
+    ]);
+  },
+
+  verifyMarcPositionFieldsAbsent(row = 0) {
+    cy.expect([
+      marcTextField('position-from', row).absent(),
+      marcTextField('position-to', row).absent(),
+    ]);
+  },
+
+  verifyMarcPositionError(box, errorMessage, row = 0) {
+    cy.expect(
+      marcTextField(`position-${box}`, row).has({
+        error: errorMessage,
+        errorBorder: true,
+        errorIcon: true,
+      }),
+    );
+  },
+
+  verifyMarcPositionFieldsWithoutError(row = 0) {
+    cy.expect([
+      marcTextField('position-from', row).has({ error: undefined, errorBorder: false }),
+      marcTextField('position-to', row).has({ error: undefined, errorBorder: false }),
+    ]);
+  },
+
+  // The reminder under the value box of a Leader or 006/007/008 condition. A value breaking the rules
+  // turns it into an error of the box with the same text
+  verifyMarcValueHint(message, row = 0) {
+    cy.get(`[data-testid="row-${row}"] [class*="marcPositionHint"]`).should('have.text', message);
+  },
+
+  verifyMarcValueHintAbsent(row = 0) {
+    cy.get(`[data-testid="row-${row}"] [class*="marcPositionHint"]`).should('not.exist');
+  },
+
+  verifyMarcValueError(message, row = 0) {
+    cy.expect(valueTextField(row).has({ error: message }));
+  },
+
+  verifyMarcValueWithoutError(row = 0) {
+    cy.expect(valueTextField(row).has({ error: undefined, errorBorder: false, errorIcon: false }));
+  },
+
+  // An error about the length of a value appears only when the value box is left
+  blurMarcValueTextfield(row = 0) {
+    cy.get(`input[data-testid="input-value-${row}"]`).focus().blur();
+  },
+
+  // Checks that the result table holds exactly the given records, each with the given cell texts:
+  // { <text of the identifier column>: [<text of columns[0]>, <text of columns[1]>, ...] }
+  verifyResultTableRows(
+    identifierColumn,
+    columns,
+    rowsByIdentifier,
+    { inBuildQueryForm = true } = {},
+  ) {
+    [identifierColumn, ...columns].forEach((column) => {
+      this.verifyResultTableColumnDisplayed(column, { inBuildQueryForm });
+    });
+    cy.get(getResultsTableSelector(inBuildQueryForm)).should(($table) => {
+      const headers = [...$table.find('[role=columnheader]')].map((header) => {
+        return header.textContent.trim();
+      });
+      const rows = [...$table.find('[data-row-index]')].map((row) => {
+        const cells = [...row.querySelectorAll('[class*="mclCell-"]')].map((cell) => {
+          return cell.textContent.trim();
+        });
+        const cellOf = (column) => cells[headers.indexOf(column)];
+
+        return [cellOf(identifierColumn), columns.map(cellOf)];
+      });
+
+      expect(rows, 'number of records in the result table').to.have.length(
+        Object.keys(rowsByIdentifier).length,
+      );
+      expect(Object.fromEntries(rows), `${identifierColumn}: ${columns}`).to.deep.equal(
+        rowsByIdentifier,
+      );
+    });
   },
 };
