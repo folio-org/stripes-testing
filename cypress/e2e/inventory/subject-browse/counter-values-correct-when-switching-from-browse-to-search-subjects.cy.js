@@ -20,6 +20,9 @@ describe('Inventory', () => {
     // Browse family (see C466214/C466190)
     const subjectValue = `C466200_Subject_${randomPostfix}`;
     const querySearchOption = searchInstancesOptions[12]; // Subject
+    // browse -> search redirect searches by the unique id of the clicked browse item
+    const redirectSearchOption = 'Query search';
+    const redirectOperatorText = 'subjectId==';
     const staffSuppressAccordionName = 'Staff suppress';
     const resourceTypeAccordionName = 'Resource type';
     // Unlike Contributor search, a plain Subject field search uses the same exact "==/string"
@@ -85,24 +88,26 @@ describe('Inventory', () => {
         BrowseSubjects.checkValueIsBold(subjectValue);
         BrowseSubjects.verifyNumberOfTitlesForRowWithValueAndNoAuthorityIcon(subjectValue, 3);
 
-        // Step 2-4: clicking the exact match redirects to Query search with the Subject search
-        // option and value - the instances search request carries the "==/string" operator
+        // Step 2-4: clicking the exact match redirects to Query search by the unique id of the
+        // clicked browse item - the instances search request carries the "subjectId=="
+        // operator
         const browseSearchAlias = InventorySearchAndFilter.interceptInstancesSearch();
+        BrowseSubjects.storeSubjectBrowseId(subjectValue);
         BrowseSubjects.selectRecordByTitle(subjectValue);
         InventorySearchAndFilter.validateSearchTabIsDefault();
-        InventorySearchAndFilter.verifySearchOptionAndQuery(querySearchOption, subjectValue);
+        BrowseSubjects.verifyRedirectQueryUsesClickedSubjectId(redirectSearchOption);
         InventorySearchAndFilter.verifyNumberOfSearchResults(3);
         InventoryInstances.checkSearchResultCount(/3 records found/);
         InventorySearchAndFilter.verifyInstanceDisplayed(instance1Title);
         InventorySearchAndFilter.verifyInstanceDisplayed(instance2Title);
         InventorySearchAndFilter.verifyInstanceDisplayed(instance3Title);
         cy.wait(`@${browseSearchAlias}`).then((interception) => {
-          expect(decodeURIComponent(interception.request.url)).to.include(exactOperatorText);
+          expect(decodeURIComponent(interception.request.url)).to.include(redirectOperatorText);
         });
 
         // Step 5-6: "Staff suppress" facet on the Search tab - neither option is preselected,
         // so both show with their real counters: 2 not suppressed, 1 suppressed - its own
-        // request also carries the "==/string" operator
+        // request also carries the "subjectId==" operator
         cy.intercept('GET', '/search/instances/facets?facet=staffSuppress*').as(
           'getStaffSuppressFacetFromBrowse',
         );
@@ -116,7 +121,7 @@ describe('Inventory', () => {
         InventorySearchAndFilter.verifyFilterOptionCount(staffSuppressAccordionName, 'No', 2);
         InventorySearchAndFilter.verifyFilterOptionCount(staffSuppressAccordionName, 'Yes', 1);
         cy.wait('@getStaffSuppressFacetFromBrowse').then((interception) => {
-          expect(decodeURIComponent(interception.request.url)).to.include(exactOperatorText);
+          expect(decodeURIComponent(interception.request.url)).to.include(redirectOperatorText);
         });
 
         // Step 7: representative check on another always-populated facet (Resource type) -
@@ -124,7 +129,7 @@ describe('Inventory', () => {
         cy.intercept('GET', '/search/instances/facets?*').as('getResourceTypeFacetFromBrowse');
         InventorySearchAndFilter.toggleAccordionByName(resourceTypeAccordionName);
         cy.wait('@getResourceTypeFacetFromBrowse').then((interception) => {
-          expect(decodeURIComponent(interception.request.url)).to.include(exactOperatorText);
+          expect(decodeURIComponent(interception.request.url)).to.include(redirectOperatorText);
         });
 
         // Step 8: close both accordions first (Reset all doesn't do it for us), so the second

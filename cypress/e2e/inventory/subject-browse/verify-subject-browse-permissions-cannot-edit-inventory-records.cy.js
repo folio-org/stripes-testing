@@ -17,7 +17,6 @@ describe('Inventory', () => {
       instanceTitle: `AT_C375064_FolioInstance_${randomPostfix}`,
       subjectHeading: `AT_C375064_Subject_${randomPostfix}`,
     };
-    const subjectOptionValue = 'subject';
 
     before('Create test data', () => {
       cy.getAdminToken();
@@ -93,10 +92,11 @@ describe('Inventory', () => {
         );
 
         // Step 4: Click subject hyperlink and verify search transition
+        BrowseSubjects.storeSubjectBrowseId(testData.subjectHeading);
         BrowseSubjects.openInstance({ name: testData.subjectHeading });
         InventorySearchAndFilter.instanceTabIsDefault();
         InventorySearchAndFilter.validateSearchTabIsDefault();
-        InventorySearchAndFilter.verifySelectedSearchOption(subjectOptionValue);
+        BrowseSubjects.verifyRedirectQueryUsesClickedSubjectId();
         InventorySearchAndFilter.checkRowsCount(1);
 
         // Step 5: Open instance record detail view

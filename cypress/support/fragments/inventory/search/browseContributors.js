@@ -418,7 +418,8 @@ export default {
     }).then((nameTypeId) => {
       cy.okapiRequest({
         path: 'browse/contributors/instances',
-        searchParams: { query: `(name>="${contributorName}")` },
+        // backslash is the CQL escape character - it must be doubled to search for a literal one
+        searchParams: { query: `(name>="${contributorName.replace(/\\/g, '\\\\')}")` },
         isDefaultSearchParamsRequired: false,
       }).then(({ body }) => {
         const match = body.items.find(

@@ -1,7 +1,5 @@
 import Permissions from '../../../support/dictionary/permissions';
-import InventoryInstances, {
-  searchInstancesOptions,
-} from '../../../support/fragments/inventory/inventoryInstances';
+import InventoryInstances from '../../../support/fragments/inventory/inventoryInstances';
 import InventorySearchAndFilter from '../../../support/fragments/inventory/inventorySearchAndFilter';
 import BrowseContributors from '../../../support/fragments/inventory/search/browseContributors';
 import BrowseSubjects from '../../../support/fragments/inventory/search/browseSubjects';
@@ -30,8 +28,8 @@ describe('Inventory', () => {
     const contributorValue = `C396374_Contributor_${randomPostfix}`;
     const subjectValue = `C396374_Subject_${randomPostfix}`;
     const callNumberValue = `AT_C396374_CN_${getRandomLetters(6)}`;
-    const contributorSearchOption = searchInstancesOptions[1]; // Contributor
-    const subjectSearchOption = searchInstancesOptions[12]; // Subject
+    // browse -> search redirect searches by the unique id of the clicked browse item
+    const redirectSearchOption = 'Query search';
     const testData = {};
 
     before('Create test data', () => {
@@ -131,12 +129,10 @@ describe('Inventory', () => {
         BrowseSubjects.verifyNumberOfTitlesForRowWithValueAndNoAuthorityIcon(contributorValue, 3);
 
         // Step 3: click the Contributor row - redirects to Search with that query, 3 records
+        BrowseContributors.storeContributorBrowseId(contributorValue);
         BrowseSubjects.selectRecordByTitle(contributorValue);
         InventorySearchAndFilter.validateSearchTabIsDefault();
-        InventorySearchAndFilter.verifySearchOptionAndQuery(
-          contributorSearchOption,
-          contributorValue,
-        );
+        BrowseContributors.verifyRedirectQueryUsesClickedContributorId(redirectSearchOption);
         InventorySearchAndFilter.verifyNumberOfSearchResults(3);
         InventoryInstances.checkSearchResultCount(/3 records found/);
 
@@ -161,9 +157,10 @@ describe('Inventory', () => {
         BrowseSubjects.verifyNumberOfTitlesForRowWithValueAndNoAuthorityIcon(subjectValue, 3);
 
         // Step 7: click the Subject row - redirects to Search with that query, 3 records
+        BrowseSubjects.storeSubjectBrowseId(subjectValue);
         BrowseSubjects.selectRecordByTitle(subjectValue);
         InventorySearchAndFilter.validateSearchTabIsDefault();
-        InventorySearchAndFilter.verifySearchOptionAndQuery(subjectSearchOption, subjectValue);
+        BrowseSubjects.verifyRedirectQueryUsesClickedSubjectId(redirectSearchOption);
         InventorySearchAndFilter.verifyNumberOfSearchResults(3);
         InventoryInstances.checkSearchResultCount(/3 records found/);
 
