@@ -120,11 +120,14 @@ describe('Inventory', () => {
           numberOfTitlesValues: [1, 1],
         });
 
-        // Step 2: Click hyperlink on any subject row; verify instances list shown
+        // Step 2: Click hyperlink on the subject row (the one not linked to authority); the
+        // redirect searches by the unique id of that row, so only its instance is shown
+        BrowseSubjects.storeSubjectBrowseId(subjectValue, { isLinked: false });
         BrowseSubjects.selectRecordByTitle(subjectValue);
         InventorySearchAndFilter.waitLoading();
-        InventorySearchAndFilter.verifySearchResult(instanceTitles[0]);
+        BrowseSubjects.verifyRedirectQueryUsesClickedSubjectId();
         InventorySearchAndFilter.verifySearchResult(instanceTitles[1]);
+        InventorySearchAndFilter.checkRowsCount(1);
 
         // Step 3: Select instance; verify Subject accordion shows correct subject data
         InventoryInstances.selectInstanceByTitle(instanceTitles[1]);

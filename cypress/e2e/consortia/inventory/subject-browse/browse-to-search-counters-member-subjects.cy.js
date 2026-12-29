@@ -25,6 +25,9 @@ describe('Inventory', () => {
       // quirk (the limiting ticket is still in draft), not specific to this tenant
       const subjectValue = `C466204_Subject_${randomPostfix}`;
       const querySearchOption = searchInstancesOptions[12]; // Subject
+      // browse -> search redirect searches by the unique id of the clicked browse item
+      const redirectSearchOption = 'Query search';
+      const redirectOperatorText = 'subjectId==';
       const staffSuppressAccordionName = 'Staff suppress';
       const resourceTypeAccordionName = 'Resource type';
       // Unlike Contributor search, a plain Subject field search uses the same exact "==/string"
@@ -125,12 +128,14 @@ describe('Inventory', () => {
           BrowseSubjects.checkValueIsBold(subjectValue);
           BrowseSubjects.verifyNumberOfTitlesForRowWithValueAndNoAuthorityIcon(subjectValue, 4);
 
-          // Step 2-4: clicking the exact match redirects to Query search - 2 Shared and 2 Local
-          // instances are displayed, request carries the "==/string" operator
+          // Step 2-4: clicking the exact match redirects to Query search by the unique id of the
+          // clicked browse item - 2 Shared and 2 Local instances are displayed, request carries
+          // the "subjectId==" operator
           const browseSearchAlias = InventorySearchAndFilter.interceptInstancesSearch();
+          BrowseSubjects.storeSubjectBrowseId(subjectValue);
           BrowseSubjects.selectRecordByTitle(subjectValue);
           InventorySearchAndFilter.validateSearchTabIsDefault();
-          InventorySearchAndFilter.verifySearchOptionAndQuery(querySearchOption, subjectValue);
+          BrowseSubjects.verifyRedirectQueryUsesClickedSubjectId(redirectSearchOption);
           InventorySearchAndFilter.verifyNumberOfSearchResults(4);
           InventoryInstances.checkSearchResultCount(/4 records found/);
           InventorySearchAndFilter.verifyInstanceDisplayed(sharedInstance1Title);
@@ -138,7 +143,7 @@ describe('Inventory', () => {
           InventorySearchAndFilter.verifyInstanceDisplayed(localInstance1Title);
           InventorySearchAndFilter.verifyInstanceDisplayed(localSuppressedInstanceTitle);
           cy.wait(`@${browseSearchAlias}`).then((interception) => {
-            expect(decodeURIComponent(interception.request.url)).to.include(exactOperatorText);
+            expect(decodeURIComponent(interception.request.url)).to.include(redirectOperatorText);
           });
 
           // Step 5-6: "Staff suppress" facet on the Search tab - neither option is preselected
@@ -169,14 +174,14 @@ describe('Inventory', () => {
             1,
           );
           cy.wait('@getStaffSuppressFacetFromBrowse').then((interception) => {
-            expect(decodeURIComponent(interception.request.url)).to.include(exactOperatorText);
+            expect(decodeURIComponent(interception.request.url)).to.include(redirectOperatorText);
           });
 
           // Step 7: representative check on another always-populated facet (Resource type)
           cy.intercept('GET', '/search/instances/facets?*').as('getResourceTypeFacetFromBrowse');
           InventorySearchAndFilter.toggleAccordionByName(resourceTypeAccordionName);
           cy.wait('@getResourceTypeFacetFromBrowse').then((interception) => {
-            expect(decodeURIComponent(interception.request.url)).to.include(exactOperatorText);
+            expect(decodeURIComponent(interception.request.url)).to.include(redirectOperatorText);
           });
 
           // Step 8: close both accordions first (Reset all doesn't do it for us), so the field

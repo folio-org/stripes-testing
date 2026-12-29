@@ -129,9 +129,12 @@ describe('Inventory', () => {
         BrowseSubjects.checkRowWithValueAndAuthorityIconExists(authorityHeading);
 
         // Step 6: Click on the bold subject name (with authority icon)
+        BrowseSubjects.storeSubjectBrowseId(authorityHeading);
         BrowseSubjects.selectInstanceWithAuthorityIcon(authorityHeading);
 
         // Step 6a: Verify Inventory pane is displayed with correct subject
+        // (the instance is found by the unique id of the clicked browse item)
+        BrowseSubjects.verifyRedirectQueryUsesClickedSubjectId();
         InventoryInstance.waitLoading();
         InventoryInstance.verifySubjectHeading(including(authorityHeading));
         InventoryInstance.checkExistanceOfAuthorityIconInInstanceDetailPane(subjectAccordionName);

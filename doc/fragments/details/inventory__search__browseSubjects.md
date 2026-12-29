@@ -38,6 +38,8 @@ Functions:
 - selectRecordByTitle(subjectValue)
 - checkSearchResultRecord(record)
 - checkResultIsAbsent(subjectValue)
+- storeSubjectBrowseId(subjectValue, { sourceId, typeId, isLinked }) — remember the backend id of the browse item with exactly this value (and source/type/authority link, when the same value has several rows) (the browse -> search redirect query uses it)
+- verifyRedirectQueryUsesClickedSubjectId(querySearchOption) — search option is selected and the query is `subjectId=="<stored id>"`
 - waitForSubjectToAppear(subjectName, isPresent, isLinked, { allUnlinked, allLinked, quantity })
 - expandAccordion(accordionName)
 - selectSubjectSource(subjectSource)
