@@ -354,28 +354,111 @@ export default {
   // (query=(subjectId=="<id>")), which only the backend response knows.
   // Remembers the id of the browse item with exactly this value (and source/type, if given)
   // isLinked (true/false) selects among rows with the same value by the authority link
-  storeSubjectBrowseId(subjectValue, { sourceId, typeId, isLinked } = {}) {
-    cy.okapiRequest({
-      path: 'browse/subjects/instances',
-      // backslash is the CQL escape character - it must be doubled to search for a literal one
-      searchParams: {
-        query: `(value>="${subjectValue.replace(/\\/g, '\\\\').replace(/"/g, '""')}")`,
-      },
-      isDefaultSearchParamsRequired: false,
-    }).then(({ body }) => {
-      const match = body.items.find(
-        (item) =>
-          item.id &&
-          item.value === subjectValue &&
-          (!sourceId || item.sourceId === sourceId) &&
-          (!typeId || item.typeId === typeId) &&
-          (isLinked === undefined || Boolean(item.authorityId) === isLinked),
-      );
+  // id of a settings record (subject source or type) by its name; the given id is returned
+  // as is when no name is passed
+  getSettingsRecordIdByName(path, collection, name, defaultId) {
+    if (!name) return cy.wrap(defaultId, { log: false });
 
-      expect(Boolean(match), `browse item with subject "${subjectValue}"`).to.equal(true);
-      clickedSubjectId = match.id;
-      cy.log(`Clicked subject id: ${clickedSubjectId}`);
+    return cy
+      .okapiRequest({
+        path,
+        searchParams: { limit: 100, query: 'cql.allRecords=1' },
+        isDefaultSearchParamsRequired: false,
+      })
+      .then(({ body }) => {
+        const record = body[collection].find((item) => item.name === name);
+
+        expect(Boolean(record), `${path} record "${name}"`).to.equal(true);
+        return record.id;
+      });
+  },
+
+  // sourceName/typeName (e.g. "Library of Congress Subject Headings", "Personal name") and
+  // numberOfTitles additionally select among rows with the same value
+  storeSubjectBrowseId(
+    subjectValue,
+    { sourceId, typeId, isLinked, sourceName, typeName, numberOfTitles } = {},
+  ) {
+    cy.then(() =>
+      this.getSettingsRecordIdByName('subject-sources', 'subjectSources', sourceName, sourceId),
+    )
+      .then((resolvedSourceId) => {
+        return this.getSettingsRecordIdByName(
+          'subject-types',
+          'subjectTypes',
+          typeName,
+          typeId,
+        ).then((resolvedTypeId) => ({ resolvedSourceId, resolvedTypeId }));
+      })
+      .then(({ resolvedSourceId, resolvedTypeId }) => {
+        cy.okapiRequest({
+          path: 'browse/subjects/instances',
+          // backslash is the CQL escape character - it must be doubled to search for a literal one
+          searchParams: {
+            query: `(value>="${subjectValue.replace(/\\/g, '\\\\').replace(/"/g, '""')}")`,
+          },
+          isDefaultSearchParamsRequired: false,
+        }).then(({ body }) => {
+          const match = body.items.find(
+            (item) =>
+              item.id &&
+              item.value === subjectValue &&
+              (!resolvedSourceId || item.sourceId === resolvedSourceId) &&
+              (!resolvedTypeId || item.typeId === resolvedTypeId) &&
+              (isLinked === undefined || Boolean(item.authorityId) === isLinked) &&
+              (numberOfTitles === undefined || item.totalRecords === numberOfTitles),
+          );
+
+          expect(Boolean(match), `browse item with subject "${subjectValue}"`).to.equal(true);
+          clickedSubjectId = match.id;
+          cy.log(`Clicked subject id: ${clickedSubjectId}`);
+        });
+      });
+  },
+
+  // row = { isLinked, source, type, numberOfTitles } (as for getRowByValues)
+  storeSubjectBrowseIdByRow(subjectValue, { isLinked, source, type, numberOfTitles } = {}) {
+    this.storeSubjectBrowseId(subjectValue, {
+      isLinked,
+      sourceName: source,
+      typeName: type,
+      numberOfTitles,
     });
+  },
+
+  // Row of the browse result list found by its cells (not by its position): authority link,
+  // source, type and number of titles. Columns: subject, source, type, number of titles
+  getRowByValues(value, { isLinked = false, source = '', type = '', numberOfTitles } = {}) {
+    const prefix = isLinked ? 'Linked to MARC authority' : '';
+    const titles = numberOfTitles === undefined ? '\\d+' : numberOfTitles;
+
+    return MultiColumnListRow({
+      isContainer: true,
+      content: matching(
+        new RegExp(
+          `^${prefix}${escapeRegex(value)}${escapeRegex(source)}${escapeRegex(type)}${titles}$`,
+        ),
+      ),
+    });
+  },
+
+  // rows = array of { isLinked, source, type, numberOfTitles }; every one must be shown (bold)
+  checkRowsExist(value, rows) {
+    rows.forEach((row) => {
+      cy.expect(
+        this.getRowByValues(value, row)
+          .find(MultiColumnListCell({ columnIndex: 0 }))
+          .has({ innerHTML: including(`<strong>${value}</strong>`) }),
+      );
+    });
+  },
+
+  selectRecordByRowValues(value, row) {
+    cy.do(
+      this.getRowByValues(value, row)
+        .find(row.isLinked ? Button(value) : Link())
+        .click(),
+    );
   },
 
   verifyRedirectQueryUsesClickedSubjectId(querySearchOption = 'Query search') {

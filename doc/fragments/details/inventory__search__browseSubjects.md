@@ -38,7 +38,12 @@ Functions:
 - selectRecordByTitle(subjectValue)
 - checkSearchResultRecord(record)
 - checkResultIsAbsent(subjectValue)
-- storeSubjectBrowseId(subjectValue, { sourceId, typeId, isLinked }) — remember the backend id of the browse item with exactly this value (and source/type/authority link, when the same value has several rows) (the browse -> search redirect query uses it)
+- getSettingsRecordIdByName(path, collection, name, defaultId) — id of a settings record (subject source or type) by its name; defaultId is returned when no name is passed
+- storeSubjectBrowseId(subjectValue, { sourceId, typeId, isLinked, sourceName, typeName, numberOfTitles }) — remember the backend id of the browse item with exactly this value (rows with the same value are told apart by source/type (id or name), authority link and number of titles) (the browse -> search redirect query uses it)
+- storeSubjectBrowseIdByRow(subjectValue, { isLinked, source, type, numberOfTitles }) — storeSubjectBrowseId for a row described as for getRowByValues
+- getRowByValues(value, { isLinked, source, type, numberOfTitles }) — browse result row found by its cells (authority link, source, type, number of titles), not by position
+- checkRowsExist(value, rows) — every row (array of { isLinked, source, type, numberOfTitles }) is shown with the bold value
+- selectRecordByRowValues(value, row) — click the subject link in the row found by its cells (linked rows: the value button, unlinked: the link)
 - verifyRedirectQueryUsesClickedSubjectId(querySearchOption) — search option is selected and the query is `subjectId=="<stored id>"`
 - waitForSubjectToAppear(subjectName, isPresent, isLinked, { allUnlinked, allLinked, quantity })
 - expandAccordion(accordionName)

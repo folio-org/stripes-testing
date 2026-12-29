@@ -16,14 +16,16 @@ import {
   MultiColumnListCell,
   MultiColumnListHeader,
   MultiColumnListRow,
+  matching,
   MultiSelect,
   MultiSelectMenu,
   MultiSelectOption,
   ValueChipRoot,
   Image,
+  Link,
   Spinner,
 } from '../../../../../interactors';
-import getRandomPostfix from '../../../utils/stringTools';
+import getRandomPostfix, { escapeRegex } from '../../../utils/stringTools';
 import InventorySearchAndFilter from '../inventorySearchAndFilter';
 
 const defaultInstanceAWithContributor = {
@@ -404,7 +406,10 @@ export default {
   // Remembers the id of the browse item with exactly this name (and name type, if given)
   // contributorNameType (the name, e.g. "Corporate name") or contributorNameTypeId select among
   // browse items with the same contributor name but different name types
-  storeContributorBrowseId(contributorName, { contributorNameTypeId, contributorNameType } = {}) {
+  storeContributorBrowseId(
+    contributorName,
+    { contributorNameTypeId, contributorNameType, isLinked, numberOfTitles } = {},
+  ) {
     cy.then(() => {
       if (!contributorNameType) return cy.wrap(contributorNameTypeId, { log: false });
       return this.getContributorNameTypes({
@@ -426,13 +431,60 @@ export default {
           (item) =>
             item.id &&
             item.name === contributorName &&
-            (!nameTypeId || item.contributorNameTypeId === nameTypeId),
+            (!nameTypeId || item.contributorNameTypeId === nameTypeId) &&
+            (isLinked === undefined || Boolean(item.authorityId) === isLinked) &&
+            (numberOfTitles === undefined || item.totalRecords === numberOfTitles),
         );
 
         expect(Boolean(match), `browse item with contributor "${contributorName}"`).to.equal(true);
         clickedContributorId = match.id;
         cy.log(`Clicked contributor id: ${clickedContributorId}`);
       });
+    });
+  },
+
+  // Row of the browse result list found by its cells (not by its position): authority link,
+  // name type, relator terms (any order) and number of titles.
+  // Columns: contributor, name type, contributor type, number of titles
+  getRowByValues(name, { isLinked = false, nameType = '', contributorTypes, numberOfTitles } = {}) {
+    const prefix = isLinked ? 'Linked to MARC authority' : '';
+    const titles = numberOfTitles === undefined ? '\\d+' : numberOfTitles;
+    const relators = contributorTypes ? '.+' : '';
+    const matchers = [
+      matching(
+        new RegExp(`^${prefix}${escapeRegex(name)}${escapeRegex(nameType)}${relators}${titles}$`),
+      ),
+      ...(contributorTypes || []).map((contributorType) => including(contributorType)),
+    ];
+
+    return MultiColumnListRow({ content: and(...matchers), isContainer: false });
+  },
+
+  // rows = array of { isLinked, nameType, contributorTypes, numberOfTitles }; every one is shown (bold)
+  checkRowsExist(name, rows) {
+    rows.forEach((row) => {
+      cy.expect(
+        this.getRowByValues(name, row)
+          .find(MultiColumnListCell({ columnIndex: 0 }))
+          .has({ innerHTML: including(`<strong>${name}</strong>`) }),
+      );
+    });
+  },
+
+  selectRecordByRowValues(name, row) {
+    cy.do(
+      this.getRowByValues(name, row)
+        .find(row.isLinked ? Button(name) : Link())
+        .click(),
+    );
+  },
+
+  // row = { isLinked, nameType, numberOfTitles } (as for getRowByValues)
+  storeContributorBrowseIdByRow(contributorName, { isLinked, nameType, numberOfTitles } = {}) {
+    this.storeContributorBrowseId(contributorName, {
+      contributorNameType: nameType,
+      isLinked,
+      numberOfTitles,
     });
   },
 
