@@ -45,6 +45,7 @@ Exported values/functions:
 - `createPackageViaAPI(packageBody)`
 - `updateProxy()`
 - `verifyOnlySelectedPackagesInResults()`
+- `verifyOnlyNotSelectedPackagesInResults()` — every result row has the "Not selected" holding status
 - `subjectsAssertion()`
 - `changePackageRecordProxy()`
 - `verifyPackageRecordProxy(proxyName)`
