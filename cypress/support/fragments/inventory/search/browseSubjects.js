@@ -22,6 +22,8 @@ import {
 import { escapeRegex } from '../../../utils/stringTools';
 import InventorySearchAndFilter from '../inventorySearchAndFilter';
 
+let clickedSubjectId = null;
+
 const searchButton = Button('Search', { type: 'submit' });
 const browseInventoryPane = Pane('Browse inventory');
 const inventoryPane = Pane('Inventory');
@@ -348,6 +350,44 @@ export default {
   // quantity = number of separate browse entries sharing this exact value (e.g. same value
   // under different authority links). numberOfTitles = each matching entry's own totalRecords
   // (number of instances aggregated into that entry) - omit either to skip that condition
+  // Redirect from browse to search uses the id of the clicked browse item
+  // (query=(subjectId=="<id>")), which only the backend response knows.
+  // Remembers the id of the browse item with exactly this value (and source/type, if given)
+  // isLinked (true/false) selects among rows with the same value by the authority link
+  storeSubjectBrowseId(subjectValue, { sourceId, typeId, isLinked } = {}) {
+    cy.okapiRequest({
+      path: 'browse/subjects/instances',
+      // backslash is the CQL escape character - it must be doubled to search for a literal one
+      searchParams: {
+        query: `(value>="${subjectValue.replace(/\\/g, '\\\\').replace(/"/g, '""')}")`,
+      },
+      isDefaultSearchParamsRequired: false,
+    }).then(({ body }) => {
+      const match = body.items.find(
+        (item) =>
+          item.id &&
+          item.value === subjectValue &&
+          (!sourceId || item.sourceId === sourceId) &&
+          (!typeId || item.typeId === typeId) &&
+          (isLinked === undefined || Boolean(item.authorityId) === isLinked),
+      );
+
+      expect(Boolean(match), `browse item with subject "${subjectValue}"`).to.equal(true);
+      clickedSubjectId = match.id;
+      cy.log(`Clicked subject id: ${clickedSubjectId}`);
+    });
+  },
+
+  verifyRedirectQueryUsesClickedSubjectId(querySearchOption = 'Query search') {
+    cy.then(() => {
+      expect(clickedSubjectId, 'stored subject id').to.be.a('string');
+      InventorySearchAndFilter.verifySearchOptionAndQuery(
+        querySearchOption,
+        `subjectId=="${clickedSubjectId}"`,
+      );
+    });
+  },
+
   waitForSubjectToAppear(
     subjectName,
     isPresent = true,
