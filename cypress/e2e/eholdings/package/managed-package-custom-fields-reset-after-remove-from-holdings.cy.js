@@ -15,8 +15,8 @@ describe('eHoldings', () => {
   describe('Package', () => {
     const testData = {
       packageName: 'Wiley Online Library',
-      displayName: 'Custom Wiley Display Name',
-      alternateName: 'Wiley Alt Name',
+      displayName: 'C1554459 Custom Wiley Display Name',
+      alternateName: 'C1554459 Wiley Alt Name',
       description: 'Custom managed package description for testing',
       accessStatusTypeName: '1-Trial',
       startDate: '1/1/2024',
@@ -103,7 +103,7 @@ describe('eHoldings', () => {
       }
     });
 
-    it.skip(
+    it(
       'C1554459 Custom fields of managed package are reset after removing it from holdings and adding back (promin)',
       { tags: ['extendedPath', 'promin', 'C1554459'] },
       () => {
