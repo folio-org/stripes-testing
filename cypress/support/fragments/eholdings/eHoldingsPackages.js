@@ -8,6 +8,7 @@ import {
   Modal,
   Section,
   including,
+  matching,
   or,
   TextField,
   KeyValue,
@@ -771,6 +772,28 @@ export default {
     cy.expect([
       resultSection.find(ListItem({ text: including(FILTER_STATUSES.SELECTED) })).exists(),
       resultSection.find(ListItem({ text: including(FILTER_STATUSES.NOT_SELECTED) })).absent(),
+    ]);
+  },
+
+  // Every result row has the "Not selected" holding status (a row without it is a selected package)
+  verifyOnlyNotSelectedPackagesInResults() {
+    cy.expect([
+      resultSection
+        .find(
+          ListItem({
+            className: including('list-item-'),
+            text: including(FILTER_STATUSES.NOT_SELECTED),
+          }),
+        )
+        .exists(),
+      resultSection
+        .find(
+          ListItem({
+            className: including('list-item-'),
+            text: matching(new RegExp(`^(?![\\s\\S]*${FILTER_STATUSES.NOT_SELECTED})`)),
+          }),
+        )
+        .absent(),
     ]);
   },
 

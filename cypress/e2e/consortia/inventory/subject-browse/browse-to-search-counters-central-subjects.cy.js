@@ -25,6 +25,9 @@ describe('Inventory', () => {
       // first found in
       const subjectValue = `C466203_Subject_${randomPostfix}`;
       const querySearchOption = searchInstancesOptions[12]; // Subject
+      // browse -> search redirect searches by the unique id of the clicked browse item
+      const redirectSearchOption = 'Query search';
+      const redirectOperatorText = 'subjectId==';
       const staffSuppressAccordionName = 'Staff suppress';
       const resourceTypeAccordionName = 'Resource type';
       // Unlike Contributor search, a plain Subject field search uses the same exact "==/string"
@@ -136,19 +139,21 @@ describe('Inventory', () => {
           BrowseSubjects.checkValueIsBold(subjectValue);
           BrowseSubjects.verifyNumberOfTitlesForRowWithValueAndNoAuthorityIcon(subjectValue, 3);
 
-          // Step 2-4: clicking the exact match redirects to Query search - all 3 Shared
-          // instances are displayed, request carries the "==/string" operator
+          // Step 2-4: clicking the exact match redirects to Query search by the unique id of the
+          // clicked browse item - all 3 Shared instances are displayed, request carries the
+          // "subjectId==" operator
           const browseSearchAlias = InventorySearchAndFilter.interceptInstancesSearch();
+          BrowseSubjects.storeSubjectBrowseId(subjectValue);
           BrowseSubjects.selectRecordByTitle(subjectValue);
           InventorySearchAndFilter.validateSearchTabIsDefault();
-          InventorySearchAndFilter.verifySearchOptionAndQuery(querySearchOption, subjectValue);
+          BrowseSubjects.verifyRedirectQueryUsesClickedSubjectId(redirectSearchOption);
           InventorySearchAndFilter.verifyNumberOfSearchResults(3);
           InventoryInstances.checkSearchResultCount(/3 records found/);
           InventorySearchAndFilter.verifyInstanceDisplayed(sharedInstance1Title);
           InventorySearchAndFilter.verifyInstanceDisplayed(sharedInstance2Title);
           InventorySearchAndFilter.verifyInstanceDisplayed(sharedSuppressedInstanceTitle);
           cy.wait(`@${browseSearchAlias}`).then((interception) => {
-            expect(decodeURIComponent(interception.request.url)).to.include(exactOperatorText);
+            expect(decodeURIComponent(interception.request.url)).to.include(redirectOperatorText);
           });
 
           // Step 5-6: "Staff suppress" facet on the Search tab - neither option is preselected
@@ -171,14 +176,14 @@ describe('Inventory', () => {
           InventorySearchAndFilter.verifyFilterOptionCount(staffSuppressAccordionName, 'No', 2);
           InventorySearchAndFilter.verifyFilterOptionCount(staffSuppressAccordionName, 'Yes', 1);
           cy.wait('@getStaffSuppressFacetFromBrowse').then((interception) => {
-            expect(decodeURIComponent(interception.request.url)).to.include(exactOperatorText);
+            expect(decodeURIComponent(interception.request.url)).to.include(redirectOperatorText);
           });
 
           // Step 7: representative check on another always-populated facet (Resource type)
           cy.intercept('GET', '/search/instances/facets?*').as('getResourceTypeFacetFromBrowse');
           InventorySearchAndFilter.toggleAccordionByName(resourceTypeAccordionName);
           cy.wait('@getResourceTypeFacetFromBrowse').then((interception) => {
-            expect(decodeURIComponent(interception.request.url)).to.include(exactOperatorText);
+            expect(decodeURIComponent(interception.request.url)).to.include(redirectOperatorText);
           });
 
           // Step 8: close both accordions first (Reset all doesn't do it for us), so the field
@@ -253,9 +258,10 @@ describe('Inventory', () => {
 
           // Step 16: clicking the exact match redirects to Query search - Shared and Local
           // instances are all displayed
+          BrowseSubjects.storeSubjectBrowseId(subjectValue);
           BrowseSubjects.selectRecordByTitle(subjectValue);
           InventorySearchAndFilter.validateSearchTabIsDefault();
-          InventorySearchAndFilter.verifySearchOptionAndQuery(querySearchOption, subjectValue);
+          BrowseSubjects.verifyRedirectQueryUsesClickedSubjectId(redirectSearchOption);
           InventorySearchAndFilter.verifyNumberOfSearchResults(4);
           InventoryInstances.checkSearchResultCount(/4 records found/);
           InventorySearchAndFilter.verifyInstanceDisplayed(sharedInstance1Title);

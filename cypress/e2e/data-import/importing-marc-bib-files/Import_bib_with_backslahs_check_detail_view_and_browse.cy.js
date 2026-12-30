@@ -35,8 +35,8 @@ describe('Inventory', () => {
 
     const querySearchOption = {
       classifications: 'Query search',
-      subjects: 'Subject',
-      contributors: 'Contributor',
+      subjects: 'Query search',
+      contributors: 'Query search',
     };
 
     let instanceId;
@@ -113,11 +113,9 @@ describe('Inventory', () => {
         InventorySearchAndFilter.verifySearchResultIncludingValue(testData.subject.name);
 
         // // Step 8. Click on the found result
+        BrowseSubjects.storeSubjectBrowseId(testData.subject.name);
         BrowseSubjects.verifyClickTakesToInventory(testData.subject.name);
-        InventorySearchAndFilter.verifySearchOptionAndQuery(
-          querySearchOption.subjects,
-          testData.subject.name,
-        );
+        BrowseSubjects.verifyRedirectQueryUsesClickedSubjectId(querySearchOption.subjects);
         InventorySearchAndFilter.verifyInstanceDisplayed(testData.instanceTitle);
 
         // Step 9. Go to "Inventory" > "Browse" and browse for contributor from imported record
@@ -127,10 +125,10 @@ describe('Inventory', () => {
         InventorySearchAndFilter.verifySearchResultIncludingValue(testData.contributor);
 
         // Step 10. Click on the found result
+        BrowseContributors.storeContributorBrowseId(testData.contributor);
         BrowseContributors.openRecord(testData.contributor);
-        InventorySearchAndFilter.verifySearchOptionAndQuery(
+        BrowseContributors.verifyRedirectQueryUsesClickedContributorId(
           querySearchOption.contributors,
-          testData.contributor,
         );
         InventorySearchAndFilter.verifyInstanceDisplayed(testData.instanceTitle);
       },
