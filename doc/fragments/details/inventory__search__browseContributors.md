@@ -32,7 +32,11 @@ Functions:
 - checkSearchResultRow(contributorName, contributorNameType, contributorType, numberOfTitles, isBold)
 - checkContributorRowValues(values)
 - waitForContributorToAppear(contributorName, isPresent, isLinked, quantity)
-- storeContributorBrowseId(contributorName, { contributorNameTypeId, contributorNameType }) — remember the backend id of the browse item with exactly this name (and name type, by id or by name, when the same name has several types) (the browse -> search redirect query uses it)
+- storeContributorBrowseId(contributorName, { contributorNameTypeId, contributorNameType, isLinked, numberOfTitles }) — remember the backend id of the browse item with exactly this name (rows with the same name are told apart by name type (id or name), authority link and number of titles) (the browse -> search redirect query uses it)
+- storeContributorBrowseIdByRow(contributorName, { isLinked, nameType, numberOfTitles }) — storeContributorBrowseId for a row described as for getRowByValues
+- getRowByValues(name, { isLinked, nameType, contributorTypes, numberOfTitles }) — browse result row found by its cells (authority link, name type, relator terms in any order, number of titles), not by position
+- checkRowsExist(name, rows) — every row (array of { isLinked, nameType, contributorTypes, numberOfTitles }) is shown with the bold name
+- selectRecordByRowValues(name, row) — click the contributor link in the row found by its cells (linked rows: the name button, unlinked: the link)
 - verifyRedirectQueryUsesClickedContributorId(querySearchOption) — search option is selected and the query is `contributorId=="<stored id>"`
 - checkInstanceFoundByContributorId(instance, querySearchOption) — after the click in browse: Query search by the stored contributor id, the instance is displayed, open it and check its contributor
 - openInstance(contributor)
