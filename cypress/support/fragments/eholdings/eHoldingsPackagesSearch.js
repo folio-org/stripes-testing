@@ -18,6 +18,7 @@ import {
   PaneHeader,
   matching,
   or,
+  Callout,
 } from '../../../../interactors';
 import eHoldingsPackages from './eHoldingsPackages';
 
@@ -92,6 +93,36 @@ export default {
         cy.expect(SelectionList().find(SelectionOption(option)).exists());
       });
     });
+  },
+  // Expands the accordion and leaves the Selection status dropdown open
+  openSelectionStatusDropdown() {
+    cy.do(selectionStatusAccordion.clickHeader());
+    cy.do(selectionStatusSelection.open());
+    cy.expect(SelectionList().has({ placeholder: 'Filter options list' }));
+  },
+  // The dropdown must be open. An empty value clears the "Filter options list" box
+  filterSelectionStatusOptions(value) {
+    cy.do(SelectionList().filter(value));
+  },
+  // The dropdown must be open. optionList: exact texts of all rows in order, group labels included
+  verifySelectionStatusOptionsList(optionList) {
+    cy.expect(SelectionList().has({ optionList }));
+  },
+  verifySelectionStatusNoMatchingOptions() {
+    cy.expect([
+      SelectionList().has({ optionList: ['-List is empty-'] }),
+      Callout({ type: 'error' }).absent(),
+    ]);
+  },
+  // For an already open dropdown: Selection.choose() would toggle it closed
+  clickSelectionStatusOptionAndWait(option) {
+    cy.intercept('GET', /\/eholdings\/packages\?/).as('getFilteredPackages');
+    cy.do(SelectionList().find(SelectionOption(option)).click());
+    cy.wait('@getFilteredPackages').its('response.statusCode').should('eq', 200);
+  },
+  // Checks the list itself: the "open" filter of Selection is always false in Cypress
+  verifySelectionStatusDropdownClosed() {
+    cy.expect(SelectionList().absent());
   },
   // Same flow as bySelectionStatus(), but checks the grouped options while the dropdown is open
   bySelectionStatusWithGroupedOptionsCheck(selectionStatus, groupedOptions) {
