@@ -34,6 +34,7 @@ import {
   ValueChipRoot,
 } from '../../../../interactors';
 import ArrayUtils from '../../utils/arrays';
+import FileManager from '../../utils/fileManager';
 import { formatNumber } from '../../utils/numberTools';
 import { poll } from '../../utils/polling';
 import getRandomPostfix, { pluralize } from '../../utils/stringTools';
@@ -2521,6 +2522,46 @@ const API = {
       `Export of ${listName} is being generated. This may take some time for larger lists.`,
     );
     this.verifyCalloutMessage(`List ${listName} was successfully exported to CSV.`);
+  },
+
+  // The downloaded CSV of the open list has the columns of the result table on screen and no other, and exactly
+  // the given records: { <value of the identifier column>: [<value of columns[0]>, ...] }
+  verifyExportedCsvMatchesResultTable(listName, identifierColumn, columns, rowsByIdentifier) {
+    // The CSV header has a plain hyphen where the table header has a dash
+    const toCsvHeader = (label) => label.replace(/[—–]/g, '-');
+
+    cy.get(`${resultViewerTableSelector} [role=columnheader]`).then(($headers) => {
+      const displayedColumns = [...$headers].map((header) => {
+        return toCsvHeader(header.textContent.trim());
+      });
+
+      recurse(
+        () => FileManager.findDownloadedFilesByMask(`${listName}.csv`),
+        (files) => !!files,
+      ).then((files) => {
+        FileManager.readFile(files.sort()[files.length - 1]).then((content) => {
+          cy.task('convertCsvToJson', content).then((csvRows) => {
+            expect(Object.keys(csvRows[0]), 'columns of the CSV file').to.have.members(
+              displayedColumns,
+            );
+            expect(csvRows, 'number of records in the CSV file').to.have.length(
+              Object.keys(rowsByIdentifier).length,
+            );
+
+            // The CSV parser turns digit-only values into numbers
+            const cellOf = (row, column) => String(row[toCsvHeader(column)] ?? '');
+            const actualRows = Object.fromEntries(
+              csvRows.map((row) => [
+                cellOf(row, identifierColumn),
+                columns.map((column) => cellOf(row, column)),
+              ]),
+            );
+
+            expect(actualRows, `${identifierColumn}: ${columns}`).to.deep.equal(rowsByIdentifier);
+          });
+        });
+      });
+    });
   },
 };
 
