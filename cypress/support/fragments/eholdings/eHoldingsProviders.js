@@ -53,6 +53,7 @@ const providerInfAccordion = Button({
 const tagsSection = Section({ id: 'providerShowTags' });
 const closeButton = Button({ icon: 'times' });
 const packagesSearchField = packagesSection.find(TextField({ name: 'search' }));
+const packagesSearchResetIcon = packagesSection.find(Button({ icon: 'times-circle-solid' }));
 const selectionStatusSelectInTilesModal = DropdownMenu()
   .find(Group({ title: 'Selection status' }))
   .find(Selection());
@@ -65,6 +66,9 @@ const tagsFilterMultiSelect = MultiSelect({ ariaLabelledby: 'selectTagFilter-lab
 const accessStatusTypesFilterMultiSelect = MultiSelect({
   ariaLabelledby: 'accessTypesFilter-label',
 });
+
+// "Records found" value of the Packages accordion remembered by savePackagesRecordsFound
+let savedPackagesRecordsFound = null;
 
 export default {
   waitLoading: () => {
@@ -105,13 +109,57 @@ export default {
   },
 
   searchPackageByName(packageName) {
+    this.fillPackagesSearchBox(packageName);
+    this.pressEnterInPackagesSearchBox();
+    this.verifyPackagesSearchQuery(packageName);
+  },
+
+  // replaces the text of the search-within box without running the search
+  fillPackagesSearchBox(text) {
     cy.expect(packagesActionsButton.exists());
-    cy.do(packagesSearchField.fillIn(packageName));
+    cy.do(packagesSearchField.fillIn(text));
+  },
+
+  // presses "Enter" in the search-within box (the text is left as it is) and waits for the search
+  pressEnterInPackagesSearchBox() {
     cy.intercept('GET', '**/eholdings/providers/*/packages?**').as('getPackages');
     cy.get('input[type="search"]').type('{enter}');
     cy.wait('@getPackages').its('response.statusCode').should('eq', 200);
-    this.verifyPackagesSearchQuery(packageName);
     cy.expect(packagesSection.find(Spinner()).absent());
+  },
+
+  // the reset ("x") icon of the search-within box is shown only while the box is not empty
+  verifyPackagesSearchBoxResetIcon(isActive = true) {
+    if (isActive) cy.expect(packagesSearchResetIcon.exists());
+    else cy.expect(packagesSearchResetIcon.absent());
+  },
+
+  clickPackagesSearchBoxResetIcon() {
+    cy.intercept('GET', '**/eholdings/providers/*/packages?**').as('getPackages');
+    cy.do(packagesSearchResetIcon.click());
+    cy.wait('@getPackages').its('response.statusCode').should('eq', 200);
+    cy.expect(packagesSection.find(Spinner()).absent());
+  },
+
+  verifyPackagesSearchBoxFocused() {
+    cy.focused().should('have.attr', 'id', 'eholdings-search');
+  },
+
+  // remembers the "Records found" value of the Packages accordion (see verifyPackagesRecordsFoundUnchanged)
+  savePackagesRecordsFound() {
+    cy.do(
+      packagesSection.find(KeyValue('Records found')).perform((element) => {
+        savedPackagesRecordsFound = element.textContent;
+      }),
+    );
+  },
+
+  verifyPackagesRecordsFoundUnchanged() {
+    cy.do(
+      packagesSection.find(KeyValue('Records found')).perform((element) => {
+        expect(element.textContent, 'Records found').to.equal(savedPackagesRecordsFound);
+      }),
+    );
   },
 
   verifyPackagesSearchQuery(query) {
@@ -548,6 +596,10 @@ export default {
   selectPackagesSearchMode(searchMode) {
     cy.do(packagesSearchModeSelect.choose(searchMode));
     cy.expect(packagesSearchModeSelect.has({ checkedOptionText: searchMode }));
+  },
+
+  verifyPackagesNoResultsMessage() {
+    cy.expect(packagesSection.find(HTML(including('No results found'))).exists());
   },
 
   verifyPackagesListEmpty() {
