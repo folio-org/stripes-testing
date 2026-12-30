@@ -10,6 +10,7 @@ Exported functions:
 - `fillPackageDisplayName(value)`
 - `verifyCustomAlternateNamesInfoPopover()`
 - `verifyPackageDisplayNameInfoPopover()`
+- `verifyCustomDescriptionEditorExists()` — "Custom description" rich text editor and the info icon in its label are displayed (custom and managed package forms)
 - `verifyNewCustomPackageFormFields()`
 - `saveAndClose()`
 - `checkPackageCreatedCallout(calloutMessage)`

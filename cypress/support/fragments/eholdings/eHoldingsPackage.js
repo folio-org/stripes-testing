@@ -497,8 +497,12 @@ export default {
     cy.get(customDescriptionEditor).should('have.text', description);
   },
 
+  // Real mouse and key events (cypress-real-events): cy.type does not reach the editor's keymap, so it
+  // doesn't clear formatted content (lists, headings, links)
   clearCustomDescription() {
-    cy.get(customDescriptionEditor).click().type('{selectall}{backspace}', { delay: 0 });
+    cy.get(customDescriptionEditor).realClick();
+    cy.realPress(['Control', 'a']);
+    cy.realPress('Backspace');
     cy.get(customDescriptionEditor).should('have.text', '');
   },
 

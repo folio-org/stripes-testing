@@ -165,6 +165,14 @@ export default {
     cy.expect(Popover({ content: including(customDescriptionInfoPopoverText) }).exists());
   },
 
+  // "Custom description" rich text editor with its label and info icon (custom and managed package forms)
+  verifyCustomDescriptionEditorExists: () => {
+    cy.expect([
+      customDescriptionEditor.exists(),
+      customDescriptionLabel.find(infoIconButton).exists(),
+    ]);
+  },
+
   fillPackageUrl: (url) => {
     cy.do(packageUrlField.fillIn(url));
     cy.expect(packageUrlField.has({ value: url }));
