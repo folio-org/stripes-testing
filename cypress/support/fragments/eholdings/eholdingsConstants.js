@@ -44,3 +44,22 @@ export const PACKAGES_SEARCH_FIELDS = {
   PACKAGE_NAME: 'Package name',
   KEYWORD: 'Keyword',
 };
+
+// Options of the "Select a search mode" select in the Titles search
+export const TITLES_SEARCH_MODES = {
+  ADVANCED_SEARCH: 'Advanced search',
+  BEGINS_WITH: 'Begins with',
+  CONTAINS_ALL: 'Contains all',
+  CONTAINS_ANY: 'Contains any',
+  EXACT_MATCH: 'Exact match',
+  EXACT_PHRASE: 'Exact phrase',
+  PROXIMITY: 'Proximity',
+};
+
+// Options of the "Select a field to search" select in the Titles search
+export const TITLES_SEARCH_FIELDS = {
+  TITLE: 'Title',
+  ISSN_ISBN: 'ISSN/ISBN',
+  PUBLISHER: 'Publisher',
+  SUBJECT: 'Subject',
+};

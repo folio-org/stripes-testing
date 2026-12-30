@@ -1,15 +1,19 @@
+import { recurse } from 'cypress-recurse';
 import {
   Accordion,
   Button,
   PaneContent,
   PaneHeader,
+  Section,
   RadioButton,
   Select,
   Selection,
   TextArea,
   Heading,
+  ListItem,
   including,
   matching,
+  not,
 } from '../../../../interactors';
 import EHoldingsTitles from './eHoldingsTitles';
 
@@ -21,6 +25,8 @@ const publicationTypeClearButton = publicationTypeAccordion.find(
 const selectionStatusAccordion = Accordion({ id: 'filter-titles-selected' });
 const searchResults = PaneContent({ id: 'search-results-content' });
 const packagesAccordion = Accordion({ id: 'packagesFilter' });
+const resultSection = Section({ id: 'search-results' });
+const searchBox = TextArea({ id: 'eholdings-search' });
 
 const publicationTypeOptions = [
   'All',
@@ -176,5 +182,50 @@ export default {
     return cy
       .then(() => PaneHeader({ subtitle: matching(/\d+ search results?/) }).subtitle())
       .then((text) => Number(text.match(/([\d,]+) search result/)[1].replace(/,/g, '')));
+  },
+
+  // replaces the search box text, clicks "Search" and waits for the request;
+  // can be used for queries without results
+  searchByQueryAndWait(query) {
+    cy.intercept({ method: 'GET', pathname: '/eholdings/titles' }).as('searchTitles');
+    cy.do(searchBox.fillIn(query));
+    cy.do(Button('Search').click());
+    cy.wait('@searchTitles').its('response.statusCode').should('eq', 200);
+  },
+
+  verifyTitleAbsentInResults(titleName) {
+    cy.expect(
+      resultSection
+        .find(ListItem({ className: including('list-item-'), h3Value: titleName }))
+        .absent(),
+    );
+  },
+
+  // retries until the results header shows more than minCount records (the header can still show
+  // the previous search right after the request is done)
+  verifyRecordCountGreaterThan(minCount) {
+    recurse(
+      () => this.getRecordCount(),
+      (count) => count > minCount,
+      { timeout: 30_000, delay: 500 },
+    );
+  },
+
+  verifyTitlesExistInResults(titleNames) {
+    titleNames.forEach((titleName) => EHoldingsTitles.verifyTitleFound(titleName));
+  },
+
+  verifyTitlesAbsentInResults(titleNames) {
+    titleNames.forEach((titleName) => this.verifyTitleAbsentInResults(titleName));
+  },
+
+  // every title name in the loaded part of the results list matches the pattern
+  verifyAllResultTitlesMatch(pattern) {
+    cy.expect([
+      resultSection.find(ListItem({ className: including('list-item-') })).exists(),
+      resultSection
+        .find(ListItem({ className: including('list-item-'), h3Value: not(matching(pattern)) }))
+        .absent(),
+    ]);
   },
 };

@@ -349,6 +349,109 @@ describe('eHoldings', () => {
           EHoldingsProviders.verifyPackageShownInList(testData.indexPackageName, false);
         },
       );
+
+      it(
+        'C1621398 Search mode and search field changes do not run the search, "Enter" runs it and reset icon clears it (promin)',
+        { tags: ['criticalPath', 'promin', 'C1621398'] },
+        () => {
+          const searchQuery = 'Academic AND Search';
+
+          // Step 1: Review the search-within box
+          EHoldingsProviders.verifyPackagesSearchQuery('');
+          EHoldingsProviders.verifyPackagesSearchBoxResetIcon(false);
+
+          // Step 2: Enter "Academic AND Search" in the search-within box (do not press "Enter" key)
+          EHoldingsProviders.fillPackagesSearchBox(searchQuery);
+          EHoldingsProviders.verifyPackagesSearchQuery(searchQuery);
+          EHoldingsProviders.verifyPackagesSearchBoxResetIcon(true);
+          // the package list is unchanged (no search is run yet)
+          EHoldingsProviders.getProviderPackagesTotalViaApi(providerId).then((total) => {
+            EHoldingsProviders.verifyPackagesRecordsFound(total);
+          });
+
+          // Step 3: Press "Enter" key in the search-within box
+          EHoldingsProviders.pressEnterInPackagesSearchBox();
+          EHoldingsProviders.verifyPackageShownInList(testData.premier);
+          EHoldingsProviders.verifyPackageShownInList(testData.complete);
+          EHoldingsProviders.verifyPackageShownInList(testData.ultimate);
+          EHoldingsProviders.savePackagesRecordsFound();
+          EHoldingsProviders.verifyPackagesSearchBoxFocused();
+
+          // Step 4: Select "Exact match" in the search mode select
+          EHoldingsProviders.selectPackagesSearchMode(PACKAGES_SEARCH_MODES.EXACT_MATCH);
+          EHoldingsProviders.verifyPackagesSearchControls({
+            searchField: PACKAGES_SEARCH_FIELDS.PACKAGE_NAME,
+            searchMode: PACKAGES_SEARCH_MODES.EXACT_MATCH,
+          });
+          EHoldingsProviders.verifyPackagesSearchQuery(searchQuery);
+          EHoldingsProviders.verifyPackagesSearchBoxResetIcon(true);
+          EHoldingsProviders.verifyPackageShownInList(testData.premier);
+          EHoldingsProviders.verifyPackagesRecordsFoundUnchanged();
+
+          // Step 5: Select "Keyword" in the fielded search options select
+          EHoldingsProviders.selectPackagesSearchField(PACKAGES_SEARCH_FIELDS.KEYWORD);
+          EHoldingsProviders.verifyPackagesSearchControls({
+            searchField: PACKAGES_SEARCH_FIELDS.KEYWORD,
+            searchMode: PACKAGES_SEARCH_MODES.EXACT_MATCH,
+          });
+          EHoldingsProviders.verifyPackageShownInList(testData.premier);
+          EHoldingsProviders.verifyPackagesRecordsFoundUnchanged();
+
+          // Step 6: Click into the search-within box and press "Enter" key
+          EHoldingsProviders.pressEnterInPackagesSearchBox();
+          EHoldingsProviders.verifyPackageShownInList(testData.premier, false);
+          EHoldingsProviders.verifyPackageShownInList(testData.complete, false);
+          EHoldingsProviders.verifyPackageShownInList(testData.ultimate, false);
+          EHoldingsProviders.verifyPackagesSearchBoxFocused();
+
+          // Step 7: Select "Begins with" in the search mode select
+          EHoldingsProviders.selectPackagesSearchMode(PACKAGES_SEARCH_MODES.BEGINS_WITH);
+          EHoldingsProviders.verifyPackagesSearchControls({
+            searchField: PACKAGES_SEARCH_FIELDS.KEYWORD,
+            searchMode: PACKAGES_SEARCH_MODES.BEGINS_WITH,
+          });
+          EHoldingsProviders.verifyPackageShownInList(testData.premier, false);
+
+          // Step 8: Replace the search-within box text with "Academic Search" and press "Enter" key
+          EHoldingsProviders.searchPackageByName('Academic Search');
+          EHoldingsProviders.verifyPackageShownInList(testData.premier);
+          EHoldingsProviders.verifyPackageShownInList(testData.complete);
+          EHoldingsProviders.verifyPackageShownInList(testData.ultimate);
+          EHoldingsProviders.verifyPackagesSearchBoxFocused();
+
+          // Step 9: Click the reset ("x") icon
+          EHoldingsProviders.clickPackagesSearchBoxResetIcon();
+          EHoldingsProviders.verifyPackagesSearchQuery('');
+          EHoldingsProviders.verifyPackagesSearchBoxResetIcon(false);
+          EHoldingsProviders.getProviderPackagesTotalViaApi(providerId).then((total) => {
+            EHoldingsProviders.verifyPackagesRecordsFound(total);
+          });
+          EHoldingsProviders.verifyPackagesSearchBoxFocused();
+          EHoldingsProviders.verifyPackagesSearchControls({
+            searchField: PACKAGES_SEARCH_FIELDS.KEYWORD,
+            searchMode: PACKAGES_SEARCH_MODES.BEGINS_WITH,
+          });
+
+          // Step 10: Type a term matching no package names ("Abratest") and press "Enter" key
+          EHoldingsProviders.searchPackageByName('Abratest');
+          EHoldingsProviders.verifyPackagesListEmpty();
+          EHoldingsProviders.verifyPackagesNoResultsMessage();
+          EHoldingsProviders.verifyPackagesSearchBoxResetIcon(true);
+
+          // Step 11: Click the reset ("x") icon
+          EHoldingsProviders.clickPackagesSearchBoxResetIcon();
+          EHoldingsProviders.verifyPackagesSearchQuery('');
+          EHoldingsProviders.verifyPackagesSearchBoxResetIcon(false);
+          EHoldingsProviders.getProviderPackagesTotalViaApi(providerId).then((total) => {
+            EHoldingsProviders.verifyPackagesRecordsFound(total);
+          });
+          EHoldingsProviders.verifyPackagesSearchBoxFocused();
+          EHoldingsProviders.verifyPackagesSearchControls({
+            searchField: PACKAGES_SEARCH_FIELDS.KEYWORD,
+            searchMode: PACKAGES_SEARCH_MODES.BEGINS_WITH,
+          });
+        },
+      );
     });
   });
 });

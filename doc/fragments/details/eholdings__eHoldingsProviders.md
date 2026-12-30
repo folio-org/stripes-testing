@@ -7,7 +7,14 @@ Exported functions:
 - `viewProvider(rowNumber)`
 - `viewProviderByName(providerName)` open the provider with exactly this name from the results
 - `clickActionsButtonInPackagesSection()`
-- `searchPackageByName(packageName)`
+- `searchPackageByName(packageName)` fill the search-within box of the Packages accordion, press "Enter" and wait for the search
+- `fillPackagesSearchBox(text)` replace the text of the search-within box without running the search
+- `pressEnterInPackagesSearchBox()` press "Enter" in the search-within box (text unchanged) and wait for the search
+- `verifyPackagesSearchBoxResetIcon(isActive)` the reset ("x") icon of the search-within box is shown (the box is not empty) or absent
+- `clickPackagesSearchBoxResetIcon()` click the reset ("x") icon and wait for the packages request
+- `verifyPackagesSearchBoxFocused()` focus is in the search-within box
+- `savePackagesRecordsFound()` remember the "Records found" value of the Packages accordion
+- `verifyPackagesRecordsFoundUnchanged()` "Records found" equals the value remembered by savePackagesRecordsFound
 - `verifyPackagesSearchQuery(query)`
 - `bySelectionStatus(selectionStatus)`
 - `viewPackage(rowNumber)`
@@ -51,5 +58,6 @@ Exported functions:
 - `selectPackagesSearchField(searchField)` — choose the field in the Packages accordion search select and check it is selected
 - `selectPackagesSearchMode(searchMode)` — choose the search mode in the Packages accordion search select and check it is selected
 - `waitForProviderPackageSearchableViaApi(providerId, query, packageId)` — poll the provider packages search (up to 3 min) until the package is found by the query
+- `verifyPackagesNoResultsMessage()` — the "No results found" message is shown in the Packages accordion
 - `verifyPackagesListEmpty()` — no rows in the Packages accordion (an empty result does not render the list)
 - `verifyPackageShownInList(packageName, isShown)` — a row with the name is (not) in the Packages accordion; searched in the whole section, so it also works when the list is not rendered
