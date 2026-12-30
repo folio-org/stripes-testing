@@ -13,6 +13,12 @@ Exported functions:
 - `bySelectionStatus(selectionStatus)`
 - `chooseSelectionStatusOptionAndWait(option)` choose the option (accordion already open) and wait for the filtered packages request
 - `verifySelectionStatusOptions(options)`
+- `openSelectionStatusDropdown()` expand the accordion and leave the dropdown open
+- `filterSelectionStatusOptions(value)` type into "Filter options list" (dropdown open); '' clears it
+- `verifySelectionStatusOptionsList(optionList)` exact texts of all dropdown rows in order, group labels included
+- `verifySelectionStatusNoMatchingOptions()` "-List is empty-" and no error callout
+- `clickSelectionStatusOptionAndWait(option)` click the option in the already open dropdown and wait for the packages request
+- `verifySelectionStatusDropdownClosed()`
 - `resetSelectionStatusFilter()`
 - `verifySelectionStatusSelected(status)`
 - `toggleSelectionStatusAccordion()`
