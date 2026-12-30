@@ -395,6 +395,7 @@ details/linked-data__workProfileModal.md -> Work-profile selection modal in the 
 
 details/lists__lists-file.md -> CSV file verification helpers for exported list files in the Lists app
 details/lists__lists.md -> Lists app full list management including query builder, filters, export, and API helpers
+details/lists__marc-authority-position-records.md -> MARC authority records for Leader and 008 byte-position queries: import, headings, cleanup, narrowing condition
 details/lists__marc-position-records.md -> MARC records for Leader and 006/007/008 byte-position queries: import, titles, cleanup, narrowing condition
 
 ## loans
