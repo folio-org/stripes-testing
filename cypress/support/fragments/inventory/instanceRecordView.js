@@ -27,6 +27,8 @@ import ItemRecordView from './item/itemRecordView';
 import SelectInstanceModal from './modals/inventoryInstanceSelectInstanceModal';
 
 const rootSection = Section({ id: 'pane-instancedetails' });
+const externalLinksSectionSelector = '#instance-custom-links-menu-section';
+const externalLinkIconSelector = '[class*="icon-external-link"]';
 const instanceDetailsNotesSection = Section({ id: 'instance-details-notes' });
 const marcViewSection = Pane({ id: 'marc-view-pane' });
 const catalogedDateKeyValue = KeyValue('Cataloged date');
@@ -229,9 +231,19 @@ export const actionsMenuOptions = {
 export default {
   waitLoading,
   clickActionsButton,
-  clickCustomLink(linkText) {
-    clickActionsButton();
+  // isActionsMenuOpened: the menu is already open (clicking "Actions" again would close it)
+  clickCustomLink(linkText, { isActionsMenuOpened = false } = {}) {
+    if (!isActionsMenuOpened) clickActionsButton();
     cy.do(Button({ text: linkText }).click());
+  },
+  // a new browser tab can't be checked in Cypress: window.open is stubbed, so the opened URL is
+  // verified instead
+  verifyCustomLinkOpensUrl(linkText, expectedUrl, { isActionsMenuOpened = false } = {}) {
+    cy.window().then((win) => {
+      cy.stub(win, 'open').as('openCustomLink');
+    });
+    this.clickCustomLink(linkText, { isActionsMenuOpened });
+    cy.get('@openCustomLink').should('have.been.calledWith', expectedUrl, '_blank');
   },
   verifyCustomLinkInExternalLinks(linkText, isPresent = true) {
     clickActionsButton();
@@ -243,6 +255,29 @@ export default {
     cy.contains('External links').should('exist');
     visible.forEach((linkText) => cy.contains('button', linkText).should('exist'));
     absent.forEach((linkText) => cy.contains('button', linkText).should('not.exist'));
+  },
+  // opens the Actions menu: "External links" section has the given links in the given relative
+  // order (links of other tests on the environment are ignored), every given link has the
+  // external link icon, the "absent" links are not in the menu
+  verifyExternalLinksSection({ orderedLinkTexts = [], absentLinkTexts = [] } = {}) {
+    clickActionsButton();
+    cy.get(externalLinksSectionSelector).should('contain.text', 'External links');
+    cy.get(`${externalLinksSectionSelector} button`).should(($buttons) => {
+      const ownButtons = [...$buttons].filter((button) => {
+        return orderedLinkTexts.includes(button.textContent.trim());
+      });
+      expect(ownButtons.map((button) => button.textContent.trim())).to.deep.equal(orderedLinkTexts);
+      ownButtons.forEach((button) => {
+        expect(button.querySelector(externalLinkIconSelector), button.textContent).to.exist;
+      });
+    });
+    absentLinkTexts.forEach((linkText) => cy.contains('button', linkText).should('not.exist'));
+  },
+  // opens the Actions menu and checks that there is no "External links" section
+  verifyNoExternalLinksSection() {
+    clickActionsButton();
+    cy.get(externalLinksSectionSelector).should('not.exist');
+    cy.contains('External links').should('not.exist');
   },
   getMultiColumnListCellsValues,
   verifyResourceTitle,

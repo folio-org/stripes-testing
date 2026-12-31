@@ -84,6 +84,15 @@ export default {
       });
   },
 
+  // the tab is placed directly below the upper tab in the Inventory settings navigation
+  verifyTabIsBelowTab(tabName, upperTabName) {
+    cy.get('[data-test-nav-list-item]').should(($items) => {
+      const tabNames = [...$items].map((item) => item.textContent.trim());
+      expect(tabNames).to.include(upperTabName);
+      expect(tabNames.indexOf(tabName)).to.eq(tabNames.indexOf(upperTabName) + 1);
+    });
+  },
+
   checkInventoryNavPaneFocused() {
     cy.expect(
       inventoryPane
