@@ -4,6 +4,9 @@ Encapsulates the Instance Record View detail pane in Inventory, providing compre
 Functions:
 - waitLoading(...)
 - clickActionsButton(...)
+- verifyCustomLinkOpensUrl(linkText, expectedUrl, { isActionsMenuOpened }) - stubs window.open, clicks the custom link in Actions, checks that the expected URL was opened in a new tab (`_blank`)
+- verifyNoExternalLinksSection() - opens Actions; there is no "External links" section
+- verifyExternalLinksSection({ orderedLinkTexts, absentLinkTexts }) - opens Actions; "External links" section has the given links in the given relative order (other links are ignored), each with the external link icon; absent links are not in the menu
 - getMultiColumnListCellsValues(...)
 - verifyResourceTitle(...)
 - verifyIndexTitle(...)

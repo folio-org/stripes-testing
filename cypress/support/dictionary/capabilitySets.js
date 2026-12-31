@@ -142,6 +142,31 @@ export default {
     resource: 'UI-Inventory Settings Electronic-Access-Relationships',
     action: CAPABILITY_ACTIONS.VIEW,
   },
+  uiInventorySettingsInstanceCustomLinksView: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Inventory Settings Instance-Custom-Links',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
+  uiInventorySettingsInstanceCustomLinksCreate: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Inventory Settings Instance-Custom-Links',
+    action: CAPABILITY_ACTIONS.CREATE,
+  },
+  uiInventorySettingsInstanceCustomLinksEdit: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Inventory Settings Instance-Custom-Links',
+    action: CAPABILITY_ACTIONS.EDIT,
+  },
+  uiInventorySettingsInstanceCustomLinksDelete: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Inventory Settings Instance-Custom-Links',
+    action: CAPABILITY_ACTIONS.DELETE,
+  },
+  uiInventorySettingsContributorTypesView: {
+    type: CAPABILITY_TYPES.SETTINGS,
+    resource: 'UI-Inventory Settings Contributor-Types',
+    action: CAPABILITY_ACTIONS.VIEW,
+  },
   uiInventorySettingsListView: {
     type: CAPABILITY_TYPES.SETTINGS,
     resource: 'UI-Inventory Settings List',
